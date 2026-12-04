@@ -1,5 +1,5 @@
 extends Node
-## Pruebas del fantasma (T2, S1/S5/S6): tramos por avance, casa en la sala de estudio del piso 3, susto a menos de 3 m,
+## Pruebas del fantasma (T2, S1/S5/S6/S8): tramos por reloj (GDD 5, 6.9), casa en la sala de estudio del piso 3, susto a menos de 3 m,
 ## latido al mirarlo, búsqueda sistemática y firma sonora por tramo. Ejecutar desde juego/:
 ##   godot --headless res://scenes/tests/test_fantasma.tscn
 ## Sale con código 0 si todo pasa, 1 si algo falla. Las APIs nuevas se llaman con call() para que una prueba en rojo
@@ -10,7 +10,8 @@ const GHOST_SCRIPT := preload("res://scripts/ghost/ghost.gd")
 const SETTLE_FRAMES := 30 ## cuadros de física para que el estudiante caiga sobre el piso tras teletransportarlo
 const WAIT_LIMIT := 2400
 const ST_BUSQUEDA := 4 ## Ghost.State.BUSQUEDA (9.3): búsqueda sistemática tras perder al jugador
-const ROUTE_TOOL_STEPS := ["p3_sala_estudio_llave", "p3_laboratorio_herramienta", "p4_secretaria_herramienta", "p2_coordinacion_herramienta", "p1_aula_herramienta", "subsuelo_almacen_herramienta"]
+## Minuto de inicio de cada tramo del reloj (GDD 5): 10 p. m. ausente; 11 p. m. apariciones; 1 a. m. frecuentes; 2 a. m. máximo.
+const TIER_START_MIN := [0.0, 60.0, 180.0, 240.0]
 const RESEARCH_ZONE := "sala_estudio" ## sala de estudio del piso 3 = sala de investigación del GDD original (9.2, 9.3)
 
 var _failures := 0
@@ -25,7 +26,7 @@ func _ready() -> void:
 	G.reset()
 	G.show_menu_on_load = false
 	G.difficulty = G.Difficulty.NORMAL
-	_test_tiers_by_tools()
+	_test_tiers_by_clock()
 	_test_tier_signal()
 	_test_sound_signature()
 	_main = MAIN.instantiate()
@@ -54,25 +55,33 @@ func _call(obj: Object, method: String, args: Array = []) -> Variant:
 	return obj.callv(method, args)
 
 
-## S5 (decisión del usuario): el tramo sale de las herramientas, no del reloj. Mapeo a GDD 5:
-## 0 ausente, 1-2 apariciones ocasionales, 3-4 frecuentes, 5 máxima agresividad.
-func _test_tiers_by_tools() -> void:
-	print("S5 Tramos por avance: herramientas, no reloj (GDD 5)")
-	var expected_tier := [0, 1, 1, 2, 2, 3]
-	var expected_mult := [0.0, 1.0, 1.0, 1.15, 1.15, 1.3]
-	for n in 6:
-		G.tools_collected = n
-		G.game_minutes = 300.0 ## las 3:00 a. m. no deben activar un tramo alto
+## Pone el reloj de la noche al inicio del tramo indicado (0 a 3) y avisa al juego del cambio, como lo hace su cuadro.
+func _set_tier(tier: int) -> void:
+	G.lost_minutes = 0.0
+	G.game_minutes = TIER_START_MIN[tier]
+	_call(G, "refresh_ghost_tier")
+
+
+## S8 (respuesta del usuario, "Por reloj, como el GDD"): el tramo sale del reloj de la noche, no de las herramientas.
+## Mapeo a GDD 5: 10-11 p. m. ausente; 11 p. m.-1 a. m. apariciones; 1-2 a. m. frecuentes; 2-3 a. m. máximo.
+func _test_tiers_by_clock() -> void:
+	print("S8 Tramos por reloj: 10 p. m., 11 p. m., 1 a. m., 2 a. m. (GDD 5, 6.9)")
+	var clock_minutes := [0.0, 59.0, 60.0, 179.0, 180.0, 239.0, 240.0, 299.0]
+	var expected_tier := [0, 0, 1, 1, 2, 2, 3, 3]
+	var expected_mult := [0.0, 0.0, 1.0, 1.0, 1.15, 1.15, 1.3, 1.3]
+	for i in clock_minutes.size():
+		G.game_minutes = clock_minutes[i]
+		G.tools_collected = 5 ## las herramientas ya no cambian el tramo
 		var tier = _call(G, "ghost_tier")
-		_check(tier == expected_tier[n], "con %d herramientas el tramo es %d (%s)" % [n, expected_tier[n], str(tier)])
+		_check(tier == expected_tier[i], "a las %.0f min del reloj el tramo es %d (%s)" % [clock_minutes[i], expected_tier[i], str(tier)])
 		var mult = _call(G, "ghost_tier_multiplier")
-		_check(mult != null and is_equal_approx(float(mult), expected_mult[n]), "con %d herramientas la velocidad es x%.2f (%s)" % [n, expected_mult[n], str(mult)])
-	G.tools_collected = 5
-	G.game_minutes = 0.0 ## 10:00 p. m.: con las 5 herramientas el tramo máximo ya está activo
-	_check(_call(G, "ghost_tier") == 3, "a las 10:00 p. m. con 5 herramientas el tramo es el máximo")
-	G.lost_minutes = 45.0 ## morir suma minutos, pero no sube ni baja el tramo
+		_check(mult != null and is_equal_approx(float(mult), expected_mult[i]), "a las %.0f min del reloj la velocidad es x%.2f (%s)" % [clock_minutes[i], expected_mult[i], str(mult)])
 	G.tools_collected = 0
-	_check(_call(G, "ghost_tier") == 0, "los minutos perdidos no activan al fantasma")
+	G.game_minutes = 0.0 ## 10:00 p. m. sin herramientas: ausente
+	_check(_call(G, "ghost_tier") == 0, "a las 10:00 p. m. con 0 herramientas el tramo es 0")
+	G.game_minutes = 30.0
+	G.lost_minutes = 30.0 ## morir suma minutos y cuentan para el tramo (6.10)
+	_check(_call(G, "ghost_tier") == 1, "30 min de juego más 30 perdidos (11:00 p. m.) dan el tramo 1")
 	G.lost_minutes = 0.0
 	G.game_minutes = 0.0
 	G.reset()
@@ -86,37 +95,40 @@ func _test_tiers_by_tools() -> void:
 	_check(d3 != null and is_equal_approx(float(d3), 45.0), "tramo 3 (máxima): el director actúa cada 45 s (%s)" % str(d3))
 
 
-## El tramo que cambia avisa (GDD 6.9: cada cambio de tramo suena en todos los relojes). Solo cuenta un cambio real.
+## El cambio de tramo por reloj avisa (GDD 6.9: cada cambio de tramo suena en todos los relojes). Solo cuenta un cambio real.
 func _test_tier_signal() -> void:
-	print("S5 Cambio de tramo: avisa una vez por tramo")
+	print("S8 Cambio de tramo por reloj: avisa una vez por tramo")
 	G.reset()
 	var changes: Array = []
 	if G.has_signal("ghost_tier_changed"):
 		G.connect("ghost_tier_changed", func(tier: int) -> void: changes.append(tier))
 	else:
 		_check(false, "Game tiene la señal ghost_tier_changed")
-	var all_ok := true
-	for step in ROUTE_TOOL_STEPS:
-		all_ok = G.complete_step(step) and all_ok
-	_check(all_ok, "las 6 primeras piezas de la ruta se completan en orden")
-	_check(changes == [1, 2, 3], "los cambios de tramo son 1, 2 y 3 (con 2 y 4 herramientas no cambia) (%s)" % str(changes))
+	_set_tier(1)
+	_set_tier(2)
+	_set_tier(3)
+	_check(changes == [1, 2, 3], "los cambios de tramo son 1, 2 y 3, uno por cada cruce de reloj (%s)" % str(changes))
+	_set_tier(3)
+	_check(changes == [1, 2, 3], "sin cambio de tramo no hay aviso (%s)" % str(changes))
 	G.reset()
 
 
-## GDD 6.9 (S5): cada cambio de tramo del fantasma suena en todos los relojes de pared; sin cambio, no suena.
+## GDD 6.9 (S8): cada cambio de tramo del reloj suena en todos los relojes de pared; sin cambio, no suena.
 func _test_clocks_chime_on_tier() -> void:
-	print("S5 Campanada de los relojes al cambiar de tramo (GDD 6.9)")
+	print("S8 Campanada de los relojes al cambiar de tramo por reloj (GDD 6.9)")
 	G.reset()
 	var clocks: Array = get_tree().get_nodes_in_group("wall_clocks")
 	_check(clocks.size() >= 1, "hay relojes de pared en la escena (%d)" % clocks.size())
 	var before := _chimes(clocks)
-	_check(G.complete_step(ROUTE_TOOL_STEPS[0]) and G.complete_step(ROUTE_TOOL_STEPS[1]), "se completan la llave y la primera herramienta")
-	_check(_chimes(clocks) - before == clocks.size(), "al subir al tramo 1 suena una campanada en cada reloj (%d de %d)" % [_chimes(clocks) - before, clocks.size()])
+	_set_tier(1)
+	_check(_chimes(clocks) - before == clocks.size(), "a las 11:00 p. m. suena una campanada en cada reloj (%d de %d)" % [_chimes(clocks) - before, clocks.size()])
 	before = _chimes(clocks)
-	_check(G.complete_step(ROUTE_TOOL_STEPS[2]), "se completa la segunda herramienta")
-	_check(_chimes(clocks) == before, "con dos herramientas el tramo no cambia y no suena")
-	_check(G.complete_step(ROUTE_TOOL_STEPS[3]), "se completa la tercera herramienta")
-	_check(_chimes(clocks) - before == clocks.size(), "al subir al tramo 2 suena una campanada en cada reloj (%d de %d)" % [_chimes(clocks) - before, clocks.size()])
+	G.game_minutes = 179.0 ## 12:59 a. m.: todavía tramo 1
+	_call(G, "refresh_ghost_tier")
+	_check(_chimes(clocks) == before, "a las 12:59 a. m. no suena: el tramo no cambia")
+	G.game_minutes = 180.0 ## 1:00 a. m.: tramo 2
+	_call(G, "refresh_ghost_tier")
+	_check(_chimes(clocks) - before == clocks.size(), "a la 1:00 a. m. suena una campanada en cada reloj (%d de %d)" % [_chimes(clocks) - before, clocks.size()])
 	G.reset()
 
 
@@ -144,20 +156,20 @@ func _test_sound_signature() -> void:
 	_check(r1 is Vector2 and r2 is Vector2 and r3 is Vector2 and r3.y < r2.y and r2.y < r1.y, "el susurro se repite más seguido con el tramo (%s, %s, %s)" % [str(r1), str(r2), str(r3)])
 
 
-## Tramo 0 (GDD 5, "ausente o casi ausente"): sin herramientas el fantasma no se ve, no persigue ni asusta.
+## Tramo 0 (GDD 5, "ausente o casi ausente"): a las 10 p. m. el fantasma no se ve, no persigue ni asusta.
 func _test_absent() -> void:
-	print("S5 Ausente sin herramientas (GDD 5)")
-	G.tools_collected = 0
+	print("S8 Ausente antes de las 11 p. m. (GDD 5)")
+	_set_tier(0)
 	await _go(_main._walkable(_main._demo_pos("p3_laboratorio_herramienta")))
 	_reset_phone()
 	_place_ghost_at(1.0)
 	_ghost.state = Ghost.State.PERSECUCION
 	await _frames(60)
-	_check(_student.phone.value >= 99.5, "sin herramientas, a 1 m el fantasma no asusta ni persigue (batería %.1f)" % _student.phone.value)
-	_check(not _ghost.visible, "sin herramientas el fantasma es invisible")
+	_check(_student.phone.value >= 99.5, "a las 10 p. m., a 1 m el fantasma no asusta ni persigue (batería %.1f)" % _student.phone.value)
+	_check(not _ghost.visible, "a las 10 p. m. el fantasma es invisible")
 
 	# Apariciones: con un tramo activo, en vigilia el fantasma se oye pero no se ve; se ve al perseguir.
-	G.tools_collected = 1
+	_set_tier(1)
 	_place_ghost_at(9.5) ## fuera de su alcance de detección (8 m): en vigilia no persigue
 	await _frames(3)
 	_check(not _ghost.visible, "en vigilia (tramo 1) el fantasma no se ve fuera de sus apariciones")
@@ -170,7 +182,7 @@ func _test_absent() -> void:
 ## GDD 6.13: a menos de 3 m, con batería, asusta: −15 % y al menos 2 s entre eventos.
 func _test_scare() -> void:
 	print("Susto a menos de 3 m (GDD 6.13)")
-	G.tools_collected = 1
+	_set_tier(1)
 	_reset_phone()
 	await _go(_main._walkable(_main._demo_pos("p3_laboratorio_herramienta")))
 	_reset_phone()
@@ -192,7 +204,7 @@ func _test_scare() -> void:
 ## GDD 6.10 y 6.13: sin batería el susto se convierte en alcance; el fantasma mata solo al llegar a 1 m.
 func _test_no_contact_without_battery_at_2m() -> void:
 	print("Sin batería: el fantasma alcanza al jugador a 1 m (GDD 6.10, 6.13)")
-	G.tools_collected = 1
+	_set_tier(1)
 	G.lost_minutes = 0.0
 	await _go(_main._walkable(_main._demo_pos("p3_laboratorio_herramienta"))) ## fuera de zonas seguras
 	_reset_phone()
@@ -214,7 +226,7 @@ func _test_no_contact_without_battery_at_2m() -> void:
 ## GDD 9.3: el latido suena cuando el jugador mira al fantasma (cono de visión y línea libre), no solo por distancia.
 func _test_heartbeat_when_looking() -> void:
 	print("Latido solo al mirar al fantasma (GDD 9.3)")
-	G.tools_collected = 1
+	_set_tier(1)
 	_reset_phone()
 	await _go(_main._walkable(_main._demo_pos("p3_laboratorio_herramienta")))
 	_reset_phone()
@@ -253,7 +265,7 @@ func _test_heartbeat_when_looking() -> void:
 ## GDD 9.3: al perder al jugador, el fantasma visita la última posición conocida y luego escondites cercanos, en orden.
 func _test_systematic_search() -> void:
 	print("Búsqueda sistemática tras perder al jugador (GDD 9.3)")
-	G.tools_collected = 1
+	_set_tier(1)
 	var spots: Array = get_tree().get_nodes_in_group("hide_spots")
 	var spot := _spot_near(spots, _main._demo_pos("p3_laboratorio_herramienta"))
 	_reset_phone()
@@ -307,7 +319,7 @@ func _test_home_and_idle_return() -> void:
 	var home: Vector3 = _ghost.home_position
 	_check(_flat(home, zone.global_position) < 2.0, "la casa del fantasma está en la sala de estudio (a %.2f m)" % _flat(home, zone.global_position))
 
-	G.tools_collected = 1
+	_set_tier(1)
 	await _go(_main._walkable(_main._demo_pos("p2_coordinacion_herramienta")))
 	_reset_phone()
 	_ghost.global_position = _main._walkable(_main._demo_pos("p4_secretaria_herramienta"))
@@ -320,17 +332,17 @@ func _test_home_and_idle_return() -> void:
 	var back := await _wait_keep_battery(func() -> bool: return _flat(_ghost.global_position, home) < 3.0, budget)
 	_check(back, "sin ver al jugador, el fantasma vuelve a la sala de estudio")
 	_reset_phone()
-	G.tools_collected = 0
+	_set_tier(0)
 
 
 ## Firma en vivo: el susurro del fantasma toma el volumen y tono de su tramo actual.
 func _test_live_signature_follows_tier() -> void:
-	G.tools_collected = 3
+	_set_tier(2)
 	await _frames(2)
 	var voice = _ghost.get("voice")
 	var pitch = _call(GHOST_SCRIPT, "voice_pitch", [2])
 	_check(voice is AudioStreamPlayer3D and pitch != null and is_equal_approx(voice.pitch_scale, float(pitch)), "el susurro del fantasma usa el tono de su tramo")
-	G.tools_collected = 1
+	_set_tier(1)
 
 
 func _finish() -> void:

@@ -1,6 +1,6 @@
 class_name Ghost
 extends CharacterBody3D
-## Fantasma: tramos por avance (S5, GDD 5), director, vigilia, acecho, persecución, búsqueda sistemática,
+## Fantasma: tramos por reloj (S8, GDD 5), director, vigilia, acecho, persecución, búsqueda sistemática,
 ## regreso a su casa (sala de estudio del piso 3, GDD 9.2, 9.3) y aprendizaje de escondites.
 ## Requiere un NavigationAgent3D hijo y una malla de navegación en el mapa.
 
@@ -172,7 +172,7 @@ func _physics_process(delta: float) -> void:
 	_prev_state = state
 
 
-## Tramo 0 (S5, GDD 5, "ausente o casi ausente"): deambula despacio, sin verse, sin oírse, sin perseguir ni asustar.
+## Tramo 0 (S8, GDD 5, "ausente o casi ausente"): deambula despacio, sin verse, sin oírse, sin perseguir ni asustar.
 func _absent(delta: float) -> void:
 	state = State.VIGILIA
 	visible = false
@@ -357,7 +357,7 @@ func _nav_point(point: Vector3) -> Vector3:
 
 
 func _update_director(delta: float) -> void:
-	# El director cada N s sin encuentro acerca al fantasma al estudiante (9.3). N depende del tramo (S5).
+	# El director cada N s sin encuentro acerca al fantasma al estudiante (9.3). N depende del tramo del reloj (S8).
 	if state != State.VIGILIA:
 		director_timer = Game.ghost_director_interval()
 		return

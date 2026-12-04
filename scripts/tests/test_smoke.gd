@@ -17,7 +17,7 @@ func _ready() -> void:
 	var failures := 0
 	Game.show_menu_on_load = false
 	Game.reset()
-	Game.game_minutes = 120.0 # 00:00 a. m.: el fantasma ya está activo (GDD 5)
+	Game.game_minutes = 0.0 # 10:00 p. m.: primer tramo, el fantasma todavía no está (S8, GDD 6.9)
 	var main := MAIN.instantiate()
 	add_child(main)
 	# Esperar a que la física y el mapa se estabilicen.
@@ -30,18 +30,21 @@ func _ready() -> void:
 		print("FAIL - no se crearon el estudiante o el fantasma")
 		get_tree().quit(1)
 		return
-	# S5 (GDD 5): sin herramientas el fantasma está ausente (tramo 0): no se ve y no persigue.
+	# S8 (GDD 6.9): en el primer tramo horario el fantasma está ausente (tramo 0): no se ve y no persigue.
 	var absent: bool = Game.ghost_tier() == 0 and not ghost.visible and ghost.state == Ghost.State.VIGILIA
-	print("%s - sin herramientas el fantasma está ausente (tramo %d, visible %s)" % ["ok  " if absent else "FAIL", Game.ghost_tier(), str(ghost.visible)])
+	print("%s - a las 10:00 p. m. el fantasma está ausente (tramo %d, visible %s)" % ["ok  " if absent else "FAIL", Game.ghost_tier(), str(ghost.visible)])
 	if not absent:
 		failures += 1
-	# Una herramienta por la interfaz pública (complete_step, en el orden de la ruta) sube al tramo 1 (S5).
-	Game.complete_step("p3_sala_estudio_llave")
-	Game.complete_step("p3_laboratorio_herramienta")
+	# A las 12:00 a. m. el reloj entra al tramo 1 (S8): el fantasma se activa.
+	Game.game_minutes = 120.0
 	var start_distance := ghost.global_position.distance_to(student.global_position)
 	var ghost_from := ghost.global_position
+	var ghost_path := 0.0 ## metros recorridos por el fantasma; la vigilia vaga a azar, así que la distancia en línea recta no basta
+	var ghost_prev := ghost.global_position
 	for i in 300:
 		await get_tree().physics_frame
+		ghost_path += ghost_prev.distance_to(ghost.global_position)
+		ghost_prev = ghost.global_position
 
 	var on_floor := student.is_on_floor()
 	print("%s - estudiante sobre el suelo (pos %s)" % ["ok  " if on_floor else "FAIL", str(student.global_position)])
@@ -60,8 +63,8 @@ func _ready() -> void:
 
 	var end_distance := ghost.global_position.distance_to(student.global_position)
 	var traveled := ghost.global_position.distance_to(ghost_from)
-	var ghost_moved := traveled > 1.0
-	print("%s - el fantasma se desplaza por el mapa (recorrió %.2f m; distancia al estudiante %.2f -> %.2f m)" % ["ok  " if ghost_moved else "FAIL", traveled, start_distance, end_distance])
+	var ghost_moved := ghost_path > 1.0
+	print("%s - el fantasma se desplaza por el mapa (recorrió %.2f m por el mapa, a %.2f m del punto de partida; distancia al estudiante %.2f -> %.2f m)" % ["ok  " if ghost_moved else "FAIL", ghost_path, traveled, start_distance, end_distance])
 	if not ghost_moved:
 		failures += 1
 

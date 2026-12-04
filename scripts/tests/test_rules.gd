@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_difficulty_presets()
 	_test_code_and_next_step()
 	_test_ghost_tiers()
+	_test_tier_change_signal()
 	_test_mission_rules()
 	_test_switch_timer()
 	_test_mission_gates()
@@ -144,23 +145,52 @@ func _test_code_and_next_step() -> void:
 	G.reset()
 
 
-## S5 (decisión del usuario, sustituye los tramos horarios): el tramo sube con las herramientas, no con el reloj.
+## S8 (respuesta del usuario, "Por reloj, como el GDD"): el tramo sale del reloj de la noche (GDD 5, 6.9), no de las herramientas.
+## Tramos: 10:00-11:00 p. m. ausente; 11:00 p. m.-1:00 a. m. apariciones iniciales; 1:00-2:00 a. m. frecuentes; 2:00-3:00 a. m. máximo.
+## Sustituye la decisión S5 (tramos por herramientas), que el usuario revirtió.
 func _test_ghost_tiers() -> void:
-	print("Fantasma: tramos por avance con las herramientas (S5, GDD 5)")
+	print("Fantasma: tramos por reloj: 10-11 p. m., 11 p. m.-1 a. m., 1-2 a. m., 2-3 a. m. (S8, GDD 5, 6.9)")
 	G.reset()
-	G.game_minutes = 300.0
-	_check(G.ghost_tier_multiplier() == 0.0, "sin herramientas el fantasma está ausente, aunque sean las 3:00 a. m.")
-	G.tools_collected = 1
-	_check(G.ghost_tier_multiplier() == 1.0, "con 1 herramienta aparece a velocidad normal")
-	G.tools_collected = 3
-	_check(G.ghost_tier_multiplier() > 1.0, "con 3 herramientas es más rápido")
-	G.tools_collected = 5
-	_check(is_equal_approx(G.ghost_tier_multiplier(), 1.3), "con las 5 herramientas está en su velocidad máxima")
+	_check(G.ghost_tier() == 0 and G.ghost_tier_multiplier() == 0.0, "a las 10:00 p. m. el fantasma está ausente")
+	G.game_minutes = 59.0
+	_check(G.ghost_tier() == 0, "a las 10:59 p. m. sigue el tramo 0 (%d)" % G.ghost_tier())
+	G.game_minutes = 60.0
+	_check(G.ghost_tier() == 1 and G.ghost_tier_multiplier() == 1.0, "a las 11:00 p. m. entra el tramo 1 a velocidad normal")
+	G.game_minutes = 179.0
+	_check(G.ghost_tier() == 1, "a la 0:59 a. m. sigue el tramo 1 (%d)" % G.ghost_tier())
+	G.game_minutes = 180.0
+	_check(G.ghost_tier() == 2 and is_equal_approx(G.ghost_tier_multiplier(), 1.15), "a la 1:00 a. m. entra el tramo 2 (x1.15)")
+	G.game_minutes = 240.0
+	_check(G.ghost_tier() == 3 and is_equal_approx(G.ghost_tier_multiplier(), 1.3), "a las 2:00 a. m. entra el tramo 3, el máximo (x1.3)")
+	G.game_minutes = 299.0
+	_check(G.ghost_tier() == 3, "a las 2:59 a. m. sigue el tramo 3 (%d)" % G.ghost_tier())
 	G.tools_collected = 0
+	G.game_minutes = 0.0
+	G.tools_collected = 5
+	_check(G.ghost_tier() == 0 and G.ghost_tier_multiplier() == 0.0, "las 5 herramientas no adelantan el tramo: a las 10:00 p. m. sigue ausente")
+	G.tools_collected = 0
+	# Morir suma minutos perdidos al reloj (6.10): cuentan para el tramo.
 	G.game_minutes = 30.0
-	G.lost_minutes = 45.0
-	_check(G.ghost_tier_multiplier() == 0.0, "los minutos perdidos al morir no activan al fantasma")
+	G.lost_minutes = 30.0
+	_check(G.ghost_tier() == 1, "30 min de juego más 30 perdidos (11:00 p. m.) activan el tramo 1 (%d)" % G.ghost_tier())
+	G.game_minutes = 0.0
 	G.lost_minutes = 0.0
+	G.reset()
+
+
+## S8: cada cambio de tramo (también el que llega por minutos perdidos) avisa una sola vez (GDD 6.9).
+func _test_tier_change_signal() -> void:
+	print("Fantasma: el cambio de tramo avisa por reloj, también tras morir (S8, GDD 6.9)")
+	G.reset()
+	var seen: Array = []
+	var listener := func(tier: int) -> void: seen.append(tier)
+	G.ghost_tier_changed.connect(listener)
+	G.game_minutes = 59.5
+	G.add_lost_minutes(0.25)
+	_check(seen.is_empty(), "antes de las 11:00 p. m. no hay aviso")
+	G.add_lost_minutes(1.0)
+	_check(seen == [1], "al morir y cruzar las 11:00 p. m. avisa el tramo 1 (%s)" % str(seen))
+	G.ghost_tier_changed.disconnect(listener)
 	G.reset()
 
 

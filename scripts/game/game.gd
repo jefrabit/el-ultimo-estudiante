@@ -6,7 +6,7 @@ signal clock_changed(minutes: float)
 signal step_completed(step_id: String)
 signal player_died
 signal night_ended(victory: bool)
-signal ghost_tier_changed(tier: int) ## el fantasma sube de tramo al conseguir una herramienta (S5); los relojes deben sonar (GDD 6.9)
+signal ghost_tier_changed(tier: int) ## el fantasma cambia de tramo al cruzar una hora del reloj (S8, GDD 5, 6.9); los relojes suenan
 signal refused(reason: String) ## una puerta o un paso se niega por una llave que falta; el HUD lo muestra (GDD 6.2, 6.11)
 signal key_taken(key_id: String) ## el estudiante consigue una llave (GDD 6.2)
 signal optional_completed(optional_id: String, reward: Dictionary) ## una misión opcional se hace y cobra su recompensa (GDD 6.8)
@@ -82,7 +82,9 @@ const FINAL_KEY_SPOTS := [
 	{"step": "subsuelo_almacen_herramienta", "room": "el almacén del sótano", "floor": "el sótano"},
 ]
 
-## Tramos del fantasma por herramientas (S5, GDD 5): 0 ausente; 1 apariciones ocasionales; 2 frecuentes; 3 máxima agresividad.
+## Tramos del fantasma por la hora del reloj (S8, GDD 5): minuto desde las 10:00 p. m. en que empieza cada tramo 1, 2 y 3.
+## 10-11 p. m. = tramo 0 (ausente); 11 p. m.-1 a. m. = 1; 1-2 a. m. = 2; 2-3 a. m. = 3 (máxima presión).
+const TIER_STARTS_MIN := [60.0, 180.0, 240.0]
 const GHOST_TIER_SPEED := [0.0, 1.0, 1.15, 1.3] ## velocidad por tramo (0 = no persigue)
 const GHOST_TIER_DIRECTOR := [0.0, 2.0, 1.0, 0.5] ## intervalo del director por tramo, por multiplicador del preset (más alto = aparece menos)
 
@@ -92,6 +94,7 @@ var completed_steps: Array[String] = []
 var tools_collected: int = 0 ## número de herramientas conseguidas (igual que tools.size() en la partida normal)
 var tools: Array[String] = [] ## nombres de las herramientas conseguidas, en orden (GDD 6.8)
 var lost_minutes: float = 0.0
+var _announced_tier := 0 ## último tramo avisado con ghost_tier_changed (S8)
 var finished := false
 var keys: Array[String] = [] ## llaves que tiene el estudiante (GDD 6.2)
 var optional_done: Array[String] = [] ## misiones opcionales ya hechas (GDD 6.8); no afectan a la ruta ni a la salida
@@ -145,25 +148,34 @@ func _process(delta: float) -> void:
 		return
 	game_minutes += delta / REAL_SECONDS_PER_GAME_MINUTE
 	clock_changed.emit(game_minutes + lost_minutes)
+	refresh_ghost_tier()
 	if game_minutes + lost_minutes >= NIGHT_LENGTH_MIN:
 		finished = true
 		night_ended.emit(false)
 
 
-## Tramo del fantasma según las herramientas conseguidas (S5): 0 = ausente; 1-2 = 1; 3-4 = 2; 5 = 3.
-## No depende del reloj: ni la hora ni los minutos perdidos al morir lo activan (S5, decisión del usuario).
-static func tier_for_tools(tools: int) -> int:
-	if tools <= 0:
-		return 0
-	if tools <= 2:
-		return 1
-	if tools <= 4:
-		return 2
-	return 3
+## Tramo del fantasma según la hora de la noche (S8, GDD 5): 0 ausente; 1 apariciones iniciales; 2 frecuentes; 3 máximo.
+## Usa el mismo reloj que ven los relojes de pared: los minutos perdidos al morir cuentan. Las herramientas no lo cambian.
+static func tier_for_minutes(total_minutes: float) -> int:
+	var index := 0
+	for start in TIER_STARTS_MIN:
+		if total_minutes >= float(start):
+			index += 1
+	return index
 
 
 func ghost_tier() -> int:
-	return tier_for_tools(tools_collected)
+	return tier_for_minutes(game_minutes + lost_minutes)
+
+
+## Avisa una sola vez de cada cambio de tramo (S8, GDD 6.9): cada cambio suena en todos los relojes.
+## Lo llaman el cuadro de reloj, al sumar minutos perdidos y al morir, porque cualquiera puede cruzar una hora.
+func refresh_ghost_tier() -> void:
+	var tier := ghost_tier()
+	if tier == _announced_tier:
+		return
+	_announced_tier = tier
+	ghost_tier_changed.emit(tier)
 
 
 ## Velocidad del fantasma según su tramo (GDD 5). Devuelve 0 si está ausente.
@@ -185,6 +197,7 @@ func reset() -> void:
 	tools_collected = 0
 	tools.clear()
 	lost_minutes = 0.0
+	_announced_tier = 0
 	finished = false
 	has_last_safe = false
 	last_safe_position = Vector3.ZERO
@@ -219,11 +232,8 @@ func complete_step(step_id: String) -> bool:
 		return false
 	completed_steps.append(step_id)
 	if step_id.ends_with("_herramienta"):
-		var tier_before := ghost_tier()
 		tools.append(String(TOOL_NAMES.get(step_id, step_id)))
 		tools_collected = tools.size()
-		if ghost_tier() != tier_before:
-			ghost_tier_changed.emit(ghost_tier())
 	if KEY_GIVEN_BY_STEP.has(step_id):
 		give_key(String(KEY_GIVEN_BY_STEP[step_id]))
 	step_completed.emit(step_id)
@@ -281,10 +291,12 @@ func register_safe_position(pos: Vector3) -> void:
 func add_lost_minutes(minutes: float) -> void:
 	lost_minutes += minutes
 	clock_changed.emit(game_minutes + lost_minutes)
+	refresh_ghost_tier()
 
 
 func on_player_died() -> void:
 	lost_minutes += preset()["lost_minutes_on_death"]
+	refresh_ghost_tier() # 6.10: los minutos perdidos pueden cruzar una hora y cambiar el tramo
 	player_died.emit()
 
 

@@ -2,7 +2,8 @@ class_name WallClock
 extends Node3D
 ## Reloj análogo de pared (GDD 6.9): esfera con aguja horaria y minutera. Sigue la hora del juego
 ## (Game.game_minutes + Game.lost_minutes) y suena una campanada al cambiar de tramo horario:
-## 11:00 p. m., 1:00 a. m. y 2:00 a. m., los mismos cortes que Game.ghost_tier_multiplier().
+## 11:00 p. m., 1:00 a. m. y 2:00 a. m., los mismos cortes que Game.ghost_tier() (S8, GDD 5).
+## Cada tramo suena una sola vez en cada reloj, aunque lo anuncien a la vez las agujas y Game (ring() no repite).
 ## La cara mira en +Z; main.gd lo orienta hacia la sala con look_at.
 
 signal chimed(tier: int)
@@ -11,8 +12,7 @@ const RADIUS := 0.22
 const HOUR_LEN := 0.15
 const MINUTE_LEN := 0.25
 const START_TOTAL_MIN := 22.0 * 60.0 ## 10:00 p. m. en minutos del reloj de 24 h
-## Minutos desde las 10:00 p. m. en que empieza cada tramo: 11 p. m., 1 a. m., 2 a. m.
-const TIER_STARTS_MIN := [60.0, 180.0, 240.0]
+const GameRules := preload("res://scripts/game/game.gd") ## tramos del fantasma: la misma regla que Game.ghost_tier() (S8)
 
 var follow_game := true ## true: la hora sale de Game en cada cuadro; false: la fija set_minutes()
 var hour_hand: Node3D
@@ -20,6 +20,7 @@ var minute_hand: Node3D
 var chime: AudioStreamPlayer3D ## campanada; sin stream no suena, pero el disparo se cuenta igual
 var chimes_played := 0
 var _tier := -1 ## tramo actual; -1 hasta la primera lectura (no suena al empezar)
+var _rung_tier := -1 ## último tramo que sonó en este reloj; ring() no lo repite
 
 
 func _ready() -> void:
@@ -60,17 +61,17 @@ static func minute_angle_deg(total_minutes: float) -> float:
 	return fposmod(START_TOTAL_MIN + total_minutes, 60.0) * 6.0
 
 
-## Número de tramo (0 antes de las 11 p. m., hasta 3 desde las 2 a. m.).
+## Número de tramo (0 antes de las 11 p. m., hasta 3 desde las 2 a. m.). Lo da la regla de Game (S8).
 static func tier_index(total_minutes: float) -> int:
-	var index := 0
-	for start in TIER_STARTS_MIN:
-		if total_minutes >= float(start):
-			index += 1
-	return index
+	return GameRules.tier_for_minutes(total_minutes)
 
 
 ## Campanada (GDD 6.9): la llama main.gd en cada cambio de tramo del fantasma y set_minutes al cruzar un tramo.
+## Un mismo tramo suena una sola vez: si ya sonó, no hace nada.
 func ring(tier: int) -> void:
+	if tier == _rung_tier:
+		return
+	_rung_tier = tier
 	chimes_played += 1
 	Sfx.play(chime)
 	chimed.emit(tier)

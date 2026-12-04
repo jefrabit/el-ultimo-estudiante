@@ -100,7 +100,7 @@ func _check_tools_and_chess() -> void:
 	Game.complete_step("p1_aula_herramienta")
 	await _frames(3)
 	_check(_status(hud).contains("Herramientas: cable, disco, memoria, cargador (4/5)"), "el HUD lista las cuatro primeras: «%s»" % _status(hud))
-	_check(Game.tools_collected == 4 and Game.ghost_tier() == 2, "el contador numérico sigue igual (4 herramientas, tramo del fantasma 2)")
+	_check(Game.tools_collected == 4 and Game.ghost_tier() == Game.tier_for_minutes(Game.game_minutes + Game.lost_minutes), "el contador numérico sigue igual (4 herramientas) y el tramo del fantasma depende solo del reloj (S8)")
 
 	await _solve_chess(hud)
 	await _frames(3)
