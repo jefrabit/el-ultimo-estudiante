@@ -360,32 +360,18 @@ func _check_real_sizes(furniture: Array[Node]) -> void:
 		_check(bad == 0, "%s miden alto %s m y largo %s m (%d de %d fuera de rango)" % [prefix, str(rule["height"]), str(rule["long"]), bad, total])
 
 
-## T1 (S1, L3): props de C4 a tamaño real; el ajedrez sobre una mesa; un solo tablero. S2: sin ping-pong.
+## T1 (S1, L3) y S7: sin ajedrez ni ping-pong en la escena (la mesa y el tablero del ajedrez salieron con su misión).
 func _check_props(main: Node3D) -> void:
 	var boards := 0
 	for mi in main.find_children("*", "MeshInstance3D", true, false):
 		if mi.name == "Board" or mi.name == "chess_board":
 			boards += 1
-	_check(boards == 1, "hay un solo tablero de ajedrez en la escena (%d)" % boards)
-	var table := main.find_child("Prop_mesa_ajedrez", true, false) as StaticBody3D
-	var chess := main.find_child("Prop_ajedrez", true, false) as Node3D
-	_check(table != null and chess != null, "existen la mesa y el ajedrez del sótano (Prop_mesa_ajedrez, Prop_ajedrez)")
-	if table != null and chess != null:
-		var t := _world_aabb(table)
-		var c := _world_aabb(chess)
-		var on_top := absf(c.position.y - (t.position.y + t.size.y)) < 0.02
-		_check(on_top and c.position.y - t.position.y > 0.6, "el ajedrez descansa sobre la mesa, %.2f m sobre el piso (más de 0.6)" % (c.position.y - t.position.y))
-		# El piso bajo la mesa del sótano (T3a: antes en C4): rayo solo contra el mapa (capa 1), sin muebles ni el navmesh.
-		var under: Vector3 = table.global_position
-		var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
-		var floor_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(under + Vector3(0, 3, 0), under - Vector3(0, 3, 0), WALL_LAYER_MASK))
-		var floor_y: float = (floor_hit["position"] as Vector3).y if not floor_hit.is_empty() else -INF
-		_check(absf(t.position.y - floor_y) < 0.1, "la mesa del sótano apoya en el piso bajo ella (%.2f frente a %.2f)" % [t.position.y, floor_y])
-		_check(not _overlaps_wall(space, table), "la mesa del sótano no solapa una pared")
-		print("     mesa del sótano: %.2f x %.2f x %.2f m" % [t.size.x, t.size.y, t.size.z])
+	_check(boards == 0, "no hay tablero de ajedrez en la escena (%d; S7)" % boards)
+	_check(main.find_child("Prop_mesa_ajedrez", true, false) == null and main.find_child("Prop_ajedrez", true, false) == null, "no hay mesa ni piezas de ajedrez en el sótano (S7)")
 	# S2 (usuario): "nada de ping pong ni ajedrez". La mesa de ping-pong sale de los props de main.gd.
 	var pong := main.find_child("Prop_pingpong", true, false) as Node3D
 	_check(pong == null, "no hay mesa de ping-pong en la escena (S2; Prop_pingpong ausente)")
+
 
 
 ## AABB mundial de un nodo: une las AABB de sus mallas, ya transformadas.

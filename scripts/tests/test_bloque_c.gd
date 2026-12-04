@@ -246,7 +246,7 @@ func _c3_lights() -> void:
 			reds += 1
 	_check(reds >= 3, "hay luces de emergencia rojas junto a los relojes de la escalera (%d)" % reds)
 
-	# GDD 10 (luz de emergencia en el sótano): el sótano tiene luz roja, pero a 7 m o más de su sala de ajedrez, que sigue a oscuras.
+	# GDD 10 (luz de emergencia en el sótano): el sótano tiene luz roja, pero a 7 m o más del almacén del sótano (el punto del paso 6), que sigue a oscuras.
 	var chess: Vector3 = _main._walkable(_main._demo_pos("subsuelo_almacen_herramienta"))
 	var basement_reds := 0
 	var basement_near_chess := false
@@ -255,7 +255,7 @@ func _c3_lights() -> void:
 		basement_reds += 1
 		if Vector2(red.global_position.x - chess.x, red.global_position.z - chess.z).length() < 7.0:
 			basement_near_chess = true
-	_check(basement_reds >= 1 and not basement_near_chess, "hay luces rojas de emergencia en el sótano, a 7 m o más de la sala de ajedrez (%d)" % basement_reds)
+	_check(basement_reds >= 1 and not basement_near_chess, "hay luces rojas de emergencia en el sótano, a 7 m o más del almacén del sótano (%d)" % basement_reds)
 
 	_check(Game.get("reduce_flicker") == false, "la opción reducir parpadeos existe y está apagada por defecto")
 	if lights.is_empty():
@@ -366,16 +366,17 @@ func _c4_feedback() -> void:
 	sw.answer_pattern("0110") # el esquema pide 0110 (circuitos de número primo arriba); no se toma de la misión
 	_check(_plays(_hud.get("sfx_success")) == sb + 1 and Game.completed_steps.has("p2_coordinacion_herramienta"), "el patrón del esquema suena el acierto y completa el paso 4")
 
-	# Paso 5: pizarra; un error suena el error y la respuesta correcta suena el acierto.
-	var wb := _mission("p1_aula_herramienta") as WhiteboardMission
-	var wround: Dictionary = MissionRules.binary_round(RandomNumberGenerator.new())
-	wb.open_with(wround)
+	# Paso 5 (S4.5): circuito de la pizarra; una salida errónea suena el error y la correcta (A y B arriba) suena el acierto.
+	var cb := _mission("p1_aula_herramienta") as CircuitMission
 	eb = _plays(_hud.get("sfx_error"))
-	wb.answer_text("999")
-	_check(_plays(_hud.get("sfx_error")) == eb + 1, "una respuesta errónea de la pizarra suena el error")
+	cb.confirm() ## entradas abajo: S = 0
+	_check(_plays(_hud.get("sfx_error")) == eb + 1, "una salida errónea del circuito suena el error")
+	cb.toggle_input(0)
+	cb.toggle_input(1)
 	sb = _plays(_hud.get("sfx_success"))
-	wb.answer_text(str(int(wround["answer"])))
-	_check(_plays(_hud.get("sfx_success")) == sb + 1 and Game.completed_steps.has("p1_aula_herramienta"), "la respuesta correcta de la pizarra suena el acierto y completa el paso 5")
+	cb.confirm() ## A y B arriba: S = 1
+	_check(_plays(_hud.get("sfx_success")) == sb + 1 and Game.completed_steps.has("p1_aula_herramienta"), "la salida correcta del circuito suena el acierto y completa el paso 5")
+
 
 
 func _face(piece: Node3D, d: float) -> void:

@@ -74,7 +74,7 @@ const NOTES := [
 		"floor": "piso 2",
 		"step": "p2_coordinacion_herramienta",
 		"title": "Hoja pegada en el data center",
-		"body": "Desde entonces, cada madrugada vuelve a buscar el dato que falta. Su voz suena en los pasillos repitiendo «vuelvo en 5 minutos». Quien se acerca demasiado a la sala queda atrapado con él. El código de 4 dígitos de la pantalla es el dato que falta: escríbelo en la pizarra de la sala de investigación.",
+		"body": "Desde entonces, cada madrugada vuelve a buscar el dato que falta. Su voz suena en los pasillos repitiendo «vuelvo en 5 minutos». Quien se acerca demasiado a la sala queda atrapado con él. El dato que falta tiene 4 dígitos, y cada misión deja uno en su pantalla o en su pizarra. Se escriben de arriba abajo por piso (piso 3, piso 2, piso 1 y sótano), en la pizarra de la sala de investigación.",
 		"offsets": [Vector3(1.2, 0, 1.2), Vector3(-1.2, 0, -1.2), Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, 1.2), Vector3(2.0, 0, 0), Vector3(0, 0, 2.0)],
 	},
 	{

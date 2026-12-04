@@ -1,7 +1,6 @@
 extends Node
 ## Pruebas del audio ambiental (T7, GDD 12): capas de ambiente en bucle, sucesos (puertas, pasos lejanos) más
-## frecuentes con el tramo y lejos del jugador, pingpong fantasma junto a su mesa, click de ajedrez en la jugada
-## correcta y música de tensión que sube con la persecución y con el tramo. Ejecutar desde juego/:
+## frecuentes con el tramo y lejos del jugador, música de tensión que sube con la persecución y con el tramo. Ejecutar desde juego/:
 ##   godot --headless res://scenes/tests/test_audio.tscn
 ## Sale con código 0 si todo pasa, 1 si algo falla. El director (scripts/audio/ambience_director.gd) se lee con
 ## get()/call() para que una prueba en rojo falle con un mensaje. Los disparos se cuentan con "sfx_plays" (Sfx).
@@ -13,8 +12,6 @@ const WAIT_LIMIT := 1200
 const SIM_S := 900.0 ## segundos simulados para contar sucesos (15 min de juego)
 const SIM_STEP := 0.1 ## paso de la simulación (s)
 const EVENT_MIN_M := 9.0 ## ningún suceso se oye a menos de esta distancia del estudiante (GDD 12, "lejanos")
-const CHESS_STEP := "subsuelo_almacen_herramienta" ## paso de la mesa de ajedrez (GDD 8.2)
-const CHESS_INDEX := 5 ## posición de CHESS_STEP en Game.DEMO_ROUTE
 const LAYER_NAMES := ["hvac_player", "buzz_player", "wind_player", "tension_player"]
 
 var _failures := 0
@@ -28,7 +25,7 @@ func _ready() -> void:
 	Game.show_menu_on_load = false
 	Game.reset()
 	Game.game_minutes = 120.0
-	Game.tools_collected = 1
+	_set_tier(1)
 	Game.difficulty = Game.Difficulty.NORMAL
 	_main = MAIN.instantiate()
 	add_child(_main)
@@ -42,8 +39,6 @@ func _ready() -> void:
 		if _director != null:
 			_t1_layers()
 			_t2_events()
-			_t3_pingpong()
-			_t4_chess()
 			_t5_music()
 	_finish()
 
@@ -58,7 +53,7 @@ func _start_director() -> void:
 	_director = script.new() as Node
 	add_child(_director)
 	var found: bool = await _wait_until(func() -> bool: return bool(_director.call("refs_ready")), 300)
-	_check(found, "el director encuentra al estudiante, al fantasma, la mesa de ajedrez y el ping-pong en la escena")
+	_check(found, "el director encuentra al estudiante y al fantasma en la escena")
 	if not found:
 		_director = null
 		return
@@ -94,55 +89,10 @@ func _t2_events() -> void:
 	_check(min_d >= EVENT_MIN_M - 0.01, "ningún suceso suena a menos de %.0f m del estudiante (mínimo %.1f m)" % [EVENT_MIN_M, min_d])
 
 
-## T3 (GDD 12, Juegos): un rebote fantasmal de la pelota de ping-pong de vez en cuando, junto a la mesa.
-func _t3_pingpong() -> void:
-	var before := int(_director.get("ping_bounces"))
-	_simulate_tier(1)
-	var bounces := int(_director.get("ping_bounces")) - before
-	var ping = _director.get("ping_player")
-	_check(bounces > 0 and bounces <= 40, "el ping-pong rebota de vez en cuando, no sin parar (%d rebotes en %d s)" % [bounces, int(SIM_S)])
-	_check(_plays(ping) == int(_director.get("ping_bounces")), "cada rebote del ping-pong suena una vez")
-	var table := _main.find_child("Prop_pingpong", true, false) as Node3D
-	_check(table != null and ping.global_position.distance_to(table.global_position) <= 2.5, "el rebote suena junto a la mesa de ping-pong")
-
-
-## T4 (GDD 12, Juegos; prompt T7): cada jugada de ajedrez suena un click de pieza junto a la mesa, correcta o no.
-## Se hace una jugada real del reto (ChessMission): antes se completan los pasos previos de la ruta para que sea el actual.
-func _t4_chess() -> void:
-	var chess := _chess_mission()
-	_check(chess != null, "la mesa de ajedrez tiene su reto (ChessMission)")
-	if chess == null:
-		return
-	Game.completed_steps.clear()
-	for i in CHESS_INDEX:
-		Game.completed_steps.append(Game.DEMO_ROUTE[i])
-	_check(chess.is_current(), "el ajedrez es el paso actual de la ruta")
-	var chess_player = _director.get("chess_player")
-	var round: Dictionary = MissionRules.chess_round(RandomNumberGenerator.new())
-	chess.open_with(round)
-	var before := _plays(chess_player)
-	chess.answer((int(round["correct"]) + 1) % (round["options"] as Array).size())
-	_check(_plays(chess_player) == before + 1, "una jugada errónea de ajedrez suena el click de pieza")
-	chess.open_with(round)
-	before = _plays(chess_player)
-	chess.answer(int(round["correct"]))
-	_check(_plays(chess_player) == before + 1, "la jugada correcta suena el click de pieza")
-	_check(Game.completed_steps.has(CHESS_STEP), "la jugada de mate completa el paso del sótano")
-	var board := _main.find_child("Prop_ajedrez", true, false) as Node3D
-	_check(board != null and chess_player.global_position.distance_to(board.global_position) <= 2.0, "el click suena sobre el tablero del sótano")
-
-
-func _chess_mission() -> ChessMission:
-	for m in _main._missions:
-		if m is ChessMission:
-			return m as ChessMission
-	return null
-
-
 ## T5 (GDD 12, Propuesta): la música de tensión sube con la persecución y con el tramo, de forma suave.
 func _t5_music() -> void:
 	var tension = _director.get("tension_player")
-	Game.tools_collected = 3 ## tramo 2
+	_set_tier(2)
 	_ghost.state = Ghost.State.VIGILIA
 	_advance_s(6.0)
 	var idle: float = tension.volume_db
@@ -158,23 +108,33 @@ func _t5_music() -> void:
 	var chase: float = tension.volume_db
 	_check(stalk > idle and chase > stalk, "la música sube al acechar y más al perseguir (vigilia %.1f, acecho %.1f, persecución %.1f dB)" % [idle, stalk, chase])
 	_check(chase > idle + 5.0, "la música de persecución está clara por encima de la de vigilia")
-	Game.tools_collected = 1
+	_set_tier(1)
 	_advance_s(6.0)
 	var chase1: float = tension.volume_db
-	Game.tools_collected = 5
+	_set_tier(3)
 	_advance_s(6.0)
 	var chase3: float = tension.volume_db
 	_check(chase3 > chase1 + 1.0, "con más tramo la persecución suena más fuerte (tramo 1 %.1f, tramo 3 %.1f dB)" % [chase1, chase3])
 	_ghost.state = Ghost.State.VIGILIA
-	Game.tools_collected = 1
+	_set_tier(1)
 
 
 ## Sucesos (puertas y pasos) en SIM_S segundos simulados con el tramo dado.
 func _simulate_tier(tier: int) -> int:
-	Game.tools_collected = [0, 1, 3, 5][tier]
+	_set_tier(tier)
 	var before := int(_director.get("events_fired"))
 	_advance_s(SIM_S)
 	return int(_director.get("events_fired")) - before
+
+
+## S8 (usuario, "por reloj"): el tramo sale del reloj de la noche (Game.ghost_tier), no de las herramientas. Pone el reloj en un
+## minuto de cada tramo (0 ausente; 1 desde 11 p. m.; 2 desde 1 a. m.; 3 desde 2 a. m.).
+const TIER_MINUTES := [30.0, 90.0, 200.0, 260.0]
+
+
+func _set_tier(tier: int) -> void:
+	Game.lost_minutes = 0.0
+	Game.game_minutes = TIER_MINUTES[tier]
 
 
 func _advance_s(seconds: float) -> void:

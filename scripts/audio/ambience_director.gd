@@ -1,11 +1,9 @@
 class_name AmbienceDirector
 extends Node
 ## Director del audio ambiental (T7, GDD 12). Se añade a la escena y se resuelve solo: encuentra al estudiante y al
-## fantasma por clase y los props "Prop_ajedrez" y "Prop_pingpong" por nombre, en tiempo de ejecución.
+## fantasma por clase, en tiempo de ejecución. Sin ajedrez ni ping-pong (S7 del usuario: "sin ajedrez").
 ## - Ambiente en bucle: HVAC y viento (no posicionales) y zumbido fluorescente junto a la luz de pasillo más cercana.
 ## - Sucesos diegéticos: puertas que se cierran y pasos lejanos, a 9-16 m del estudiante, cada vez más seguido según el tramo.
-## - Ping-pong fantasmal: un rebote de vez en cuando junto a la mesa de ping-pong.
-## - Ajedrez: un click de pieza en cada jugada de la mesa del sótano, correcta o no (señal ChessMission.move_played).
 ## - Música de tensión: sube con la persecución (ACECHO < PERSECUCION/BUSQUEDA) y con el tramo, con un fundido suave.
 ##   Va al bus Master, así que sigue el volumen general de las opciones (OptionsStore).
 ## Los reproductores cuentan sus disparos con "sfx_plays" (Sfx), así que las pruebas headless los comprueban.
@@ -16,20 +14,13 @@ const WIND := "res://assets_externos/sonido/viento_exterior.ogg"
 const TENSION := "res://assets_externos/sonido/tension_musica.ogg"
 const DOOR := "res://assets_externos/sonido/puerta_cierre.ogg"
 const CREAK := "res://assets_externos/sonido/puerta_crujido.ogg"
-const CHESS := "res://assets_externos/sonido/pieza_ajedrez.ogg"
-const PING := "res://assets_externos/sonido/pingpong_rebote.ogg"
-const CHESS_PROP := "Prop_ajedrez"
-const PINGPONG_PROP := "Prop_pingpong"
 const CORRIDOR_LIGHTS := "LuzPasillo_*"
-const LIGHT_HEIGHT_M := 0.9 ## los reproductores de la mesa suenan a esta altura sobre su punto
 
 ## Intervalo entre sucesos (s) por tramo 0 a 3 (S5, GDD 12): más tramo, más seguido.
 const EVENT_INTERVAL_S := [Vector2(45.0, 90.0), Vector2(25.0, 50.0), Vector2(14.0, 28.0), Vector2(8.0, 16.0)]
 const EVENT_MIN_M := 9.0 ## los sucesos suenan lejos del estudiante (GDD 12, "pasos lejanos")
 const EVENT_MAX_M := 16.0
 const DOOR_CHANCE := 0.5 ## la mitad de los sucesos son puertas y la otra mitad pasos
-const PING_INTERVAL_S := Vector2(30.0, 60.0) ## "de vez en cuando" (GDD 12, Juegos)
-const PING_PITCH := 0.8 ## más grave: el rebote suena fantasmal
 const BUZZ_REPOSITION_S := 1.0 ## cada cuánto el zumbido se pone junto a la luz de pasillo más cercana al estudiante
 ## Música: volumen (dB) de vigilia por tramo 0 a 3, y suma por estado: vigilia/regreso, acecho, persecución/búsqueda.
 const MUSIC_IDLE_DB := [-60.0, -34.0, -28.0, -24.0]
@@ -45,19 +36,12 @@ var wind_player: AudioStreamPlayer
 var tension_player: AudioStreamPlayer
 var door_player: AudioStreamPlayer3D
 var steps_player: AudioStreamPlayer3D
-var ping_player: AudioStreamPlayer3D
-var chess_player: AudioStreamPlayer3D
 var events_fired := 0 ## puertas y pasos disparados
 var event_min_distance := INF ## distancia horizontal más corta de un suceso al estudiante
 var last_event_position := Vector3.ZERO
-var ping_bounces := 0
 
-var _chess_prop: Node3D
-var _chess_mission: ChessMission
-var _ping_prop: Node3D
 var _lights: Array[Node] = []
 var _event_left := 0.0
-var _ping_left := 0.0
 var _buzz_left := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -68,22 +52,12 @@ func _ready() -> void:
 	for player in [hvac_player, buzz_player, wind_player, tension_player]:
 		Sfx.play(player) ## capas de ambiente y música de fondo, en bucle desde el principio
 	_event_left = _rand_in(EVENT_INTERVAL_S[0])
-	_ping_left = _rand_in(PING_INTERVAL_S)
 
 
-func _exit_tree() -> void:
-	if _chess_mission != null and _chess_mission.move_played.is_connected(_on_move_played):
-		_chess_mission.move_played.disconnect(_on_move_played)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
-
-
-## true cuando el director ya encontró al estudiante, al fantasma y las dos mesas.
+## true cuando el director ya encontró al estudiante y al fantasma.
 func refs_ready() -> bool:
 	_resolve()
-	return student != null and ghost != null and _chess_prop != null and _ping_prop != null and _chess_mission != null
+	return student != null and ghost != null
 
 
 ## Avanza el audio un paso de delta segundos. Lo llama _process; las pruebas lo llaman a mano.
@@ -93,7 +67,6 @@ func advance(delta: float) -> void:
 	_update_buzz(delta)
 	if student != null:
 		_update_events(delta, tier)
-	_update_ping(delta)
 	_update_music(delta, tier)
 
 
@@ -115,6 +88,10 @@ static func _level_for(state: int) -> int:
 	return 0
 
 
+func _process(delta: float) -> void:
+	advance(delta)
+
+
 func _build_players() -> void:
 	hvac_player = Sfx.make_player(self, "Ambiente_HVAC", HVAC, false, true) as AudioStreamPlayer
 	hvac_player.volume_db = -14.0
@@ -129,14 +106,9 @@ func _build_players() -> void:
 	door_player.volume_db = -6.0
 	steps_player = Sfx.make_player(self, "Suceso_Pasos", Sfx.FOOTSTEP, true) as AudioStreamPlayer3D
 	steps_player.volume_db = -8.0
-	ping_player = Sfx.make_player(self, "PingPong", PING, true) as AudioStreamPlayer3D
-	ping_player.pitch_scale = PING_PITCH
-	ping_player.volume_db = -8.0
-	chess_player = Sfx.make_player(self, "Ajedrez_Pieza", CHESS, true) as AudioStreamPlayer3D
-	chess_player.volume_db = -4.0
 
 
-## Busca la escena: el estudiante y el fantasma por clase; las mesas por nombre. Se repite hasta encontrarlos.
+## Busca la escena: el estudiante y el fantasma por clase. Se repite hasta encontrarlos.
 func _resolve() -> void:
 	if not is_inside_tree():
 		return
@@ -149,15 +121,6 @@ func _resolve() -> void:
 		var ghosts := root.find_children("*", "Ghost", true, false)
 		if not ghosts.is_empty():
 			ghost = ghosts[0] as Ghost
-	if _chess_prop == null:
-		_chess_prop = root.find_child(CHESS_PROP, true, false) as Node3D
-	if _ping_prop == null:
-		_ping_prop = root.find_child(PINGPONG_PROP, true, false) as Node3D
-	if _chess_mission == null:
-		var missions := root.find_children("*", "ChessMission", true, false)
-		if not missions.is_empty():
-			_chess_mission = missions[0] as ChessMission
-			_chess_mission.move_played.connect(_on_move_played)
 
 
 ## Zumbido fluorescente: se pone junto a la luz de pasillo más cercana al estudiante (GDD 12, "cerca de las luces").
@@ -214,26 +177,6 @@ func _ring_point(center: Vector3) -> Vector3:
 	var angle := _rng.randf() * TAU
 	var d := _rng.randf_range(EVENT_MIN_M, EVENT_MAX_M)
 	return center + Vector3(cos(angle), 0.0, sin(angle)) * d
-
-
-## Rebote fantasmal de la pelota de ping-pong junto a su mesa, de vez en cuando (GDD 12, Juegos).
-func _update_ping(delta: float) -> void:
-	if _ping_prop == null:
-		return
-	_ping_left -= delta
-	if _ping_left > 0.0:
-		return
-	_ping_left = _rand_in(PING_INTERVAL_S)
-	ping_player.global_position = _ping_prop.global_position + Vector3(0.0, LIGHT_HEIGHT_M, 0.0)
-	Sfx.play(ping_player)
-	ping_bounces += 1
-
-
-## Click de pieza en cada jugada de ajedrez, correcta o errónea (GDD 12, Juegos), junto a la mesa del sótano.
-func _on_move_played(_correct: bool) -> void:
-	if _chess_prop != null:
-		chess_player.global_position = _chess_prop.global_position + Vector3(0.0, LIGHT_HEIGHT_M, 0.0)
-	Sfx.play(chess_player)
 
 
 ## Música de tensión: el volumen se acerca al objetivo del estado y tramo a MUSIC_DB_PER_S dB por segundo.

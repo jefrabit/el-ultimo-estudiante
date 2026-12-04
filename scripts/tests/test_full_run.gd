@@ -108,25 +108,30 @@ func _solve_switches() -> void:
 	m.answer_pattern("0110")
 
 
-## Paso 5: problema de binario en la pizarra; se escribe la respuesta correcta.
+## Paso 5 (S4.5): circuito de la pizarra. E en la entrada A y en la B (arriba) y E en la salida: S = 1 completa el paso.
 func _solve_whiteboard() -> void:
-	var m := _mission("p1_aula_herramienta") as WhiteboardMission
-	var anchor: Interactable = _main._anchor("p1_aula_herramienta")
-	await _go(anchor.global_position)
-	anchor.interact(_student)
-	var round: Dictionary = m._round
-	m.answer_text(str(int(round["answer"])))
+	var m := _mission("p1_aula_herramienta") as CircuitMission
+	if m == null:
+		return
+	await _go(m.parts[0].global_position)
+	m.parts[0].interact(_student)
+	await _go(m.parts[1].global_position)
+	m.parts[1].interact(_student)
+	await _go(m.parts[3].global_position)
+	m.parts[3].interact(_student)
 
 
-## Paso 6: mate en una sobre la mesa de ajedrez del sótano (GDD 6.8, 8). Sustituye a la búsqueda en el depósito: el
-## reto de juego es el del sótano. Se abre con E y se responde la jugada correcta de la ronda abierta.
+
+## Paso 6 (S4.6, GDD 8.2 paso 6): búsqueda con linterna entre cajas del almacén; la caja de la carpeta completa el paso.
 func _solve_storage() -> void:
-	var m: Mission = _mission("subsuelo_almacen_herramienta")
-	var anchor: Interactable = _main._anchor("subsuelo_almacen_herramienta")
-	await _go(anchor.global_position)
-	anchor.interact(_student)
-	var round: Dictionary = m.get("_round")
-	m.call("answer", int(round["correct"]))
+	var m := _mission("subsuelo_almacen_herramienta") as SearchMission
+	if m == null:
+		return
+	var target: int = m.target
+	await _go(m.parts[target].global_position)
+	m.start_search(target, true)
+	m.finish_search(target)
+
 
 
 ## Paso 7: escribir el código de 4 dígitos en la pizarra de la sala de estudio.

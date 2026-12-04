@@ -913,7 +913,7 @@ static func _local_aabb(body: Node3D, model: Node3D) -> AABB:
 	return merged
 
 
-## Prop sin sala (T1), p. ej. la mesa de ajedrez de C4: una pieza del modelo `key` con su origen en el centro de la
+## Prop sin sala (T1), p. ej. una mesa de sala: una pieza del modelo `key` con su origen en el centro de la
 ## huella, con el nombre `prop_name` (para que las pruebas y main.gd la encuentren). Devuelve null si el modelo no existe.
 static func place_prop(parent: Node3D, key: String, base: Vector3, yaw: float, prop_name: String) -> StaticBody3D:
 	var body := _spawn(parent, key, base, yaw, -1)

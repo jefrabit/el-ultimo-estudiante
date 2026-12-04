@@ -12,7 +12,7 @@ const ROUTE_ROOMS := {
 	"p4_secretaria_herramienta": "Secretaría de Dirección de Estudios (piso 4): herramienta",
 	"p2_coordinacion_herramienta": "Data center (piso 2): herramienta",
 	"p1_aula_herramienta": "Aula 01 (piso 1): herramienta",
-	"subsuelo_almacen_herramienta": "Almacén y mesa de ajedrez (sótano): herramienta",
+	"subsuelo_almacen_herramienta": "Almacén (sótano): herramienta",
 	"p3_pizarra_codigo": "Sala de investigación (piso 3): código en la pizarra",
 	"p1_hall_salida": "Hall (piso 1): salida",
 }

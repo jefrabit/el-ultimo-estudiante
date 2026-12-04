@@ -1,6 +1,6 @@
 extends RefCounted
 ## Catálogo de las misiones opcionales (GDD 6.8, decisión S4 "2 por piso"): 2 en cada piso del 1 al 4 y ninguna en el sótano
-## (GDD 8: "4 pisos y un subsuelo"; el sótano ya tiene su reto de ajedrez). No son pasos de la ruta: no cambian la salida
+## (GDD 8: "4 pisos y un subsuelo"; el sótano tiene la búsqueda con linterna de la ruta). No son pasos de la ruta: no cambian la salida
 ## ni la llave final. Cada una reutiliza un tipo de misión existente con su contenido y su posición.
 ## Sin class_name: se carga con preload o load (la caché global puede no tenerla).
 ##

@@ -43,7 +43,7 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 
 ## Estado
 
-Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se revela al resolver el panel de breakers del data center), y pantallas de victoria y derrota.
+Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se deduce de los dígitos que deja cada misión en el mundo; el HUD no lo muestra), y pantallas de victoria y derrota.
 
 Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobre la malla de navegación del mapa, porque las alturas de PoliMap son de etiquetas flotantes y no del piso.
 
@@ -56,13 +56,14 @@ Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_bloque_b.tscn`: bloque B en la escena principal: música que frena al fantasma y HUD (B1), escondites (B2), pérdida a los 5 s (B3), aprendizaje de escondites (B4), relojes con campanada (B5) y muerte (B6).
 - `godot --headless res://scenes/tests/test_bloque_c.tscn`: bloque C en la escena principal: sonidos CC0 con su disparo (C1), fantasma con silueta que flota y sacudida/viñeta al tocar (C2), luces de pasillo sin sombra, parpadeo cerca del fantasma y opción `Game.reduce_flicker` (C3), y barras de progreso, resaltado de la pieza mirada y resultados de 2 s con sonido (C4).
 - `godot --headless res://scenes/tests/test_mundo.tscn`: zonas seguras por piso 1 a 4 y ninguna en el sótano (GDD 6.5), ocultas hasta entrar y visibles en Novato, puerta que se cierra por dentro y bloquea al fantasma, relojes junto a la escalera (GDD 6.9), cambio del edificio tras la muerte con todo alcanzable y ascensor fuera de servicio (T4).
-- `godot --headless res://scenes/tests/test_accesos.tscn`: mesa de ajedrez en el sótano y mate en una (GDD 6.8, 8): acierto, error con penalización y sonido; cinco herramientas con nombre y visual propio; línea de herramientas del HUD (T3a).
+- `godot --headless res://scenes/tests/test_accesos.tscn`: búsqueda con linterna en el sótano (GDD 8.2 paso 6, S4.6): a oscuras no se revisa, una caja vacía suena el error y la carpeta completa el paso; cinco herramientas con nombre y visual propio; línea de herramientas del HUD (T3a).
+- `godot --headless res://scenes/tests/test_misiones_5_8.tscn`: misiones 5-8 (mobiliario-y-misiones T4): circuito de la pizarra del Aula 01 (entradas con E, salida confirmada, error con 10 min; S4.5), búsqueda con linterna (S4.6), código de 4 dígitos en el mundo y no en el HUD (S4.7), sin ajedrez ni ping-pong (S7) y todos los sitios de la llave final alcanzables y libres de muebles (R2).
 - Arranque: `godot --headless --quit-after 200 res://scenes/main.tscn` sin líneas `ERROR`.
 - Diagnóstico de posiciones: `scenes/tests/diag_points.tscn` (informativo).
 
 Pendiente de revisar jugando (no se puede validar sin verlo):
 - **Correspondencia sala-piso:** los pisos son alturas medidas en la malla (ver tabla abajo). Que correspondan a los pisos 1–4 del GDD es una decisión: el GDD da el orden, no las alturas.
-- **Props:** tamaño y orientación de la mesa de ping pong y el ajedrez no verificados.
+- **Props:** la mesa de ping pong y el ajedrez salieron de la escena (S2, S7). Sus modelos y sonidos (`starting-position.glb`, `pieza_ajedrez.ogg`, `pingpong_rebote.ogg`) quedan en `assets_externos/` sin uso.
 - **Valores:** dificultad, susto y drenaje son propuestas del GDD; ajustarlos jugando.
 - **Arte:** personaje y fantasma son formas simples; no hay modelos finales ni sonidos de pasos o latido.
 
@@ -91,8 +92,8 @@ Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que 
 | 2 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | (10.33, -4.09) | 6.74 | 3 | Puzzle del algoritmo | `sala_estudio` (mismo piso) |
 | 3 | `p4_secretaria_herramienta` | Sala del CAEC | (0.09, 10.84) | 21.90 | 4 | Sigilo | `caec` (21.90) |
 | 4 | `p2_coordinacion_herramienta` | Laboratorio de Sistemas | (4.3, 17.2) | 2.94 | 2 | Panel de breakers (S9): deducir 0110 del esquema, 45 s | `laboratorio_sistemas` (3.33) |
-| 5 | `p1_aula_herramienta` | Planta baja (aula) | (0.0, 0.0) | 0.03 | 1 | Pizarra: binario | `planta_baja` (0.03) |
-| 6 | `subsuelo_almacen_herramienta` | Subsuelo (depósito) | (-11.0, 5.5) | -1.89 | subsuelo | Juego: mate en una en la mesa de ajedrez | sin zona segura (GDD 6.5) |
+| 5 | `p1_aula_herramienta` | Planta baja (aula) | (0.0, 0.0) | 0.03 | 1 | Circuito de la pizarra (S4.5): entradas A, B, C con E y salida confirmada; error = 10 min | `planta_baja` (0.03) |
+| 6 | `subsuelo_almacen_herramienta` | Subsuelo (depósito) | (-11.0, 5.5) | -1.89 | subsuelo | Búsqueda con linterna entre 4 cajas (S4.6); a oscuras no se revisa | sin zona segura (GDD 6.5) |
 | 7 | `p3_pizarra_codigo` | Sala de estudio (PPGEC) | (17.0, 10.0) | 6.75 | 3 | Escribir el código | `sala_estudio` |
 | 8 | `p1_hall_salida` | Puerta principal | (-1.95, -0.67) | 0.03 | 1 | Salida | `planta_baja` |
 
@@ -121,8 +122,8 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 
 ## Misión de juego y herramientas (T3a, GDD 6.8, 8)
 
-- **Reto de juego (sótano):** mesa de ajedrez (`Prop_mesa_ajedrez`, con `Prop_ajedrez`), a 1.5 m del punto del paso 6 y sin muros (`main.gd`, `_spawn_chess_table`). Solo quedan 6 piezas CC0 de `starting-position.glb`, en una posición de mate en una: torre blanca a1 y rey blanco g1 (naranjas) contra rey negro g8 y peones f7, g7, h7 (azules). E abre cuatro jugadas en el panel; `Ta8#` da mate y completa el paso; las demás cuestan 10 min de juego, acercan al fantasma y suenan el error, como el puzle del laboratorio (`scripts/missions/chess_mission.gd`).
-- **Desvío del GDD 8.2:** el paso 6 era una búsqueda con linterna de 5 cajas; ahora es el reto de ajedrez. Los 8 pasos, su orden y sus puntos no cambian.
+- **Búsqueda del sótano (S4.6, GDD 8.2 paso 6):** 4 cajas del almacén (`SearchMission` con `needs_light`) alrededor del punto del paso 6; la carpeta está en una al azar. Sin linterna la caja no se revisa (`Start.DARK`); con ella, hay que quedarse 1.5 s frente a la caja. Una caja vacía suena el error y no completa el paso.
+- **Desvío del GDD 8.2:** el sótano ya no tiene mesa de ajedrez (S7, decisión del usuario); el reto del paso 6 es la búsqueda con linterna que pide el GDD 8.2. Los 8 pasos, su orden y sus puntos no cambian.
 - **Cinco herramientas con nombre (`Game.TOOL_NAMES`, `Game.tools`):**
 
 | Paso | Lugar | Herramienta | Visual (`scripts/missions/tool_props.gd`) |
@@ -158,6 +159,7 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 - **Llave final** (GDD 6.11): tras el código del paso 7 aparece en uno de cuatro sitios (`Game.FINAL_KEY_SPOTS`: sala de investigación, laboratorio del piso 3, Aula 01, almacén del sótano). El sitio lo elige la semilla de la partida, `Game.final_key_seed` (se sortea en `Game.reset()`; las pruebas la fijan antes de montar la escena). Es alcanzable por la malla y se toma con E (`scripts/missions/final_key.gd`). `Game.pick_final_spot(seed, n)` es la elección pura, repetible con la misma semilla.
 - **Pista por preset** (GDD 6.12), en la objetivo del HUD: Novato nombra la sala («la llave está en la sala de investigación»), Normal solo el piso («en el piso 3»), Pesadilla no da pista. Ver `Game.final_key_hint_for`.
 - **Código de 4 dígitos (se mantiene, GDD 8.2):** sigue en el paso 7; ahora resolverlo es lo que hace aparecer la llave final («Se abre la llave de la puerta principal»). La salida exige las 5 herramientas, el código y la llave final (`Game.can_open_final_door`).
+- **Código por deducción (S4.7, GDD 8.2 paso 7):** el HUD no muestra el código. Cada misión de la ruta deja un dígito en el mundo (`scripts/missions/code_clue.gd`, `CodeClue`), visible al completar su paso: el laboratorio del piso 3 (sobre su anclaje), el panel de breakers del piso 2, el circuito del Aula 01 (piso 1) y la caja de la carpeta del sótano. La nota del data center dice el orden: de arriba abajo por piso (3, 2, 1 y sótano).
 - **Dos salidas al piso 1** (GDD 6.11, 13): la puerta principal del hall (`p1_hall_salida`, paso 8) y la puerta de servicio al sur de la planta baja (`p1_puerta_servicio`, punto en x 1.5, z 7.5). Ambas son las últimas piezas de la ruta (`Game.is_next_step`), exigen la llave final y cualquiera completa la noche. La de servicio no es un paso de los 8 (`main.gd`, `_exit_points`), así que los 8 pasos de GDD 8.2 no cambian.
 - **Herramientas con modelos CC0 reales** (`scripts/missions/tool_props.gd`, `Game.TOOL_NAMES`). Sustitutos, porque no hay en los kits revisados un modelo exacto de cada objeto:
 
@@ -196,4 +198,4 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 - **Pendientes del mobiliario (T6, sin resolver):**
   - `test_furniture` falla en 3 aserciones, las mismas en todas las corridas: aula 01 con 6 pupitres (pide 20: el aula modelada mide unos 8 × 9 m y 20 pupitres con paso de 2.2 m no caben), laboratorio C4 con 1 mesa con computadora (pide 4: la franja libre tiene sitio para 2-3 y las carpetas opcionales de `optional_missions.gd` la ocupan) y sala de investigación con 2 computadoras y sin estanterías (la franja junto a la escalera de 3 m no tiene pared libre; la escalera del piso 3 cubre el norte).
   - Opcionales sin camino libre: resuelto en T6 R2. `test_opcionales` (`_check_furniture_reachable`) marca 0 de 17 tapadas. Las carpetas del laboratorio y el binario del piso 4 se movieron como se indica arriba; el binario pasa de (-1.0, 15.5) a (0.0, 16.0), que la pizarra de la secretaría ya no tapa (la regla de escondites mide por piso).
-  - Un sitio candidato de la llave (sótano, junto a la mesa de ajedrez, `Prop_mesa_ajedrez`) queda tapado por esa mesa según la misma medida. Se resuelve con T7c (sin ajedrez).
+  - Un sitio candidato de la llave (sótano, `Prop_mesa_ajedrez`) quedaba tapado por la mesa de ajedrez. Resuelto en T7c1: sin ajedrez, y `test_misiones_5_8` comprueba que ningún sitio candidato queda bajo un mueble y que todos son alcanzables por la malla (R2). Con la distribución actual la medida no lo encuentra bajo la mesa; el guardián queda para cualquier cambio futuro.

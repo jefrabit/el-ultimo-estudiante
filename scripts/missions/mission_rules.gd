@@ -26,11 +26,6 @@ const CODE_PUZZLES := [
 	},
 ]
 
-## Mate en una (GDD 6.8, juego del sótano): posición del tablero y sus jugadas. La opción 0 es la correcta; se baraja al abrir.
-## La posición (torre a1 y rey g1 contra rey g8 y peones f7, g7, h7) se dibuja con las piezas CC0 de ChessMission.POSITION.
-const CHESS_POSITION := "Blancas (naranjas): rey g1, torre a1.\nNegras (azules): rey g8, peones f7, g7 y h7.\n¿Qué jugada da mate en una?"
-const CHESS_MOVES := ["Ta8#", "Ta7", "Tb1", "Rh2"]
-
 ## Pool de dígitos del problema de la pizarra: no es un código secreto, es un conocimiento de clase.
 const BINARY_MIN := 16
 const BINARY_MAX := 63
@@ -75,11 +70,6 @@ static func binary_answer_ok(round_data: Dictionary, text: String) -> bool:
 static func make_round(rng: RandomNumberGenerator) -> Dictionary:
 	var puzzle: Dictionary = CODE_PUZZLES[pick_index(CODE_PUZZLES.size(), rng)]
 	return shuffled_round(String(puzzle["code"]), puzzle["options"], rng)
-
-
-## Ronda de mate en una (GDD 6.8): el enunciado y las jugadas barajadas; la correcta es CHESS_MOVES[0].
-static func chess_round(rng: RandomNumberGenerator) -> Dictionary:
-	return shuffled_round(CHESS_POSITION, CHESS_MOVES, rng)
 
 
 ## Baraja las opciones (la de índice 0 de source es la correcta) y devuelve {"code", "options", "correct"}.

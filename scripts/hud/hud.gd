@@ -14,8 +14,8 @@ const STEP_HINTS := {
 	"p3_laboratorio_herramienta": "Ve al laboratorio del piso 3",
 	"p4_secretaria_herramienta": "Sube a la secretaría de Dirección de Estudios sin que te vea",
 	"p2_coordinacion_herramienta": "Baja al data center y toma la herramienta",
-	"p1_aula_herramienta": "Baja al Aula 01 y resuelve el problema",
-	"subsuelo_almacen_herramienta": "Baja al sótano y da mate en una en la mesa de ajedrez",
+	"p1_aula_herramienta": "Baja al Aula 01 y resuelve el circuito de la pizarra",
+	"subsuelo_almacen_herramienta": "Baja al sótano y busca la carpeta con la linterna encendida",
 	"p3_pizarra_codigo": "Escribe el código en la pizarra de la sala de investigación",
 	"p1_hall_salida": "Sal por la puerta principal del hall o por la de servicio",
 }
@@ -218,9 +218,8 @@ func _on_clock(_minutes: float) -> void:
 
 
 func _on_step(step_id: String) -> void:
-	if step_id == "p2_coordinacion_herramienta":
-		show_message("En la pantalla del data center se lee un código: %s" % Game.secret_code, 6.0)
-	elif step_id == "p4_secretaria_herramienta":
+	# S4.7 (código por deducción): ningún aviso muestra el código; sus dígitos están en el mundo (code_clue.gd).
+	if step_id == "p4_secretaria_herramienta":
 		show_message("Paso completado. Consigues la llave del decano.")
 	elif step_id == "p3_pizarra_codigo":
 		show_message("Se abre la llave de la puerta principal. Tab abre el registro del teléfono.", 6.0)

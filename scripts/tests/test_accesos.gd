@@ -1,9 +1,8 @@
 extends Node
 ## Prueba de accesos, llaves, misión de juego y herramientas (T3a y T3b; GDD 6.2, 6.8, 6.11, 6.12, 8, 8.2). Ejecutar desde juego/:
 ##   godot --headless --path . res://scenes/tests/test_accesos.tscn
-## T3a: la mesa de ajedrez está en el piso del sótano (-1.9 m) con el tablero y 6 piezas; el paso del sótano es el reto de
-## mate en una (E abre las jugadas en el panel; la errónea quita 10 min y suena el error; la correcta completa el paso); cada
-## herramienta da su nombre y el HUD lista los nombres.
+## T3a: el sótano es una búsqueda con linterna entre cajas (S4.6; sin ajedrez, S7) y cada herramienta da su nombre; el HUD lista
+## los nombres. El paso 5 es el circuito de la pizarra (S4.5), probado en test_misiones_5_8.
 ## T3b: la llave del decano (paso 3) abre el paso 4: sin ella el data center se niega con «Necesitás la llave del decano» y con
 ## ella responde. La llave final aparece tras el código en uno de 4 sitios que elige la semilla de la partida, alcanzable por la
 ## malla; su pista depende del preset (6.12). Dos salidas al piso 1 (principal y de servicio) exigen la llave final y cualquiera
@@ -18,8 +17,6 @@ const LAB_STEP := "p3_laboratorio_herramienta"
 const BASEMENT_FLOOR_M := -1.9 ## piso del sótano (GDD 8.2), medido como en test_smoke
 const FLOOR_TOL_M := 0.3
 const WRONG_PENALTY_MIN := 10.0 ## igual que el error de PuzzleMission (GDD 6.8)
-const CORRECT_MOVE := "Ta8#" ## mate en una: la torre a8 da mate al rey g8 (la octava está cubierta)
-const WRONG_MOVE := "Ta7" ## jugada legal que no da mate
 ## Pasos de la ruta antes del sótano (GDD 8.2) y sus herramientas, en orden.
 const ROUTE_BEFORE_BASEMENT := ["p3_sala_estudio_llave", "p3_laboratorio_herramienta", "p4_secretaria_herramienta", "p2_coordinacion_herramienta", "p1_aula_herramienta"]
 const TOOL_STEPS := ["p3_laboratorio_herramienta", "p4_secretaria_herramienta", "p2_coordinacion_herramienta", "p1_aula_herramienta", "subsuelo_almacen_herramienta"]
@@ -48,44 +45,32 @@ func _ready() -> void:
 	add_child(_main)
 	await _wait_until(func() -> bool: return _main.get("hud") != null and _main.get("_missions").size() > 0)
 	await _frames(SETTLE_FRAMES)
-	_check_board_on_basement()
-	await _check_tools_and_chess()
+	_check_basement_search()
+	await _check_tools_and_basement()
 	await _check_final_key_and_exits()
 	_finish()
 
 
-## Mesa y tablero en el sótano (GDD 8): la mesa apoya en el piso del sótano, el ajedrez descansa sobre ella, está junto
-## al punto del sótano y lejos del laboratorio de C4; la posición del puzle usa 6 piezas; el paso es el reto de ajedrez.
-func _check_board_on_basement() -> void:
-	print("Sótano: mesa de ajedrez con la posición del mate en una (GDD 6.8, 8)")
-	var table := _main.find_child("Prop_mesa_ajedrez", true, false) as Node3D
-	var chess := _main.find_child("Prop_ajedrez", true, false) as Node3D
-	var anchor: Interactable = _main._anchor(BASEMENT_STEP)
-	var lab: Interactable = _main._anchor(LAB_STEP)
-	_check(table != null and chess != null and anchor != null, "existen la mesa, el ajedrez y el punto del sótano")
-	if table == null or chess == null or anchor == null:
-		return
-	var tb := _world_aabb(table)
-	_check(absf(tb.position.y - BASEMENT_FLOOR_M) < FLOOR_TOL_M, "la mesa del ajedrez está en el piso del sótano (%.2f m; GDD 8.2: %.1f m)" % [tb.position.y, BASEMENT_FLOOR_M])
-	var cb := _world_aabb(chess)
-	_check(absf(cb.position.y - (tb.position.y + tb.size.y)) < 0.02 and cb.position.y - tb.position.y > 0.6, "el ajedrez descansa sobre la mesa del sótano")
-	var near := _flat(table.global_position, anchor.global_position)
-	var from_lab := _flat(table.global_position, lab.global_position)
-	_check(near <= 3.0 and from_lab > 8.0, "la mesa está junto al punto del sótano (%.1f m) y lejos del laboratorio de C4 (%.1f m)" % [near, from_lab])
-	var pieces := 0
-	for child in chess.get_children():
-		var child_name := str(child.name)
-		if child_name.begins_with("orange_") or child_name.begins_with("blue_"):
-			pieces += 1
-	_check(pieces == 6, "la posición del puzle tiene 6 piezas (hay %d)" % pieces)
+## Búsqueda del sótano (GDD 8.2 paso 6, S4.6): una búsqueda con linterna entre cajas del almacén; no hay mesa de ajedrez (S7).
+func _check_basement_search() -> void:
+	print("Sótano: búsqueda con linterna entre cajas, sin mesa de ajedrez (GDD 8.2 paso 6; S7)")
 	var mission = _mission(BASEMENT_STEP)
-	var script = mission.get_script() if mission != null else null
-	_check(script != null and script.get_global_name() == "ChessMission", "el paso del sótano es el reto de ajedrez (ChessMission)")
+	var anchor: Interactable = _main._anchor(BASEMENT_STEP)
+	_check(mission is SearchMission and bool(mission.get("needs_light")), "el paso del sótano es una búsqueda con linterna (SearchMission)")
+	_check(_main.find_child("Prop_mesa_ajedrez", true, false) == null, "no hay mesa de ajedrez en el sótano (S7)")
+	if mission == null or anchor == null:
+		return
+	var boxes: Array = mission.parts
+	var far := 0.0
+	for box in boxes:
+		far = maxf(far, _flat((box as Node3D).global_position, anchor.global_position))
+	_check(boxes.size() >= 3 and far <= 3.0, "hay al menos 3 cajas a 3 m o menos del punto del sótano (%d, la más lejana %.1f m)" % [boxes.size(), far])
 
 
-## Herramientas (GDD 6.8): cada paso de herramienta da su nombre; el HUD lista los nombres conseguidos. El reto del sótano se
-## resuelve por la interfaz. La llave del decano se comprueba entre el paso 3 y el paso 4 (T3b).
-func _check_tools_and_chess() -> void:
+
+## Herramientas (GDD 6.8): cada paso de herramienta da su nombre; el HUD lista los nombres conseguidos. La búsqueda del sótano se
+## resuelve con linterna (SearchMission). La llave del decano se comprueba entre el paso 3 y el paso 4 (T3b).
+func _check_tools_and_basement() -> void:
 	print("Herramientas: cinco con nombre, visual propio y línea en el HUD (GDD 6.8)")
 	var hud = _main.get("hud")
 	Game.complete_step(ROUTE_BEFORE_BASEMENT[0])
@@ -102,7 +87,7 @@ func _check_tools_and_chess() -> void:
 	_check(_status(hud).contains("Herramientas: cable, disco, memoria, cargador (4/5)"), "el HUD lista las cuatro primeras: «%s»" % _status(hud))
 	_check(Game.tools_collected == 4 and Game.ghost_tier() == Game.tier_for_minutes(Game.game_minutes + Game.lost_minutes), "el contador numérico sigue igual (4 herramientas) y el tramo del fantasma depende solo del reloj (S8)")
 
-	await _solve_chess(hud)
+	await _solve_basement(hud)
 	await _frames(3)
 	_check(_status(hud).contains("Herramientas: cable, disco, memoria, cargador, carpeta (5/5)"), "el HUD lista las cinco herramientas: «%s»" % _status(hud))
 	var names = Game.get("tools")
@@ -137,36 +122,28 @@ func _check_dean_key(hud) -> void:
 	_check(_keys_text(hud).contains("llave del decano"), "la línea de llaves del HUD muestra la llave del decano (HUD: «%s»)" % _keys_text(hud))
 
 
-## Reto del sótano por la interfaz: E abre cuatro jugadas; la errónea quita 10 min y suena el error sin completar; la correcta
-## completa el paso, suena el acierto y cierra el panel.
-func _solve_chess(hud) -> void:
-	var anchor: Interactable = _main._anchor(BASEMENT_STEP)
-	var mission = _mission(BASEMENT_STEP)
-	var lost_before: float = Game.lost_minutes
+## Búsqueda del sótano (S4.6): a oscuras no se revisa; una caja vacía suena el error y no completa el paso; la caja de la carpeta
+## con la linterna encendida lo completa y suena el acierto.
+func _solve_basement(hud) -> void:
+	var m = _mission(BASEMENT_STEP)
+	if m == null or not m.has_method("start_search"):
+		_check(false, "el sótano tiene su búsqueda (SearchMission)")
+		return
+	var target: int = int(m.get("target"))
+	var empty := 0 if target != 0 else 1
 	var error_before := Sfx.plays(hud.get("sfx_error"))
 	var success_before := Sfx.plays(hud.get("sfx_success"))
-	anchor.interact(_main.student)
+	_check(m.start_search(target, false) == SearchMission.Start.DARK, "a oscuras (sin linterna) no se revisa la caja")
+	m.start_search(empty, true)
+	m.finish_search(empty)
 	await _frames(2)
-	var buttons: Array = hud.option_buttons() if hud.has_method("option_buttons") else []
-	var opened: bool = hud.is_panel_open() and mission != null and mission.has_method("is_open") and mission.is_open()
-	_check(opened and buttons.size() == 4, "E en la mesa abre el panel con cuatro jugadas (%d)" % buttons.size())
+	_check(Sfx.plays(hud.get("sfx_error")) == error_before + 1 and not Game.completed_steps.has(BASEMENT_STEP), "una caja vacía suena el error y no completa el paso del sótano")
+	m.start_search(target, true)
+	m.finish_search(target)
+	await _frames(2)
+	_check(Game.completed_steps.has(BASEMENT_STEP), "la caja de la carpeta con linterna completa el paso del sótano")
+	_check(Sfx.plays(hud.get("sfx_success")) == success_before + 1, "la carpeta suena el acierto")
 
-	var wrong := _button(buttons, WRONG_MOVE)
-	if wrong != null:
-		wrong.pressed.emit()
-	await _frames(2)
-	var lost := Game.lost_minutes - lost_before
-	_check(wrong != null and absf(lost - WRONG_PENALTY_MIN) < 0.01, "una jugada errónea quita 10 min de juego (%.1f)" % lost)
-	_check(Sfx.plays(hud.get("sfx_error")) == error_before + 1, "la jugada errónea suena el error")
-	_check(not Game.completed_steps.has(BASEMENT_STEP), "la jugada errónea no completa el paso del sótano")
-
-	var correct := _button(buttons, CORRECT_MOVE)
-	if correct != null:
-		correct.pressed.emit()
-	await _frames(2)
-	_check(correct != null and Game.completed_steps.has(BASEMENT_STEP), "la jugada correcta (%s) completa el paso del sótano" % CORRECT_MOVE)
-	_check(Sfx.plays(hud.get("sfx_success")) == success_before + 1, "la jugada correcta suena el acierto")
-	_check(opened and not hud.is_panel_open(), "al acertar se cierra el panel de jugadas que se abrió")
 
 
 ## Llave final y dos salidas (GDD 6.11, 8.2 paso 7-8): tras el código aparece la llave final, alcanzable y en el sitio que elige
