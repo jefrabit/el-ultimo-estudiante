@@ -67,22 +67,27 @@ func _run() -> void:
 	_check(Game.completed_steps.size() == 8, "Game.completed_steps.size() == 8 (hay %d)" % Game.completed_steps.size())
 
 
-## Paso 1: búsqueda de la tarjeta entre 4 puntos; se revisa el punto que tiene el objeto.
+## Paso 1 (S4.1): búsqueda de la tarjeta entre 4 puntos; el objeto da un post-it con la clave. La terminal de la sala la pide
+## y entrega la llave del laboratorio.
 func _solve_search_study() -> void:
 	var m := _mission("p3_sala_estudio_llave") as SearchMission
 	await _go(m.parts[m.target].global_position)
 	m.start_search(m.target, false)
 	m.finish_search(m.target)
+	var terminal: Interactable = _main._anchor("p3_sala_estudio_llave")
+	await _go(terminal.global_position)
+	terminal.interact(_student)
+	m.answer_password(m.password)
 
 
-## Paso 2: puzzle del algoritmo. La opción correcta es la de la ronda abierta por el anclaje.
+## Paso 2 (S4.2): el programa del laboratorio; se escribe lo que imprime (la respuesta de la ronda abierta por el anclaje).
 func _solve_lab_puzzle() -> void:
-	var m := _mission("p3_laboratorio_herramienta") as PuzzleMission
+	var m := _mission("p3_laboratorio_herramienta") as AlgorithmMission
 	var anchor: Interactable = _main._anchor("p3_laboratorio_herramienta")
 	await _go(anchor.global_position)
 	anchor.interact(_student)
-	var round: Dictionary = m._round
-	m.answer(int(round["correct"]))
+	var program: Dictionary = m._round
+	m.answer_text(str(int(program["answer"])))
 
 
 ## Paso 3: sigilo. Con el fantasma en VIGILIA, el estudiante llega a la marca dorada.
@@ -95,6 +100,10 @@ func _solve_sneak() -> void:
 	anchor.interact(_student)
 	ghost.state = Ghost.State.VIGILIA
 	await _go(m.goal())
+	# S4.3: llegar a la PC no basta; E en la PC copia el archivo.
+	var copy: Interactable = m.parts[0]
+	await _go(copy.global_position)
+	copy.interact(_student)
 	await _wait_until(func() -> bool: return Game.completed_steps.has("p4_secretaria_herramienta"), 300)
 
 

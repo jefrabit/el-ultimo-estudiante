@@ -58,6 +58,7 @@ Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_mundo.tscn`: zonas seguras por piso 1 a 4 y ninguna en el sótano (GDD 6.5), ocultas hasta entrar y visibles en Novato, puerta que se cierra por dentro y bloquea al fantasma, relojes junto a la escalera (GDD 6.9), cambio del edificio tras la muerte con todo alcanzable y ascensor fuera de servicio (T4).
 - `godot --headless res://scenes/tests/test_accesos.tscn`: búsqueda con linterna en el sótano (GDD 8.2 paso 6, S4.6): a oscuras no se revisa, una caja vacía suena el error y la carpeta completa el paso; cinco herramientas con nombre y visual propio; línea de herramientas del HUD (T3a).
 - `godot --headless res://scenes/tests/test_misiones_5_8.tscn`: misiones 5-8 (mobiliario-y-misiones T4): circuito de la pizarra del Aula 01 (entradas con E, salida confirmada, error con 10 min; S4.5), búsqueda con linterna (S4.6), código de 4 dígitos en el mundo y no en el HUD (S4.7), sin ajedrez ni ping-pong (S7) y todos los sitios de la llave final alcanzables y libres de muebles (R2).
+- `godot --headless res://scenes/tests/test_misiones_1_4.tscn`: misiones 1-3 de la ruta (mobiliario-y-misiones T3, S4.1-S4.3): búsqueda con post-it y terminal que entrega la llave del laboratorio, programa del laboratorio con la llave (error = 10 min) y sigilo con fantasma guardia y copia en la PC.
 - Arranque: `godot --headless --quit-after 200 res://scenes/main.tscn` sin líneas `ERROR`.
 - Diagnóstico de posiciones: `scenes/tests/diag_points.tscn` (informativo).
 
@@ -88,9 +89,9 @@ Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que 
 
 | # | `step_id` | Sala (PoliMap) | Posición (x, z) | Piso real (m) | Piso GDD 8.2 | Misión | Zona segura del piso |
 |---|---|---|---|---|---|---|---|
-| 1 | `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | (15.5, 6.37) | 6.74 | 3 | Búsqueda: 4 puntos | `sala_estudio` (6.74) |
-| 2 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | (10.33, -4.09) | 6.74 | 3 | Puzzle del algoritmo | `sala_estudio` (mismo piso) |
-| 3 | `p4_secretaria_herramienta` | Sala del CAEC | (0.09, 10.84) | 21.90 | 4 | Sigilo | `caec` (21.90) |
+| 1 | `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | (15.5, 6.37) | 6.74 | 3 | Búsqueda con pista (S4.1, GDD 6.8 búsqueda): 4 puntos, 1.5 s cada uno; el post-it da una clave de 3 dígitos y la terminal de la sala la pide; da la llave del laboratorio | `sala_estudio` (6.74) |
+| 2 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | (10.33, -4.09) | 6.74 | 3 | Académico (S4.2, GDD 6.8 académico): escribir lo que imprime un programa corto; error = 10 min; exige la llave del laboratorio | `sala_estudio` (mismo piso) |
+| 3 | `p4_secretaria_herramienta` | Sala del CAEC | (0.09, 10.84) | 21.90 | 4 | Sigilo de ruta (S4.3, GDD 6.8 sigilo): el fantasma patrulla a mitad de camino; hay que esconderse (C) y llegar a la PC; E copia el archivo (llave del decano y disco); error = volver a la entrada | `caec` (21.90) |
 | 4 | `p2_coordinacion_herramienta` | Laboratorio de Sistemas | (4.3, 17.2) | 2.94 | 2 | Panel de breakers (S9): deducir 0110 del esquema, 45 s | `laboratorio_sistemas` (3.33) |
 | 5 | `p1_aula_herramienta` | Planta baja (aula) | (0.0, 0.0) | 0.03 | 1 | Circuito de la pizarra (S4.5): entradas A, B, C con E y salida confirmada; error = 10 min | `planta_baja` (0.03) |
 | 6 | `subsuelo_almacen_herramienta` | Subsuelo (depósito) | (-11.0, 5.5) | -1.89 | subsuelo | Búsqueda con linterna entre 4 cajas (S4.6); a oscuras no se revisa | sin zona segura (GDD 6.5) |

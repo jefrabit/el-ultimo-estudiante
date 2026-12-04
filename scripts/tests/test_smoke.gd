@@ -88,8 +88,9 @@ func _ready() -> void:
 			var pc := NavigationServer3D.map_get_closest_point(nav_map, part.global_position)
 			part_worst = maxf(part_worst, Vector2(pc.x, pc.z).distance_to(Vector2(part.global_position.x, part.global_position.z)))
 	# Piezas por misión: la búsqueda de la sala de estudio tiene 4 puntos (S3); el data center, UN panel de breakers (S9); el circuito
-	# del aula, 3 entradas y la salida (S4.5); la búsqueda del sótano, 4 cajas con linterna (S4.6). Total 4 + 1 + 4 + 4 = 13.
-	const PARTS_BY_STEP := {"p3_sala_estudio_llave": 4, "p2_coordinacion_herramienta": 1, "p1_aula_herramienta": 4, "subsuelo_almacen_herramienta": 4}
+	# del aula, 3 entradas y la salida (S4.5); la búsqueda del sótano, 4 cajas con linterna (S4.6); la PC de la secretaría, una
+	# pieza para copiar el archivo (S4.3, sigilo de ruta). Total 4 + 1 + 1 + 4 + 4 = 14.
+	const PARTS_BY_STEP := {"p3_sala_estudio_llave": 4, "p4_secretaria_herramienta": 1, "p2_coordinacion_herramienta": 1, "p1_aula_herramienta": 4, "subsuelo_almacen_herramienta": 4}
 	var steps_ok := true
 	for step: String in PARTS_BY_STEP:
 		if int(parts_by_step.get(step, 0)) != int(PARTS_BY_STEP[step]):

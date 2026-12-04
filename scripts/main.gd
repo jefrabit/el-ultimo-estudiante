@@ -32,8 +32,8 @@ const WHISPER_SUBTITLE := "(susurro) vuelvo en 5 minutos..." ## subtítulo de la
 ## [step_id, aviso, x, y, z]
 const DEMO_POINTS := [
 	["p3_sala_estudio_llave", "Sala de investigación: busca la tarjeta", 15.5, 7.6, 6.37],
-	["p3_laboratorio_herramienta", "Laboratorio (piso 3): corrige el algoritmo", 10.33, 4.37, -4.09],
-	["p4_secretaria_herramienta", "Secretaría de Dirección de Estudios: cruza sin ser visto", 0.09, 21.09, 10.84],
+	["p3_laboratorio_herramienta", "Laboratorio (piso 3): escribe lo que imprime el programa", 10.33, 4.37, -4.09],
+	["p4_secretaria_herramienta", "Secretaría (piso 4): llega a la PC sin ser visto y copia el archivo", 0.09, 21.09, 10.84],
 	["p2_coordinacion_herramienta", "Data center (piso 2): activa los 3 interruptores", 4.3, 4.24, 17.2],
 	["p1_aula_herramienta", "Aula 01: resuelve el circuito de la pizarra", 0.0, 0.0, 0.0],
 	# Subsuelo: franja de piso 2 m bajo la planta baja, entre z -6 y 17 (el sur del bloque, z < -7, no tiene malla).
@@ -575,21 +575,28 @@ func _keep_clear_points() -> Array[Vector3]:
 func _build_missions() -> void:
 	var walk := Callable(self, "_walkable")
 
-	# 1. Búsqueda: la tarjeta está en uno de 4 puntos alrededor de la sala de estudio. A 4.5 m del punto de la ruta (no a 2.5 m):
-	# a 2.5 m cerraban la franja del este, la única libre junto a la escalera, y no quedaba sitio para los escondites (B2).
+	# 1. Búsqueda con pista (S4.1, GDD 8.2 paso 1): la tarjeta está en uno de 4 puntos alrededor de la sala de estudio. A 4.5 m del punto
+	# de la ruta (no a 2.5 m): a 2.5 m cerraban la franja del este, la única libre junto a la escalera (B2). Al encontrarla aparece
+	# un post-it con una clave de 3 dígitos; la terminal de la sala (el punto del paso) la pide y entrega la llave del laboratorio.
 	var study := _anchor("p3_sala_estudio_llave")
 	study.suppressed = true
 	var search_study := SearchMission.new()
-	search_study.found_message = "Tarjeta encontrada. En la nota se lee: \"Falta un dato\"."
 	search_study.empty_message = "Nada aquí."
 	_add_mission(search_study, "p3_sala_estudio_llave", study, walk)
 	search_study.build_spots(_offsets(_demo_pos("p3_sala_estudio_llave"), [Vector3(0, 0, 4.5), Vector3(0, 0, -4.5), Vector3(2.5, 0, 4.5), Vector3(2.5, 0, -4.5)]), false, "[E] Revisar este punto")
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	search_study.enable_terminal(study, MissionRules.make_pin(rng))
 
-	# 2. Académico: corregir el algoritmo en la pantalla del laboratorio.
-	_add_mission(PuzzleMission.new(), "p3_laboratorio_herramienta", _anchor("p3_laboratorio_herramienta"), walk)
+	# 2. Académico (S4.2, GDD 8.2 paso 2): la pantalla del laboratorio muestra un programa corto; se escribe lo que imprime.
+	# La pantalla exige la llave del laboratorio que da el paso 1 (Game.KEY_REQUIRED_BY_STEP).
+	_add_mission(AlgorithmMission.new(), "p3_laboratorio_herramienta", _anchor("p3_laboratorio_herramienta"), walk)
 
-	# 3. Sigilo: llegar a la marca sin que el fantasma entre en persecución.
-	_add_mission(SneakMission.new(), "p4_secretaria_herramienta", _anchor("p4_secretaria_herramienta"), walk)
+	# 3. Sigilo (S4.3, GDD 8.2 paso 3): el fantasma patrulla la ruta a mitad de camino; hay que esconderse y llegar a la PC. E en la PC
+	# copia el archivo (la llave del decano y el disco).
+	var sneak := SneakMission.new()
+	_add_mission(sneak, "p4_secretaria_herramienta", _anchor("p4_secretaria_herramienta"), walk)
+	sneak.enable_route()
 
 	# 4. Ruta de tiempo (S9): un panel de breakers pegado a una pared del data center; su esquema dice qué encender.
 	var lab_c4 := _anchor("p2_coordinacion_herramienta")

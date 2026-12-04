@@ -322,20 +322,26 @@ func _c4_feedback() -> void:
 	_place_ghost_at(15.0)
 	search.call("start_search", search.target, true)
 	await get_tree().create_timer(1.8).timeout
-	_check(Game.completed_steps.has("p3_sala_estudio_llave"), "encontrar la tarjeta completa el paso 1")
-	_check(_plays(_hud.get("sfx_success")) == sb + 1, "encontrar la tarjeta suena el acierto")
+	_check(search.is_found() and not Game.completed_steps.has("p3_sala_estudio_llave"), "encontrar el post-it no completa el paso 1 (S4.1: falta la terminal)")
+	_check(_plays(_hud.get("sfx_success")) == sb + 1, "encontrar el post-it suena el acierto")
+	# S4.1: la terminal de la sala pide la clave del post-it; con ella se completa el paso 1 y se entrega la llave del laboratorio.
+	var terminal: Interactable = _main._anchor("p3_sala_estudio_llave")
+	await _face(terminal, 1.2)
+	terminal.interact(_student)
+	search.answer_password(search.password)
+	_check(Game.completed_steps.has("p3_sala_estudio_llave") and Game.has_key(str(Game.get("LAB_KEY"))), "la clave de la terminal completa el paso 1 y da la llave del laboratorio")
 
 	# Paso 2: un error suena el error; la respuesta correcta suena el acierto.
-	var puzzle := _mission("p3_laboratorio_herramienta") as PuzzleMission
-	var round: Dictionary = MissionRules.make_round(RandomNumberGenerator.new())
-	puzzle.open_with(round)
+	var puzzle := _mission("p3_laboratorio_herramienta") as AlgorithmMission
+	var program: Dictionary = AlgorithmMission.PROGRAMS[0]
+	puzzle.open_with(program)
 	eb = _plays(_hud.get("sfx_error"))
 	var lost_before := Game.lost_minutes
-	puzzle.answer((int(round["correct"]) + 1) % (round["options"] as Array).size())
+	puzzle.answer_text(str(int(program["answer"]) + 1))
 	_check(_plays(_hud.get("sfx_error")) == eb + 1, "una respuesta errónea del algoritmo suena el error")
 	_check(is_equal_approx(Game.lost_minutes, lost_before + 10.0), "una respuesta errónea sigue costando 10 minutos (PRESERVE)")
 	sb = _plays(_hud.get("sfx_success"))
-	puzzle.answer(int(round["correct"]))
+	puzzle.answer_text(str(int(program["answer"])))
 	_check(_plays(_hud.get("sfx_success")) == sb + 1 and Game.completed_steps.has("p3_laboratorio_herramienta"), "la respuesta correcta del algoritmo suena el acierto y completa el paso 2")
 
 	# Paso 3: sigilo (se completa directamente: sus pruebas están en test_full_run).

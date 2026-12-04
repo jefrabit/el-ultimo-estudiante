@@ -57,6 +57,13 @@ static func binary_round(rng: RandomNumberGenerator) -> Dictionary:
 	return {"bits": bits, "answer": value}
 
 
+## Clave numérica de `digits` cifras que no empieza por cero (S4.1: la clave del post-it de la búsqueda).
+static func make_pin(rng: RandomNumberGenerator, digits: int = 3) -> String:
+	var low := int(pow(10, digits - 1))
+	var high := int(pow(10, digits)) - 1
+	return str(rng.randi_range(low, high))
+
+
 ## Compara la respuesta escrita con la del problema. Ignora espacios; texto no numérico = incorrecto.
 static func binary_answer_ok(round_data: Dictionary, text: String) -> bool:
 	var clean := text.strip_edges()

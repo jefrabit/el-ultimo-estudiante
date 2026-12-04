@@ -66,11 +66,12 @@ const TOOL_NAMES := {
 }
 
 ## Llaves (GDD 6.2, 6.11, 8.2). Cada una tiene su id y el nombre que muestra el HUD.
+const LAB_KEY := "laboratorio" ## tarjeta del laboratorio: la entrega el paso 1 (búsqueda y terminal, GDD 8.2) y abre el paso 2
 const DEAN_KEY := "decano" ## llave del decano: la entrega el paso 3 (secretaría) y abre el paso 4 (data center)
 const FINAL_KEY := "final" ## llave de la puerta principal: aparece tras el código del paso 7
-const KEY_NAMES := {DEAN_KEY: "llave del decano", FINAL_KEY: "llave de la puerta principal"}
-const KEY_GIVEN_BY_STEP := {"p4_secretaria_herramienta": DEAN_KEY}
-const KEY_REQUIRED_BY_STEP := {"p2_coordinacion_herramienta": DEAN_KEY}
+const KEY_NAMES := {LAB_KEY: "llave del laboratorio", DEAN_KEY: "llave del decano", FINAL_KEY: "llave de la puerta principal"}
+const KEY_GIVEN_BY_STEP := {"p3_sala_estudio_llave": LAB_KEY, "p4_secretaria_herramienta": DEAN_KEY}
+const KEY_REQUIRED_BY_STEP := {"p3_laboratorio_herramienta": LAB_KEY, "p2_coordinacion_herramienta": DEAN_KEY}
 const EXIT_STEP := "p1_hall_salida" ## puerta principal del hall (GDD 8.2, paso 8)
 const ALT_EXIT_STEP := "p1_puerta_servicio" ## puerta de servicio del piso 1: segunda salida (GDD 6.11)
 ## Sitios candidatos de la llave final (GDD 6.11): cada partida elige uno con su semilla (final_key_seed).
