@@ -96,6 +96,9 @@ const SEAT_COL_M := 2.2
 const SEATS_MAX := 40 ## aforo del aula (GDD 8.1)
 const TABLE_FRONT_M := 2.4
 const TABLE_ROW_M := 2.6 ## mesa de laboratorio (1.03 m de fondo) + silla a 0.85 m: 2.6 deja paso entre filas
+const STUDY_FRONT_M := 1.2 ## sala de investigación: primera fila a 1.2 m del muro del frente (el pupitre y su silla caben entre ambos; S10)
+const ROW_SCAN_M := 0.25 ## paso con el que una fila de grupos busca su profundidad (S10)
+const GRID_COL_STEP_M := 0.1 ## paso lateral de las filas: cada grupo va en el primer hueco libre (pupitre 1.43 m)
 const TABLE_COL_M := 2.5 ## mesa de 1.5-2.1 m de largo + paso lateral
 const TABLE_MAX := 8
 const RACKS_MAX := 6
@@ -195,6 +198,7 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 			"floor_y": origins[room_index].y - WALKABLE_OFFSET, "kind": str(entry[0]), "keep": keep_clear,
 			"exclude": exclude, "blocked": blocked, "placed": placed, "walkable": walkable, "soft": soft_clear,
 			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0,
+			"others": _other_origins(origins, room_index), 
 		}
 		_furnish(ctx)
 		if str(ctx["kind"]) not in ["hall", "datacenter"]:
@@ -250,10 +254,8 @@ static func _room_classroom(ctx: Dictionary, study: bool) -> void:
 	if not study:
 		_place_group(ctx, _ground(ctx, origin + f * (float(ext["fp"]) - 1.2)), f, r, TEACHER_DESK)
 	var seat: Array = WORK_SEAT if study else CLASS_SEAT
-	var pitch_a := 2.3 if study else SEAT_ROW_M
-	var pitch_b := 2.2 if study else SEAT_COL_M
-	var grid := _grid_anchors(ctx, pitch_a, pitch_b, float(ext["fp"]) - SEAT_FRONT_M)
-	_place_grid(ctx, grid, seat, 8 if study else SEATS_MAX)
+	var pitch_a := 2.17 if study else SEAT_ROW_M
+	_place_rows(ctx, seat, pitch_a, float(ext["fp"]) - (STUDY_FRONT_M if study else SEAT_FRONT_M), 8 if study else SEATS_MAX)
 	_place_against_walls(ctx, "bookcase", 3 if study else 2)
 
 
@@ -487,6 +489,50 @@ static func _place_grid(ctx: Dictionary, anchors: Array, template: Array, max_gr
 		if not _place_group(ctx, anchor, f, r, template).is_empty():
 			groups += 1
 	return groups
+
+
+## Filas de grupos (S10, densidad real): la fila empieza a cualquier profundidad (a, cada ROW_SCAN_M) donde quepa al menos un grupo;
+## sus grupos van de centro a los lados, cada GRID_COL_STEP_M, en el primer hueco libre. Tras una fila con sitio, la siguiente
+## queda a `pitch_a` (el paso entre filas). `a_first` es la primera profundidad desde el origen, hacia el fondo de la sala.
+static func _place_rows(ctx: Dictionary, template: Array, pitch_a: float, a_first: float, max_groups: int) -> int:
+	var ext: Dictionary = ctx["ext"]
+	var f: Vector3 = ctx["f"]
+	var r: Vector3 = ctx["r"]
+	var origin: Vector3 = ctx["origin"]
+	var cols: Array[float] = [0.0]
+	var k := 1
+	while float(k) * GRID_COL_STEP_M <= WALL_MAX_M:
+		cols.append(float(k) * GRID_COL_STEP_M)
+		cols.append(-float(k) * GRID_COL_STEP_M)
+		k += 1
+	var groups := 0
+	var a := a_first
+	while a >= -float(ext["fn"]) + 0.6 and groups < max_groups:
+		var row_made := 0
+		for b in cols:
+			if groups >= max_groups:
+				break
+			if b > float(ext["rp"]) - 0.5 or b < -float(ext["rn"]) + 0.5:
+				continue
+			var anchor := _ground(ctx, origin + f * a + r * b)
+			if not _nearest_room(ctx, anchor):
+				continue
+			if not _place_group(ctx, anchor, f, r, template).is_empty():
+				groups += 1
+				row_made += 1
+		a -= pitch_a if row_made > 0 else ROW_SCAN_M
+	return groups
+
+
+## true si `p` está más cerca del origen de su sala que de la de cualquier otra (S10, mismo límite que test_furniture).
+static func _nearest_room(ctx: Dictionary, p: Vector3) -> bool:
+	var origin: Vector3 = ctx["origin"]
+	var d0 := Vector2(p.x - origin.x, p.z - origin.z).length()
+	for o_v in ctx["others"]:
+		var o: Vector3 = o_v
+		if Vector2(p.x - o.x, p.z - o.z).length() < d0:
+			return false
+	return true
 
 
 ## Primer desplazamiento (a, b) de `offsets` donde el grupo cabe entero. Devuelve sus cuerpos (vacío si no cabe en ninguno).
@@ -1043,6 +1089,15 @@ static func _map_floor_y(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
 	if hit.is_empty():
 		return p.y - WALKABLE_OFFSET
 	return (hit["position"] as Vector3).y
+
+
+## Límite entre salas (S10): los orígenes de las demás salas. Una fila de grupos no sale de su sala aunque no haya muro cerca.
+static func _other_origins(origins: Array, room_index: int) -> Array:
+	var out: Array = []
+	for i in origins.size():
+		if i != room_index:
+			out.append(origins[i])
+	return out
 
 
 ## Pizarra blanca (nodo sin colisión): sobre la pared, con su cara hacia la sala (+Z local hacia la normal).

@@ -521,7 +521,12 @@ func _place_furniture() -> void:
 	var soft := _optional_part_points()
 	soft.append_array(key_sites)
 	# T1 (A3): el estudiante es el inicio de los caminos que la prueba recorre hasta cada punto; el mobiliario no los cierra.
-	var route: Array = [student.global_position] + keep + key_sites
+	# S10: las opcionales de la planta baja (aula) también reservan camino desde el estudiante; las de los pisos altos no (ver arriba).
+	var ground_opt: Array = []
+	for point in soft:
+		if point.y < 2.0 and point not in key_sites:
+			ground_opt.append(point)
+	var route: Array = [student.global_position] + keep + key_sites + ground_opt
 	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft)
 
 

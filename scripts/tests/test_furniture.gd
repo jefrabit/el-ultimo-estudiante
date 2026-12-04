@@ -34,7 +34,25 @@ const REAL_SIZE_RULES := {
 const WALL_PIECES := ["bookcase", "shelf", "rack", "archivador"]
 const WALL_BACK_MAX_M := 0.1
 const STAIR_CLEAR_M := 3.0 ## S3: ningún mueble a menos de 3 m de una escalera
-const SEATS_AULA_MIN := 20 ## S3 (F7, GDD 8.1): aula llena de pupitres (aforo 40 como máximo, 20 como mínimo)
+const SEATS_AULA_MAX := 40 ## S3 (F7, GDD 8.1): aforo del aula
+## S10 (usuario: "Ajustar las cifras al tamaño real"): las cifras mínimas de aula, laboratorio e investigación no son fijas. Salen del
+## área útil medida en la sala (suelo caminable menos escaleras, piezas de misión, escondites y puntos opcionales) y de la densidad
+## por tipo de pieza. Medidas de la partida real con furniture._half (media huella ya escalada): pupitre 1.43 × 0.77 m, silla
+## 0.75 × 0.75 m, mesa de laboratorio 1.93 × 1.03 m, estantería 0.89 m de largo.
+const DENSITY_GRID_M := 0.25 ## rejilla con la que se mide el área útil (celdas de 0.0625 m²)
+const DENSITY_EDGE_FILL := 0.8 ## fracción del área útil que ocupa mobiliario: el 20 % se pierde en pasos junto a muros, esquinas y la pizarra
+const DENSITY_SEAT_M2 := 3.03 ## pupitre con silla (o consola con silla) y su paso: 1.43 m de ancho × 2.12 m de fondo (silla 0.75 + pupitre 0.77 + paso 0.6)
+const DENSITY_TABLE_M2 := 4.59 ## mesa de laboratorio con computadora y su paso: 1.93 m de ancho × 2.38 m de fondo (mesa 1.03 + silla 0.75 + paso 0.6)
+const DENSITY_SHELF_M := 0.9 ## una estantería contra un muro libre: 0.89 m de largo medidos más 1 cm
+const RESERVE_STAIR_M := 3.0 ## franja de escalera que no se amuebla (STAIR_CLEAR_M de furniture.gd, regla S3)
+const RESERVE_KEEP_M := 1.0 ## radio alrededor de piezas de misión, escondites, zonas seguras y notas (KEEP_CLEAR_M)
+const RESERVE_OPTIONAL_M := 0.6 ## radio alrededor de puntos opcionales de 0.8 m (SOFT_CLEAR_M)
+const RESERVE_FLOOR_M := 0.3 ## el piso bajo cada celda debe estar a esta altura del piso de la sala (FLOOR_MATCH_M de furniture.gd)
+const RESERVE_BOARD_M := 1.2 ## media pizarra (2.4 m) contra el muro
+const HIDE_PER_ROOM := 2 ## escondites por sala de la ruta por definición (GDD 6.6, B2: 12 escondites, dos por sala); se reservan aunque haya más
+const HIDE_SPOT_M2 := 3.55 ## espacio de un escondite por definición: su volumen 1.3 × 1.2 m (B2) más la pieza que lo tapa, una mesa de 1.93 × 1.03 m
+const DESK_HALF := Vector2(0.7165, 0.3827) ## media huella de un pupitre (furniture._half, medida en la partida): la pieza que mide la distancia de keep
+const WALL_RUN_CELL_M := 0.5 ## distancia al muro (m) a la que se mide un tramo libre para una estantería (celda a 0.5 m del muro)
 const RACKS_DC_MIN := 4 ## S3 (F4, GDD 8.1): data center con racks en filas
 const SUPPORT_MAX_M := 1.6 ## un escondite (B2 / GDD 6.6) tiene detrás una pieza con colisión a esta distancia
 var _failures := 0
@@ -458,9 +476,11 @@ func _check_signatures(main: Node3D, furniture: Array[Node]) -> void:
 		if not by_room.has(room):
 			by_room[room] = {}
 		by_room[room][kind] = int(by_room[room].get(kind, 0)) + 1
+	var req := _density_requirements(main)
 	var aula: Dictionary = by_room.get(4, {})
 	var seats := int(aula.get("chair", 0))
-	_check(seats >= SEATS_AULA_MIN and seats <= 40, "aula 01 tiene entre %d y 40 pupitres con silla (%d)" % [SEATS_AULA_MIN, seats])
+	var seats_need := int(req[4]["seats"])
+	_check(seats >= seats_need and seats <= SEATS_AULA_MAX, "aula 01 tiene %d o más pupitres con silla, por su área útil de %.1f m² (%d; aforo %d)" % [seats_need, req[4]["area"], seats, SEATS_AULA_MAX])
 	var dc: Dictionary = by_room.get(3, {})
 	_check(int(dc.get("rack", 0)) >= RACKS_DC_MIN, "data center tiene al menos %d racks (%d)" % [RACKS_DC_MIN, int(dc.get("rack", 0))])
 	var sec: Dictionary = by_room.get(2, {})
@@ -473,9 +493,12 @@ func _check_signatures(main: Node3D, furniture: Array[Node]) -> void:
 			plates += 1
 	_check(plates >= 3, "secretaría tiene cubículos de docentes con placa de nombre (%d placas)" % plates)
 	var lab: Dictionary = by_room.get(1, {})
-	_check(int(lab.get("table", 0)) >= 4 and int(lab.get("screen", 0)) >= 4, "laboratorio C4 tiene 4 o más mesas con computadora (mesas %d, pantallas %d)" % [int(lab.get("table", 0)), int(lab.get("screen", 0))])
+	var tables_need := int(req[1]["tables"])
+	_check(int(lab.get("table", 0)) >= tables_need and int(lab.get("screen", 0)) >= tables_need, "laboratorio C4 tiene %d o más mesas con computadora, por su área útil de %.1f m² (mesas %d, pantallas %d)" % [tables_need, req[1]["area"], int(lab.get("table", 0)), int(lab.get("screen", 0))])
 	var study: Dictionary = by_room.get(0, {})
-	_check(int(study.get("screen", 0)) >= 4 and int(study.get("bookcase", 0)) >= 2, "sala de investigación tiene 4 o más computadoras y 2 o más estanterías (pantallas %d, estanterías %d)" % [int(study.get("screen", 0)), int(study.get("bookcase", 0))])
+	var pcs_need := int(req[0]["seats"])
+	var shelves_need := int(req[0]["shelves"])
+	_check(int(study.get("screen", 0)) >= pcs_need and int(study.get("bookcase", 0)) >= shelves_need, "sala de investigación tiene %d o más computadoras y %d o más estanterías contra muro libre, por su área útil de %.1f m² (pantallas %d, estanterías %d)" % [pcs_need, shelves_need, req[0]["area"], int(study.get("screen", 0)), int(study.get("bookcase", 0))])
 	var store: Dictionary = by_room.get(5, {})
 	_check(int(store.get("shelf", 0)) + int(store.get("bookcase", 0)) >= 2 and int(store.get("box", 0)) + int(store.get("box_open", 0)) >= 2, "sótano tiene estanterías y cajas (estanterías %d, cajas %d)" % [int(store.get("shelf", 0)) + int(store.get("bookcase", 0)), int(store.get("box", 0)) + int(store.get("box_open", 0))])
 
@@ -560,6 +583,205 @@ func _has_panel_near(body: Node3D) -> bool:
 		if str(other.get_meta("pieza", "")) == "panel" and Vector2(other.global_position.x - body.global_position.x, other.global_position.z - body.global_position.z).length() < 1.2:
 			return true
 	return false
+
+
+## S10: requisitos por sala derivados del área útil medida en la partida real (ver DENSITY_*). Claves = índice de sala de main.gd
+## ROUTE_ROOM_KINDS: 0 estudio, 1 laboratorio, 4 aula. Devuelve {sala: {"area": m², "seats", "tables", "shelves"}}.
+func _density_requirements(main: Node3D) -> Dictionary:
+	var out := {}
+	var seeds: Array[Vector3] = []
+	for entry in main.ROUTE_ROOM_KINDS:
+		seeds.append(main._walkable(main._demo_pos(str(entry[0]))))
+	seeds.append(main._walkable(main._demo_pos("p1_hall_salida")))
+	for room_index in [0, 1, 4]:
+		var origin: Vector3 = seeds[room_index]
+		var others: Array[Vector3] = []
+		for i in seeds.size():
+			if i != room_index:
+				others.append(seeds[i])
+		var m := _free_floor(main, origin, others)
+		var area: float = m["area"]
+		var pieces := int(floor(area * DENSITY_EDGE_FILL / DENSITY_SEAT_M2))
+		var tables := int(floor(area * DENSITY_EDGE_FILL / DENSITY_TABLE_M2))
+		out[room_index] = {"area": area, "seats": pieces, "tables": tables, "shelves": int(m["shelves"]), "runs": m["runs"]}
+		print("     sala %d (%s): área útil %.1f m² (medida %.1f, escondites %d × %.2f m²), mín. %d pupitres/PC, %d mesas, %d estanterías; tramos libres contra muro %s" % [room_index, ROUTE_ROOM_NAMES[room_index], area, float(m["measured"]), HIDE_PER_ROOM, HIDE_SPOT_M2, pieces, tables, int(m["shelves"]), str(m["runs"])])
+	return out
+
+
+## S10: área útil de una sala desde su origen caminable. Relleno desde el origen por celdas de DENSITY_GRID_M que son piso caminable
+## del mismo nivel y que no cruzan un muro (el paso entre dos celdas vecinas no toca la capa de muros). Se detiene en los otros
+## puntos de sala (Voronoi: una celda es de esta sala si está más cerca de su origen que de cualquier otra sala o del hall), así que
+## el piso de otra sala o del pasillo no cuenta aunque se vea por una puerta. Se resta la franja de escaleras (RESERVE_STAIR_M), el
+## radio de piezas de misión, escondites y notas (RESERVE_KEEP_M, medido desde la huella de un pupitre), la de puntos opcionales
+## (RESERVE_OPTIONAL_M) y la de la pizarra. Los escondites no se miden donde están: se reservan HIDE_PER_ROOM × HIDE_SPOT_M2 por
+## definición (GDD 6.6), así que perder un escondite no agranda el área. Devuelve también los tramos libres contra cada muro.
+func _free_floor(main: Node3D, origin: Vector3, others: Array[Vector3]) -> Dictionary:
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var nav: RID = main.get_world_3d().navigation_map
+	var floor_y := origin.y - 1.0
+	var eye := Vector3(origin.x, floor_y + 1.0, origin.z)
+	var exclude: Array[RID] = []
+	if main.student != null:
+		exclude.append(main.student.get_rid())
+	if main.ghost != null:
+		exclude.append(main.ghost.get_rid())
+	var dirs := {"+x": Vector3.RIGHT, "-x": Vector3.LEFT, "+z": Vector3.BACK, "-z": Vector3.FORWARD}
+	var reach := {}
+	for side in dirs:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + (dirs[side] as Vector3) * 12.0, WALL_LAYER_MASK, exclude))
+		reach[side] = 12.0 if hit.is_empty() else eye.distance_to(hit["position"])
+	var hide_at: Array[Vector3] = []
+	for h in get_tree().get_nodes_in_group("hide_spots"):
+		hide_at.append((h as Node3D).global_position)
+	var keep: Array[Vector3] = []
+	for p in main._keep_clear_points():
+		if absf(p.y - floor_y) < 1.0 and not _near_any(p, hide_at):
+			keep.append(p)
+	var optional: Array[Vector3] = []
+	for p in main._optional_part_points():
+		if absf(p.y - floor_y) < 1.0:
+			optional.append(p)
+	var boards: Array[Vector3] = []
+	for b in main.find_children("Pizarra_*", "Node3D", true, false):
+		var bp := (b as Node3D).global_position
+		if absf(bp.y - floor_y) < 2.0 and Vector2(bp.x - origin.x, bp.z - origin.z).length() < 12.0:
+			boards.append(bp)
+	# Relleno acotado a 14 m del origen; cada celda vecina se prueba una vez.
+	var reach_cells := int(ceil(14.0 / DENSITY_GRID_M))
+	var walk_cache := {}
+	var visited := {Vector2i(0, 0): true}
+	var queue: Array[Vector2i] = [Vector2i(0, 0)]
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if absi(n.x) > reach_cells or absi(n.y) > reach_cells or visited.has(n):
+				continue
+			visited[n] = true
+			if not _walkable_cell(space, nav, origin, floor_y, n, walk_cache, exclude):
+				continue
+			var pc := _cell_point(origin, floor_y, c)
+			var pn := _cell_point(origin, floor_y, n)
+			var wall_between := space.intersect_ray(PhysicsRayQueryParameters3D.create(pc + Vector3(0, 1.0, 0), pn + Vector3(0, 1.0, 0), WALL_LAYER_MASK, exclude))
+			if not wall_between.is_empty():
+				continue
+			queue.append(n)
+	var usable := {}
+	for c in queue:
+		var p := _cell_point(origin, floor_y, c)
+		if not _nearest_is_origin(p, origin, others):
+			continue
+		if _reserved(p, floor_y, keep, optional, boards):
+			continue
+		usable[c] = true
+	var measured := usable.size() * DENSITY_GRID_M * DENSITY_GRID_M
+	var area := maxf(0.0, measured - HIDE_PER_ROOM * HIDE_SPOT_M2)
+	var ix0 := -int(ceil(float(reach["-x"]) / DENSITY_GRID_M))
+	var ix1 := int(ceil(float(reach["+x"]) / DENSITY_GRID_M))
+	var iz0 := -int(ceil(float(reach["-z"]) / DENSITY_GRID_M))
+	var iz1 := int(ceil(float(reach["+z"]) / DENSITY_GRID_M))
+	var shelves := 0
+	var runs := {}
+	for side in dirs:
+		var run_m := _wall_run_total(usable, side, reach, ix0, ix1, iz0, iz1)
+		runs[side] = snappedf(run_m, 0.01)
+		shelves += int(run_m / DENSITY_SHELF_M)
+	return {"area": area, "measured": measured, "shelves": shelves, "runs": runs}
+
+
+## S10: punto de celda (Vector2i) en el piso de la sala.
+func _cell_point(origin: Vector3, floor_y: float, c: Vector2i) -> Vector3:
+	return Vector3(origin.x + c.x * DENSITY_GRID_M, floor_y, origin.z + c.y * DENSITY_GRID_M)
+
+
+## S10: true si la celda es piso caminable del nivel de la sala (malla de navegación y piso bajo ella a FLOOR_MATCH de la sala).
+func _walkable_cell(space: PhysicsDirectSpaceState3D, nav: RID, origin: Vector3, floor_y: float, c: Vector2i, cache: Dictionary, exclude: Array[RID]) -> bool:
+	if cache.has(c):
+		return bool(cache[c])
+	var p := _cell_point(origin, floor_y, c)
+	var ok := true
+	var near := NavigationServer3D.map_get_closest_point(nav, p)
+	if absf(near.y - origin.y) > 1.0 or Vector2(near.x - p.x, near.z - p.z).length() > 0.5:
+		ok = false
+	if ok:
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, -0.6, 0), WALL_LAYER_MASK, exclude))
+		ok = not down.is_empty() and absf((down["position"] as Vector3).y - floor_y) <= RESERVE_FLOOR_M
+	cache[c] = ok
+	return ok
+
+
+## S10: true si `p` está más cerca de `origin` que de cualquier otro origen de sala (límite entre salas).
+func _nearest_is_origin(p: Vector3, origin: Vector3, others: Array[Vector3]) -> bool:
+	var d0 := Vector2(p.x - origin.x, p.z - origin.z).length()
+	for o in others:
+		if Vector2(p.x - o.x, p.z - o.z).length() < d0:
+			return false
+	return true
+
+
+func _near_any(p: Vector3, list: Array[Vector3]) -> bool:
+	for q in list:
+		if Vector2(q.x - p.x, q.z - p.z).length() < 0.01:
+			return true
+	return false
+
+
+## S10: distancia horizontal de `p` a la huella de un pupitre (DESK_HALF, sin giro) centrada en `c`: 0 si cae dentro.
+func _desk_footprint_distance(p: Vector3, c: Vector3) -> float:
+	return Vector2(maxf(absf(p.x - c.x) - DESK_HALF.x, 0.0), maxf(absf(p.z - c.z) - DESK_HALF.y, 0.0)).length()
+
+
+## S10: true si el punto cae en una franja reservada: escalera del mismo piso (footprint de StairRamps), radio de una pieza de misión
+## o nota (huella de pupitre < RESERVE_KEEP_M), punto opcional (huella < RESERVE_OPTIONAL_M) o pizarra (radio RESERVE_BOARD_M).
+func _reserved(p: Vector3, floor_y: float, keep: Array[Vector3], optional: Array[Vector3], boards: Array[Vector3]) -> bool:
+	for flight in STAIR_RAMPS.FLIGHTS:
+		var bottom: Vector3 = flight[1]
+		var top: Vector3 = flight[2]
+		if absf(bottom.y - floor_y) > 0.6 and absf(top.y - floor_y) > 0.6:
+			continue
+		if STAIR_RAMPS.footprint_distance_xz(flight, p) < RESERVE_STAIR_M:
+			return true
+	for k in keep:
+		if _desk_footprint_distance(k, p) < RESERVE_KEEP_M:
+			return true
+	for k in optional:
+		if _desk_footprint_distance(k, p) < RESERVE_OPTIONAL_M:
+			return true
+	for k in boards:
+		if Vector2(k.x - p.x, k.z - p.z).length() < RESERVE_BOARD_M:
+			return true
+	return false
+
+
+## S10: metros de tramo libre contra un muro (lado `side`): celdas usables a WALL_RUN_CELL_M de ese muro.
+func _wall_run_total(usable: Dictionary, side: String, reach: Dictionary, ix0: int, ix1: int, iz0: int, iz1: int) -> float:
+	var g := DENSITY_GRID_M
+	var hi := int(floor(WALL_RUN_CELL_M / g))
+	var cells: Array[Vector2i] = []
+	if side == "+x":
+		for iz in range(iz0, iz1 + 1):
+			cells.append(Vector2i(int(floor(float(reach[side]) / g)) - hi, iz))
+	elif side == "-x":
+		for iz in range(iz0, iz1 + 1):
+			cells.append(Vector2i(-int(floor(float(reach[side]) / g)) + hi, iz))
+	elif side == "+z":
+		for ix in range(ix0, ix1 + 1):
+			cells.append(Vector2i(ix, int(floor(float(reach[side]) / g)) - hi))
+	else:
+		for ix in range(ix0, ix1 + 1):
+			cells.append(Vector2i(ix, -int(floor(float(reach[side]) / g)) + hi))
+	var total := 0.0
+	var run := 0
+	for c in cells:
+		if usable.has(c):
+			run += 1
+		else:
+			total += run * g
+			run = 0
+	total += run * g
+	return total
 
 
 ## S3 ("stairs clear"): ningún mueble a menos de 3 m de la huella de una escalera de su mismo piso (un tramo cuyo pie o
