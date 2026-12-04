@@ -20,8 +20,8 @@ const DEFS := [
 		"floor": 1,
 		"kind": "search",
 		"title": "Examen de Algoritmos perdido",
-		"clue": "Un examen de Algoritmos quedó entre las sillas del hall. Revisa los cuatro puntos del pasillo.",
-		"points": [Vector3(-5.2, 0.0, -2.4), Vector3(-5.2, 0.0, 0.5), Vector3(-4.5, 0.0, -4.0), Vector3(-2.0, 0.0, 3.2)],
+		"clue": "Un examen de Algoritmos quedó junto al aula, en el lado oeste de la planta baja. Revisa sus cuatro puntos.",
+		"points": [Vector3(-5.29, 0.0, 2.6), Vector3(-5.55, 0.0, 1.48), Vector3(-4.0, 0.0, 2.5), Vector3(-2.0, 0.0, 3.2)],
 		"reward": {"kind": "diary", "page": "examen"},
 	},
 	{
@@ -30,7 +30,7 @@ const DEFS := [
 		"kind": "sneak",
 		"title": "Sigilo por el pasillo de la planta baja",
 		"clue": "Llega a la marca dorada del pasillo sin que el fantasma te vea.",
-		"points": [Vector3(3.8, 0.0, -4.0)],
+		"points": [Vector3(2.8, 0.0, -1.5)],
 		"reward": {"kind": "battery", "amount": 25.0},
 	},
 	{
@@ -57,7 +57,7 @@ const DEFS := [
 		"kind": "search",
 		"title": "Carpeta de notas olvidada",
 		"clue": "Una carpeta con notas de otro grupo quedó junto al laboratorio. Revisa sus cuatro puntos.",
-		"points": [Vector3(17.5, 6.74, -5.5), Vector3(19.5, 6.74, -5.5), Vector3(17.5, 6.74, -3.5), Vector3(19.2, 6.74, -3.0)],
+		"points": [Vector3(17.5, 6.74, -5.5), Vector3(18.5, 6.74, -5.5), Vector3(17.5, 6.74, -3.5), Vector3(18.0, 6.74, -4.5)],
 		"reward": {"kind": "diary", "page": "estudio"},
 	},
 	{
@@ -66,7 +66,7 @@ const DEFS := [
 		"kind": "puzzle",
 		"title": "Ejercicio de estadística a medias",
 		"clue": "Un ejercicio de estadística quedó a medias en la pantalla del piso 3. Termina la cuenta.",
-		"points": [Vector3(18.5, 6.74, 19.0)],
+		"points": [Vector3(17.5, 6.74, 20.0)],
 		"reward": {"kind": "battery", "amount": 20.0},
 	},
 	{
@@ -84,7 +84,7 @@ const DEFS := [
 		"kind": "whiteboard",
 		"title": "Pizarra del cubículo: binario",
 		"clue": "Alguien dejó un problema de binario en la pizarra del cubículo. Escribe la respuesta.",
-		"points": [Vector3(-1.0, 21.9, 15.5)],
+		"points": [Vector3(0.0, 21.9, 16.0)],
 		"reward": {"kind": "clue"},
 	},
 ]

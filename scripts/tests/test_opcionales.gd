@@ -44,6 +44,7 @@ func _ready() -> void:
 	_check_counts(opt, defs)
 	_check_floors(opt, defs)
 	_check_reachable(opt)
+	_check_furniture_reachable(opt)
 	_check_clearance(opt)
 	_check_no_blocking(opt)
 	_check_route_untouched(opt)
@@ -101,6 +102,59 @@ func _check_reachable(opt: Array) -> void:
 				failures += 1
 				print("FAIL - %s inalcanzable desde el spawn (el camino se queda a %.2f m)" % [part.name, gap])
 	_check(total > 0 and failures == 0, "las %d piezas opcionales son alcanzables por la malla desde el spawn (fallos %d)" % [total, failures])
+
+
+## Alcance real (T6 R1, GDD 6.11 y 18: sin errores bloqueantes): el camino de la malla desde el spawn hasta cada pieza
+## opcional no pasa por el mobiliario. Se muestrea cada 0.5 m con una cápsula de radio 0.35 m y altura 1.8 m contra la capa de
+## mobiliario, sin contar los últimos 0.6 m (el estudiante se planta junto a la pieza). Mismo método que A3 de test_furniture.
+func _check_furniture_reachable(opt: Array) -> void:
+	var furniture := load(FURNITURE_PATH) as GDScript
+	var furniture_layer: int = int(furniture.get_script_constant_map()["FURNITURE_LAYER"])
+	var nav_map: RID = _main.get_world_3d().navigation_map
+	var space: PhysicsDirectSpaceState3D = _main.get_world_3d().direct_space_state
+	var start: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, _student.global_position)
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = furniture_layer
+	var blocked := 0
+	var total := 0
+	for m in opt:
+		for part in m.parts:
+			total += 1
+			var dest: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, part.global_position)
+			var path: PackedVector3Array = NavigationServer3D.map_get_path(nav_map, start, dest, true)
+			var hit_at := ""
+			for p in _sample_path(path, 0.5):
+				if p.distance_to(dest) < 0.6:
+					continue
+				query.transform = Transform3D(Basis(), p + Vector3(0, 0.9, 0))
+				var hits := space.intersect_shape(query, 1)
+				if not hits.is_empty():
+					hit_at = str(hits[0]["collider"].name)
+					break
+			if path.is_empty() or path[path.size() - 1].distance_to(dest) > 0.5:
+				hit_at = "sin camino"
+			if hit_at != "":
+				blocked += 1
+				print("FAIL - %s (%s) no tiene camino libre desde el spawn: lo tapa %s" % [part.name, str(part.global_position), hit_at])
+	_check(total > 0 and blocked == 0, "las %d piezas opcionales tienen camino libre de mobiliario desde el spawn (tapadas %d)" % [total, blocked])
+
+
+## Muestras de un camino cada `step` m (incluye el último punto).
+func _sample_path(path: PackedVector3Array, step: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in range(path.size() - 1):
+		var a: Vector3 = path[i]
+		var b: Vector3 = path[i + 1]
+		var n: int = maxi(1, ceili(a.distance_to(b) / step))
+		for k in n:
+			out.append(a.lerp(b, float(k) / float(n)))
+	if not path.is_empty():
+		out.append(path[path.size() - 1])
+	return out
 
 
 ## S4 (GDD 6.8): distancia a las escaleras de su piso y a los pasos de la ruta de su piso. Pisos 1, 3 y 4: 3 m.

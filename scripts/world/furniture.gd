@@ -17,8 +17,10 @@ extends RefCounted
 ##   sala en filas. Un grupo (mesa + silla) se valida entero antes de crearse: si una silla no cabe, no se pone la mesa (F3).
 ## - Sin solapes (F3): cada pieza se compara con las ya colocadas en la misma llamada (rectángulos XZ), con los muros (capa 1)
 ##   y con el mobiliario del mundo (capa 2) antes de crearse. Se rechaza si toca un punto de misión, una nota, un escondite o
-##   una zona segura (KEEP_CLEAR_M), un camino de la ruta (CORRIDOR_CLEAR_M), una escalera (STAIR_CLEAR_M) o si no está en el
-##   piso de la sala (FLOOR_MATCH_M).
+##   una zona segura (KEEP_CLEAR_M), un punto de 0.8 m (SOFT_CLEAR_M: carpetas opcionales y sitios de la llave),
+##   un camino de la ruta (CORRIDOR_CLEAR_M), una escalera (STAIR_CLEAR_M) o si no está en el piso de la sala (FLOOR_MATCH_M).
+## - Determinismo: el resultado depende solo de las piezas y puntos que recibe, no de la semilla de la llave final; main.gd
+##   reserva todos los sitios candidatos de la llave, no solo el elegido (test_furniture debe pasar en cualquier partida).
 ## - Marcos: f = dirección horizontal de la sala hacia la pizarra (o +Z sin pizarra) y r = (f.z, 0, -f.x). Un plan de grupo es
 ##   [modelo, (a, b) del ancla, facing (a, b), encima_del_ancla]; el facing (1, 0) es el +Z local en f.
 ##   Sillas: su +Z es el frente del asiento. Pupitres: su +Z es el lado del alumno (de espaldas a la pizarra).
@@ -59,6 +61,7 @@ const BOX_SIZE := {"panel": Vector3(0.04, 1.3, 0.9), "free_board": Vector3(1.6, 
 const BOX_COLOR := {"panel": Color(0.42, 0.48, 0.5), "free_board": Color(0.94, 0.95, 0.93)}
 
 const KEEP_CLEAR_M := 1.0 ## ningún mueble a menos de esto de una pieza de misión, escondite, zona segura o punto de la ruta
+const SOFT_CLEAR_M := 0.6 ## puntos de 0.8 m (carpetas opcionales, sitios de la llave): el mueble no los tapa; su camino, si lo tiene, va en `route`
 const PLACED_FLOOR_M := 1.0 ## dos muebles en pisos separados por más de esto no se solapan (el solape de test_furniture es en 3D)
 const FLOOR_MATCH_M := 0.3 ## el piso bajo la pieza debe estar a esta altura del piso de la sala (no escalón ni rampa)
 const STAIR_CLEAR_M := 3.0 ## ningún mueble a menos de esto de una escalera (footprint xz de StairRamps; S3)
@@ -171,7 +174,8 @@ static var _half_cache: Dictionary = {} ## media huella (x, z) de cada modelo ya
 ## tocar (piezas de misión, zonas seguras, pantallas, notas). Devuelve el número de muebles creados.
 ## `route` (T1, A3): route[0] es el punto de inicio del estudiante y el resto, los destinos; ninguna pieza se pone a
 ## menos de CORRIDOR_CLEAR_M de un camino de inicio a destino, porque el navmesh no conoce el mobiliario.
-static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clear: Array = [], route: Array = []) -> int:
+## `soft_clear` (puntos de 0.8 m): el mueble se aparta SOFT_CLEAR_M de ellos. No reserva camino: eso lo decide `route`.
+static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clear: Array = [], route: Array = [], soft_clear: Array = []) -> int:
 	if parent == null or not parent.is_inside_tree():
 		return 0
 	var space: PhysicsDirectSpaceState3D = parent.get_world_3d().direct_space_state
@@ -189,7 +193,7 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 		var ctx := {
 			"parent": parent, "space": space, "origin": origins[room_index], "index": room_index,
 			"floor_y": origins[room_index].y - WALKABLE_OFFSET, "kind": str(entry[0]), "keep": keep_clear,
-			"exclude": exclude, "blocked": blocked, "placed": placed, "walkable": walkable,
+			"exclude": exclude, "blocked": blocked, "placed": placed, "walkable": walkable, "soft": soft_clear,
 			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0,
 		}
 		_furnish(ctx)
@@ -262,7 +266,7 @@ static func _room_lab(ctx: Dictionary) -> void:
 	var ext: Dictionary = ctx["ext"]
 	var grid := _grid_anchors(ctx, TABLE_ROW_M, TABLE_COL_M, float(ext["fp"]) - TABLE_FRONT_M)
 	_place_grid(ctx, grid, LAB_SEAT, TABLE_MAX)
-	_place_against_walls(ctx, "bookcase", 1)
+	_place_against_walls(ctx, "bookcase", 2) # estanterías contra los muros: el laboratorio tiene dos, como el aula de estudio
 
 
 ## Data center (piso 2, GDD 8.1): racks en filas contra los muros y una consola con su pantalla y su silla.
@@ -280,8 +284,8 @@ static func _room_datacenter(ctx: Dictionary) -> void:
 static func _room_secretaria(ctx: Dictionary) -> void:
 	_setup_frame(ctx, false)
 	_place_wall_group(ctx, "desk", SECRETARY_DESK, 1)
+	_place_cubicles(ctx, CUBICLES_MAX) # antes que los archivadores: los cubículos (con su placa) necesitan el muro
 	_place_against_walls(ctx, "archivador", ARCHIVE_MAX)
-	_place_cubicles(ctx, CUBICLES_MAX)
 	_place_group_search(ctx, MEETING, [Vector2(2.6, 0), Vector2(-2.6, 0), Vector2(0, 2.6), Vector2(0, -2.6), Vector2(3.0, 2.0), Vector2(-3.0, -2.0), Vector2(3.0, -2.0), Vector2(-3.0, 2.0)])
 
 
@@ -583,6 +587,9 @@ static func _fits(ctx: Dictionary, key: String, pos: Vector3, yaw: float) -> boo
 		return false
 	for p: Vector3 in ctx["keep"]:
 		if _footprint_distance(p, pos, yaw, half) < KEEP_CLEAR_M:
+			return false
+	for p: Vector3 in ctx["soft"]:
+		if _footprint_distance(p, pos, yaw, half) < SOFT_CLEAR_M:
 			return false
 	if not _stairs_clear(pos, float(ctx["floor_y"])):
 		return false

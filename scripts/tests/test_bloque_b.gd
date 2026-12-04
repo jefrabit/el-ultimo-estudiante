@@ -97,11 +97,14 @@ func _b2_hiding() -> void:
 		var on_nav: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, node.global_position)
 		worst = maxf(worst, Vector2(on_nav.x - node.global_position.x, on_nav.z - node.global_position.z).length())
 		for p: Interactable in _main._all_points():
-			if Vector2(p.global_position.x - node.global_position.x, p.global_position.z - node.global_position.z).length() < 1.0:
+			if piece_too_close(node.global_position, p.global_position):
 				too_close += 1
 				print("     escondite %s (%.2f, %.2f, %.2f) tapa la pieza %s" % [node.name, node.global_position.x, node.global_position.y, node.global_position.z, p.name])
 	_check(spots.size() >= 12 and worst <= 0.5, "hay 12 o más escondites sobre zona caminable (%d, peor desvío %.2f m)" % [spots.size(), worst])
-	_check(too_close == 0, "ningún escondite queda a menos de 1 m de una pieza de la ruta (%d)" % too_close)
+	_check(too_close == 0, "ningún escondite queda a menos de 1 m de una pieza de la ruta de su mismo piso (%d)" % too_close)
+	# Pin (T6 R1): una pieza de otro piso no cuenta contra un escondite; una del mismo piso sí (regla de 1 m intacta).
+	var floor_y := 6.74
+	_check(piece_too_close(Vector3(0, floor_y, 0), Vector3(0.5, floor_y + 0.6, 0)) and not piece_too_close(Vector3(0, floor_y, 0), Vector3(0, floor_y + 3.0, 0)) and not piece_too_close(Vector3(0, floor_y, 0), Vector3(0, floor_y - 3.0, 0)), "una pieza a 1 m en el mismo piso cuenta contra el escondite y una a 3 m de altura (piso de arriba o de abajo) no")
 
 	# Fuera de un escondite: el teléfono no se esconde.
 	await _go(_main._walkable(_main._demo_pos("p1_aula_herramienta")))
@@ -140,6 +143,11 @@ func _b2_hiding() -> void:
 	_student.phone.set_value(0.0)
 	_check(not _student.phone.set_hiding(true), "con batería 0 no se esconde ni dentro de un escondite")
 	_reset_phone()
+
+
+## Una pieza tapa un escondite si queda a menos de 1 m en planta y está en el mismo piso (|Δy| < 1.5 m; los pisos están a 2.9 m o más).
+func piece_too_close(spot_pos: Vector3, piece_pos: Vector3) -> bool:
+	return absf(piece_pos.y - spot_pos.y) < 1.5 and Vector2(piece_pos.x - spot_pos.x, piece_pos.z - spot_pos.z).length() < 1.0
 
 
 ## Escondite de la sala indicada: el más cercano a un punto de la ruta.

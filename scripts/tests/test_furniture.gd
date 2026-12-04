@@ -38,6 +38,7 @@ const SEATS_AULA_MIN := 20 ## S3 (F7, GDD 8.1): aula llena de pupitres (aforo 40
 const RACKS_DC_MIN := 4 ## S3 (F4, GDD 8.1): data center con racks en filas
 const SUPPORT_MAX_M := 1.6 ## un escondite (B2 / GDD 6.6) tiene detrás una pieza con colisión a esta distancia
 var _failures := 0
+var _walk_main: Node3D = null ## partida de A3, se libera antes de comparar semillas (T6 R1)
 
 
 func _ready() -> void:
@@ -102,7 +103,54 @@ func _ready() -> void:
 	for i in 5:
 		await get_tree().physics_frame
 	await _check_walk_paths()
+	await _check_seed_independence()
 	_finish()
+
+
+## T6 R1 (determinismo): el mobiliario y los escondites no dependen de la semilla de la llave final. Con semillas 1 y 7 (sitios
+## distintos: laboratorio y sótano) deben salir las mismas piezas por sala y el mismo número de escondites por zona.
+func _check_seed_independence() -> void:
+	if _walk_main != null:
+		_walk_main.queue_free()
+		_walk_main = null
+	for i in 3:
+		await get_tree().process_frame
+	var a: Dictionary = await _layout_for_seed(1)
+	var b: Dictionary = await _layout_for_seed(7)
+	print("     semilla 1: %s" % str(a))
+	print("     semilla 7: %s" % str(b))
+	_check(not a.is_empty() and a == b, "con semillas 1 y 7 el mobiliario y los escondites son iguales (piezas y escondites por sala)")
+
+
+## Monta la partida real con una semilla de llave final, cuenta piezas por sala y escondites por zona, y la libera.
+func _layout_for_seed(seed_value: int) -> Dictionary:
+	Game.show_menu_on_load = false
+	Game.reset()
+	Game.game_minutes = 120.0
+	Game.set("final_key_seed", seed_value)
+	var main: Node3D = (load(MAIN_SCENE) as PackedScene).instantiate()
+	add_child(main)
+	var ok := false
+	for i in 1200:
+		if main.hud != null and main._missions.size() == 6:
+			ok = true
+			break
+		await get_tree().physics_frame
+	for i in 30:
+		await get_tree().physics_frame
+	var out := {}
+	if ok:
+		for f in main.find_children("Mueble_*", "StaticBody3D", true, false):
+			var k := "pieza_sala_%s" % str(f.get_meta("sala", -1))
+			out[k] = int(out.get(k, 0)) + 1
+		for s in get_tree().get_nodes_in_group("hide_spots"):
+			if main.is_ancestor_of(s):
+				var z := "escondites_%s" % str(s.get("zone_id"))
+				out[z] = int(out.get(z, 0)) + 1
+	main.queue_free()
+	for i in 5:
+		await get_tree().physics_frame
+	return out
 
 
 ## Resuelve el punto caminable más cercano igual que main.gd `_walkable`.
@@ -164,6 +212,7 @@ func _check_walk_paths() -> void:
 	Game.game_minutes = 120.0
 	var main: Node3D = (load(MAIN_SCENE) as PackedScene).instantiate()
 	add_child(main)
+	_walk_main = main
 	var ready_ok := false
 	for i in 1200:
 		if main.hud != null and main._missions.size() == 6:

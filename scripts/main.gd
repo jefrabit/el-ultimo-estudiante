@@ -54,6 +54,7 @@ const HIDE_IDEAL_M := 3.0 ## los sitios más cercanos a esta distancia se prueba
 const HIDE_FLOOR_TOL_M := 0.5 ## un escondite está en el mismo piso que el punto de su sala (no en una rampa)
 const HIDE_PIECE_CLEAR_M := 1.2 ## distancia mínima a una pieza de misión o punto de la ruta
 const HIDE_GAP_M := 1.5 ## distancia mínima entre dos escondites
+const HIDE_KEY_CLEAR_M := 0.6 ## distancia mínima a un sitio candidato de la llave: son puntos de 0.8 m, como las piezas opcionales
 
 ## Tipo de sala de cada paso de la ruta (contrato con furniture.gd: aula, estudio, laboratorio, datacenter, sigilo, deposito).
 ## El CAEC (paso 3, sigilo) es la secretaría con cubículos (GDD 8.1, piso 4); el data center (piso 2) tiene racks (GDD 8.1).
@@ -504,16 +505,46 @@ func _place_furniture() -> void:
 		rooms.append([entry[1], _demo_pos(entry[0])])
 	rooms.append(["hall", _demo_pos("p1_hall_salida")]) # F14: sillas de espera del hall, contra sus muros
 	var keep := _keep_clear_points()
+	# Sitios de la llave (GDD 6.11, todos los candidatos): van a SOFT_CLEAR_M y reservan camino desde el estudiante, para que
+	# ninguna partida deje la llave tapada. Las piezas opcionales van a SOFT_CLEAR_M pero SIN camino: su camino corta la sala de
+	# estudio y el laboratorio (test_bloque_b pierde escondites; test_furniture pierde mobiliario). Ver el informe: 8 de ellas
+	# quedan sin camino libre según el test de alcance (REVISION de T6, decisión pendiente).
+	var key_sites := _final_key_candidates()
+	var soft := _optional_part_points()
+	soft.append_array(key_sites)
 	# T1 (A3): el estudiante es el inicio de los caminos que la prueba recorre hasta cada punto; el mobiliario no los cierra.
-	var route: Array = [student.global_position] + keep
-	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route)
+	var route: Array = [student.global_position] + keep + key_sites
+	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft)
 
 
-## Puntos que el mobiliario no debe tocar: piezas de misión y de la ruta, escondites, zonas seguras y el spawn.
+## Piezas opcionales (GDD 6.8, S4): sus puntos, para que el mobiliario los deje a SOFT_CLEAR_M y no a KEEP_CLEAR_M.
+func _optional_part_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for m in _optional_missions:
+		for part in m.parts:
+			out.append((part as Interactable).global_position)
+	return out
+
+
+## Sitios candidatos de la llave final (GDD 6.11): todos los de FINAL_KEY_SPOTS con todos sus desplazamientos. Se reservan todos,
+## no solo el de la semilla de la partida, para que el mobiliario no dependa de la semilla (test_furniture pasa en cualquier partida).
+## Son puntos del piso de 0.8 m como las piezas opcionales: van con SOFT_CLEAR_M y sin camino reservado.
+func _final_key_candidates() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for spot in Game.FINAL_KEY_SPOTS:
+		var center := _walkable(_demo_pos(str(spot["step"])))
+		for offset in FINAL_KEY_OFFSETS:
+			out.append(_walkable(center + offset))
+	return out
+
+
+## Puntos que el mobiliario no debe tocar: piezas de misión y de la ruta (sin las opcionales, ver _optional_part_points),
+## escondites, zonas seguras, notas, la mesa de ajedrez, los sitios candidatos de la llave final y el spawn.
 func _keep_clear_points() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for point in _all_points():
-		out.append(point.global_position)
+		if OPTIONAL_MISSIONS.find(point.step_id).is_empty():
+			out.append(point.global_position)
 	for node in get_tree().get_nodes_in_group("hide_spots"):
 		out.append((node as Node3D).global_position)
 	for node in get_tree().get_nodes_in_group(NARRATIVA.NOTE_GROUP):
@@ -524,8 +555,6 @@ func _keep_clear_points() -> Array[Vector3]:
 		out.append(_walkable(Vector3(entry[2], entry[3], entry[4])))
 	if _chess_table != null:
 		out.append(_chess_table.global_position)
-	if _final_key != null:
-		out.append(_final_key.global_position)
 	if student != null:
 		out.append(student.global_position)
 	return out
@@ -535,14 +564,15 @@ func _keep_clear_points() -> Array[Vector3]:
 func _build_missions() -> void:
 	var walk := Callable(self, "_walkable")
 
-	# 1. Búsqueda: la tarjeta está en uno de 4 puntos alrededor de la sala de estudio.
+	# 1. Búsqueda: la tarjeta está en uno de 4 puntos alrededor de la sala de estudio. A 4.5 m del punto de la ruta (no a 2.5 m):
+	# a 2.5 m cerraban la franja del este, la única libre junto a la escalera, y no quedaba sitio para los escondites (B2).
 	var study := _anchor("p3_sala_estudio_llave")
 	study.suppressed = true
 	var search_study := SearchMission.new()
 	search_study.found_message = "Tarjeta encontrada. En la nota se lee: \"Falta un dato\"."
 	search_study.empty_message = "Nada aquí."
 	_add_mission(search_study, "p3_sala_estudio_llave", study, walk)
-	search_study.build_spots(_offsets(_demo_pos("p3_sala_estudio_llave"), [Vector3(2.5, 0, 0), Vector3(2.5, 0, -2.5), Vector3(0, 0, 2.5), Vector3(0, 0, -2.5)]), false, "[E] Revisar este punto")
+	search_study.build_spots(_offsets(_demo_pos("p3_sala_estudio_llave"), [Vector3(0, 0, 4.5), Vector3(0, 0, -4.5), Vector3(2.5, 0, 4.5), Vector3(2.5, 0, -4.5)]), false, "[E] Revisar este punto")
 
 	# 2. Académico: corregir el algoritmo en la pantalla del laboratorio.
 	_add_mission(PuzzleMission.new(), "p3_laboratorio_herramienta", _anchor("p3_laboratorio_herramienta"), walk)
@@ -1457,6 +1487,7 @@ func _place_hide_spots() -> void:
 	var exclude := _snap_exclusions()
 	var placed: Array[Vector3] = []
 	var pieces := _world.find_children("Mueble_*", "StaticBody3D", true, false)
+	var key_sites := _final_key_candidates() # la llave cae en uno de estos: el escondite se aparta de todos (la semilla no cambia el resultado)
 	for entry: Array in HIDE_ROOMS:
 		var room := _route_room_index(str(entry[1]))
 		var center := _walkable(_demo_pos(entry[1]))
@@ -1477,7 +1508,7 @@ func _place_hide_spots() -> void:
 			if count >= HIDE_PER_ROOM:
 				break
 			var walk := _walkable(site[1])
-			if not _hide_site_ok(walk, center, placed):
+			if not _hide_site_ok(walk, center, placed, key_sites):
 				continue
 			if not FURNITURE_SCRIPT.open_spot(space, walk, exclude):
 				continue
@@ -1532,7 +1563,7 @@ func _hide_candidates(center: Vector3) -> Array[Vector3]:
 
 ## Un sitio sirve si queda en la sala, sobre la malla de navegación y lejos de piezas y otros escondites.
 ## Se elige antes que el mobiliario (que lo evita a su vez): no hay muebles en la sala al colocarlo.
-func _hide_site_ok(walk: Vector3, center: Vector3, placed: Array[Vector3]) -> bool:
+func _hide_site_ok(walk: Vector3, center: Vector3, placed: Array[Vector3], key_sites: Array[Vector3]) -> bool:
 	if _flat_distance(walk, center) > HIDE_RANGE_M or absf(walk.y - center.y) > HIDE_FLOOR_TOL_M:
 		return false
 	var on_nav := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, walk)
@@ -1540,19 +1571,26 @@ func _hide_site_ok(walk: Vector3, center: Vector3, placed: Array[Vector3]) -> bo
 	if _flat_distance(on_nav, walk) > 0.3 or absf(on_nav.y - (walk.y - WALKABLE_OFFSET)) > 0.9:
 		return false
 	for point in _all_points():
-		if _flat_distance(walk, point.global_position) < HIDE_PIECE_CLEAR_M:
+		if _piece_tapa(walk, point.global_position):
 			return false
 	for node in get_tree().get_nodes_in_group(NARRATIVA.NOTE_GROUP):
 		if _flat_distance(walk, (node as Node3D).global_position) < HIDE_PIECE_CLEAR_M:
 			return false
 	if _chess_table != null and _flat_distance(walk, _chess_table.global_position) < HIDE_PIECE_CLEAR_M:
 		return false
-	if _final_key != null and _flat_distance(walk, _final_key.global_position) < HIDE_PIECE_CLEAR_M:
-		return false
+	for key_site in key_sites:
+		if _flat_distance(walk, key_site) < HIDE_KEY_CLEAR_M:
+			return false
 	for other in placed:
 		if _flat_distance(walk, other) < HIDE_GAP_M:
 			return false
 	return true
+
+
+## Una pieza tapa un escondite si queda a menos de HIDE_PIECE_CLEAR_M en planta y en el mismo piso (|Δy| < 1.5 m).
+## Los pisos están a 2.9 m o más: una pieza de otro piso no cuenta (T6 R1; la pizarra del piso 4 tapaba un escondite del piso 2).
+func _piece_tapa(spot: Vector3, piece: Vector3) -> bool:
+	return absf(piece.y - spot.y) < 1.5 and _flat_distance(spot, piece) < HIDE_PIECE_CLEAR_M
 
 
 ## Distancia en el plano horizontal (x, z).
@@ -1623,3 +1661,4 @@ func _build_ghost() -> Ghost:
 	agent.name = "NavigationAgent3D"
 	g.add_child(agent)
 	return g
+
