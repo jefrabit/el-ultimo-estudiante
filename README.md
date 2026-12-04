@@ -43,7 +43,7 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 
 ## Estado
 
-Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se revela al resolver los interruptores del Laboratorio de Sistemas), y pantallas de victoria y derrota.
+Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se revela al resolver el panel de breakers del data center), y pantallas de victoria y derrota.
 
 Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobre la malla de navegación del mapa, porque las alturas de PoliMap son de etiquetas flotantes y no del piso.
 
@@ -90,7 +90,7 @@ Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que 
 | 1 | `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | (15.5, 6.37) | 6.74 | 3 | Búsqueda: 4 puntos | `sala_estudio` (6.74) |
 | 2 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | (10.33, -4.09) | 6.74 | 3 | Puzzle del algoritmo | `sala_estudio` (mismo piso) |
 | 3 | `p4_secretaria_herramienta` | Sala del CAEC | (0.09, 10.84) | 21.90 | 4 | Sigilo | `caec` (21.90) |
-| 4 | `p2_coordinacion_herramienta` | Laboratorio de Sistemas | (4.3, 17.2) | 2.94 | 2 | 3 interruptores en 45 s | `laboratorio_sistemas` (3.33) |
+| 4 | `p2_coordinacion_herramienta` | Laboratorio de Sistemas | (4.3, 17.2) | 2.94 | 2 | Panel de breakers (S9): deducir 0110 del esquema, 45 s | `laboratorio_sistemas` (3.33) |
 | 5 | `p1_aula_herramienta` | Planta baja (aula) | (0.0, 0.0) | 0.03 | 1 | Pizarra: binario | `planta_baja` (0.03) |
 | 6 | `subsuelo_almacen_herramienta` | Subsuelo (depósito) | (-11.0, 5.5) | -1.89 | subsuelo | Juego: mate en una en la mesa de ajedrez | sin zona segura (GDD 6.5) |
 | 7 | `p3_pizarra_codigo` | Sala de estudio (PPGEC) | (17.0, 10.0) | 6.75 | 3 | Escribir el código | `sala_estudio` |
@@ -154,7 +154,7 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 
 ## Llaves, salidas y herramientas con modelos CC0 (T3b, GDD 6.2, 6.11, 6.12, 8.2)
 
-- **Llave del decano** (GDD 8.2, paso 3): al completar la secretaría (`p4_secretaria_herramienta`) se entrega la llave del decano (`Game.keys`, `Game.DEAN_KEY`). El data center (`p2_coordinacion_herramienta`, paso 4) se niega antes de cualquier acción: el HUD muestra «Necesitás la llave del decano» y sus interruptores no responden. La línea «Llaves: …» del HUD la muestra. La negativa sale de `Game.step_refusal` (reutilizada por `Game.complete_step`) y de `Interactable.interact`.
+- **Llave del decano** (GDD 8.2, paso 3): al completar la secretaría (`p4_secretaria_herramienta`) se entrega la llave del decano (`Game.keys`, `Game.DEAN_KEY`). El data center (`p2_coordinacion_herramienta`, paso 4) se niega antes de cualquier acción: el HUD muestra «Necesitás la llave del decano» y el panel de breakers no responde. La línea «Llaves: …» del HUD la muestra. La negativa sale de `Game.step_refusal` (reutilizada por `Game.complete_step`) y de `Interactable.interact`.
 - **Llave final** (GDD 6.11): tras el código del paso 7 aparece en uno de cuatro sitios (`Game.FINAL_KEY_SPOTS`: sala de investigación, laboratorio del piso 3, Aula 01, almacén del sótano). El sitio lo elige la semilla de la partida, `Game.final_key_seed` (se sortea en `Game.reset()`; las pruebas la fijan antes de montar la escena). Es alcanzable por la malla y se toma con E (`scripts/missions/final_key.gd`). `Game.pick_final_spot(seed, n)` es la elección pura, repetible con la misma semilla.
 - **Pista por preset** (GDD 6.12), en la objetivo del HUD: Novato nombra la sala («la llave está en la sala de investigación»), Normal solo el piso («en el piso 3»), Pesadilla no da pista. Ver `Game.final_key_hint_for`.
 - **Código de 4 dígitos (se mantiene, GDD 8.2):** sigue en el paso 7; ahora resolverlo es lo que hace aparecer la llave final («Se abre la llave de la puerta principal»). La salida exige las 5 herramientas, el código y la llave final (`Game.can_open_final_door`).
@@ -180,3 +180,10 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 - `test_opcionales`: reparto por piso, alcance desde el spawn por la malla, 3 m de las escaleras del piso y de los pasos de la ruta del piso, recompensa cobrada una sola vez y registro.
 - **Piso 2 (decisión del padre):** sus dos misiones están a 1.5 m o más de los pasos de la ruta y de las escaleras del piso, en lugar de 3 m; el resto de pisos mantiene 3 m. Las piezas opcionales van en la capa de colisión 2: se miran, pero no bloquean escaleras ni ruta (`optional_part.gd`).
 - **Pesadilla (GDD 6.12):** el dato de la llave final de las recompensas se cambia por una página de diario, sin ubicación. Novato y Normal conservan el dato.
+
+## Colocación del mobiliario y panel de breakers (S9, T7b, GDD 6.6, 8.1)
+
+- **Panel de breakers del data center** (`scripts/missions/breaker_panel.gd`, `switch_mission.gd`): una sola pieza en el piso, medio metro frente a la pared; el cuerpo del panel va en el muro con su esquema (texto en el propio panel). E abre la entrada; el patrón correcto es `0110` (circuitos de número primo arriba, 4 breakers). La ventana es de 45 s desde que se abre; al vencer, la entrada se cierra y hay que volver a abrirla. Solo el patrón exacto completa el paso.
+- **Cobertura del data center** (`furniture.gd`, `DATACENTER_COVER_OFFSETS`): la escalera, la zona segura y dos piezas de misiones opcionales ocupan el centro de la sala; la cobertura queda en la franja norte-oeste, a 3.5-4 m de la ruta.
+- **Regla aprobada `PLACED_FLOOR_M = 1.0`** (`furniture.gd`): dos muebles en pisos separados más de 1 m no cuentan como solape en planta. Es coherente con `test_furniture`, que mide solapes en 3D. Sin esto, una secretaría del piso 4 ocupa la misma franja en planta que la sala del data center y no cabe la segunda cobertura.
+- **Regla aprobada `HIDE_GAP_M = 1.5`** (`main.gd`, antes 2.0): distancia mínima entre dos escondites de todas las salas. Permite dos escondites en la misma pieza en el data center, que de otro modo queda con uno solo.

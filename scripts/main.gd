@@ -49,11 +49,11 @@ const HIDE_ROOMS := [
 ]
 const HIDE_PER_ROOM := 2
 const HIDE_GRID_M := 0.5 ## separación de la rejilla de candidatos alrededor de cada sala
-const HIDE_RANGE_M := 4.0 ## los candidatos están a como mucho esta distancia del punto de la sala
+const HIDE_RANGE_M := 4.5 ## los candidatos están a como mucho esta distancia del punto de la sala
 const HIDE_IDEAL_M := 3.0 ## los sitios más cercanos a esta distancia se prueban primero
 const HIDE_FLOOR_TOL_M := 0.5 ## un escondite está en el mismo piso que el punto de su sala (no en una rampa)
 const HIDE_PIECE_CLEAR_M := 1.2 ## distancia mínima a una pieza de misión o punto de la ruta
-const HIDE_GAP_M := 2.0 ## distancia mínima entre dos escondites
+const HIDE_GAP_M := 1.5 ## distancia mínima entre dos escondites
 
 ## Tipo de sala de cada paso de la ruta (contrato con furniture.gd: aula, estudio, laboratorio, datacenter, sigilo, deposito).
 ## El CAEC (paso 3, sigilo) es la secretaría con cubículos (GDD 8.1, piso 4); el data center (piso 2) tiene racks (GDD 8.1).
@@ -120,6 +120,9 @@ const DATA_CENTER_SCREEN := preload("res://scripts/narrative/data_center_screen.
 const MONITOR_MODEL := "res://assets_externos/modelos/furniture/computerScreen.glb" ## Kenney Furniture Kit, CC0
 const MONITOR_SIDE_M := 0.6 ## lado mayor del monitor (m)
 const MONITOR_BASE_M := 1.1 ## base del monitor sobre el piso: la pantalla queda a la altura de la vista
+const PANEL_BASE_M := 1.1 ## base del panel de breakers sobre el piso (S9): mismo nivel que el monitor, a la altura de la vista
+const PANEL_FRONT_M := 0.5 ## la pieza del panel (su origen en el piso) queda este metro frente al muro, del lado de la sala
+var _breaker_panel: Interactable ## panel de breakers del data center (S9); el monitor no se pone en su pared
 const MONITOR_RAY_M := 4.0 ## alcance de los rayos que buscan la pared del data center
 const NOTE_GLOW := Color(1.0, 0.95, 0.8) ## luz cálida y suave de las notas
 const NOTE_CLEAR_M := 1.5 ## distancia mínima de una nota a una pieza de la ruta u otra nota
@@ -547,18 +550,35 @@ func _build_missions() -> void:
 	# 3. Sigilo: llegar a la marca sin que el fantasma entre en persecución.
 	_add_mission(SneakMission.new(), "p4_secretaria_herramienta", _anchor("p4_secretaria_herramienta"), walk)
 
-	# 4. Ruta de tiempo: 3 interruptores en 45 s.
+	# 4. Ruta de tiempo (S9): un panel de breakers pegado a una pared del data center; su esquema dice qué encender.
 	var lab_c4 := _anchor("p2_coordinacion_herramienta")
 	lab_c4.suppressed = true
-	var switches := SwitchMission.new()
-	_add_mission(switches, "p2_coordinacion_herramienta", lab_c4, walk)
-	switches.build_switches(_offsets(_demo_pos("p2_coordinacion_herramienta"), [Vector3(-3, 0, 0), Vector3(-1, 0, -3.2), Vector3(-5.3, 0, -2.2)]))
+	var breakers := SwitchMission.new()
+	_add_mission(breakers, "p2_coordinacion_herramienta", lab_c4, walk)
+	_build_breaker_panel(breakers)
 
 	# 5. Académico: problema de binario en la pizarra del aula.
 	_add_mission(WhiteboardMission.new(), "p1_aula_herramienta", _anchor("p1_aula_herramienta"), walk)
 
 	# 6. Juego (GDD 6.8, 8): mate en una sobre la mesa de ajedrez del sótano; ganarla da la carpeta, herramienta del sótano.
 	_add_mission(CHESS_MISSION.new(), "subsuelo_almacen_herramienta", _anchor("subsuelo_almacen_herramienta"), walk)
+
+
+## Panel de breakers del data center (S9, GDD 6.8 ruta de tiempo): una sola pieza contra una pared libre de la sala del paso.
+## Se fija antes del mobiliario, que evita sus sitios; el monitor del data center busca otra pared (_near_breaker_panel).
+func _build_breaker_panel(breakers: SwitchMission) -> void:
+	var room := _walkable(_demo_pos("p2_coordinacion_herramienta"))
+	var floor_y := room.y - WALKABLE_OFFSET
+	var spot := _free_wall_spot(room, floor_y, BreakerPanel.SIZE)
+	if spot.is_empty():
+		print("AVISO - no hay pared libre para el panel de breakers del data center")
+		return
+	var normal: Vector3 = spot["normal"]
+	var at: Vector3 = spot["position"]
+	var center := Vector3(at.x, floor_y + PANEL_BASE_M + BreakerPanel.SIZE.y * 0.5, at.z) + normal * (BreakerPanel.SIZE.z * 0.5 + 0.01)
+	# La pieza (su origen) va en el piso, medio metro frente al muro: el cuerpo del panel queda en el muro (S9).
+	var front := Vector3(at.x, room.y, at.z) + normal * PANEL_FRONT_M
+	_breaker_panel = breakers.build_panel(center, normal, front)
 
 
 func _add_mission(m: Mission, step_id: String, anchor: Interactable, walk: Callable) -> Mission:
@@ -1205,7 +1225,7 @@ func _free_wall_spot(walk: Vector3, floor_y: float, size: Vector3) -> Dictionary
 	for wall in _wall_hits(walk, MONITOR_RAY_M):
 		var n: Vector3 = wall["n"]
 		var p: Vector3 = wall["p"]
-		if _near_board(p):
+		if _near_board(p) or _near_breaker_panel(p):
 			continue
 		var t := Vector3(-n.z, 0.0, n.x)
 		for s in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]:
@@ -1339,6 +1359,11 @@ func _ceiling_lamp() -> Node3D:
 
 
 ## true si el punto está a menos de 2.2 m de una pizarra (D2).
+## Una pared junto al panel de breakers (S9) no sirve para el monitor del data center.
+func _near_breaker_panel(point: Vector3) -> bool:
+	return _breaker_panel != null and _flat_distance(point, _breaker_panel.global_position) < 1.5
+
+
 func _near_board(point: Vector3) -> bool:
 	for board in _world.find_children("Pizarra_*", "Node3D", true, false):
 		if _flat_distance(point, (board as Node3D).global_position) < 2.2:

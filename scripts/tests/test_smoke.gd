@@ -80,14 +80,25 @@ func _ready() -> void:
 
 	var part_worst := 0.0
 	var part_count := 0
+	var parts_by_step := {}
 	for m: Mission in main._missions:
 		for part: Interactable in m.parts:
 			part_count += 1
+			parts_by_step[m.step_id] = int(parts_by_step.get(m.step_id, 0)) + 1
 			var pc := NavigationServer3D.map_get_closest_point(nav_map, part.global_position)
 			part_worst = maxf(part_worst, Vector2(pc.x, pc.z).distance_to(Vector2(part.global_position.x, part.global_position.z)))
-	# T3a: el depósito (búsqueda de 5 cajas) pasa a ser el reto de ajedrez, que va en su punto y no tiene piezas: 4 + 3 = 7.
-	var parts_ok: bool = part_count == 7 and part_worst < 0.5
-	print("%s - las 7 piezas de misión están sobre zona caminable (hay %d, peor desvío %.2f m)" % ["ok  " if parts_ok else "FAIL", part_count, part_worst])
+	# Piezas por misión (S9): la búsqueda de la sala de estudio tiene 4 puntos; el data center tiene UN panel de breakers (antes
+	# eran 3 interruptores sueltos); el puzzle, el sigilo, la pizarra y el ajedrez no tienen piezas. Total 4 + 1 = 5.
+	const PARTS_BY_STEP := {"p3_sala_estudio_llave": 4, "p2_coordinacion_herramienta": 1}
+	var steps_ok := true
+	for step: String in PARTS_BY_STEP:
+		if int(parts_by_step.get(step, 0)) != int(PARTS_BY_STEP[step]):
+			steps_ok = false
+	var expected_total := 0
+	for step: String in PARTS_BY_STEP:
+		expected_total += int(PARTS_BY_STEP[step])
+	var parts_ok: bool = steps_ok and part_count == expected_total and part_worst < 0.5
+	print("%s - las %d piezas de misión están sobre zona caminable (hay %d: %s; peor desvío %.2f m)" % ["ok  " if parts_ok else "FAIL", expected_total, part_count, str(parts_by_step), part_worst])
 	if not parts_ok:
 		failures += 1
 

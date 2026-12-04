@@ -59,6 +59,7 @@ const BOX_SIZE := {"panel": Vector3(0.04, 1.3, 0.9), "free_board": Vector3(1.6, 
 const BOX_COLOR := {"panel": Color(0.42, 0.48, 0.5), "free_board": Color(0.94, 0.95, 0.93)}
 
 const KEEP_CLEAR_M := 1.0 ## ningún mueble a menos de esto de una pieza de misión, escondite, zona segura o punto de la ruta
+const PLACED_FLOOR_M := 1.0 ## dos muebles en pisos separados por más de esto no se solapan (el solape de test_furniture es en 3D)
 const FLOOR_MATCH_M := 0.3 ## el piso bajo la pieza debe estar a esta altura del piso de la sala (no escalón ni rampa)
 const STAIR_CLEAR_M := 3.0 ## ningún mueble a menos de esto de una escalera (footprint xz de StairRamps; S3)
 const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd")
@@ -192,7 +193,7 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0,
 		}
 		_furnish(ctx)
-		if str(ctx["kind"]) != "hall":
+		if str(ctx["kind"]) not in ["hall", "datacenter"]:
 			_place_cover(ctx)
 		total += int(ctx["made"])
 	return total
@@ -202,6 +203,12 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 ## de él (dentro del alcance de los escondites de test_bloque_b). Así cada sala tiene detrás de qué esconderse, incluso si
 ## sus muros son lejanos o si la escalera deja poco sitio junto al paso.
 const COVER_OFFSETS := [Vector2(2.6, 0), Vector2(-2.6, 0), Vector2(0, 2.6), Vector2(0, -2.6), Vector2(1.9, 1.9), Vector2(-1.9, 1.9), Vector2(1.9, -1.9), Vector2(-1.9, -1.9), Vector2(3.2, 0), Vector2(-3.2, 0), Vector2(0, 3.2), Vector2(0, -3.2), Vector2(2.6, 2.6), Vector2(-2.6, 2.6), Vector2(2.6, -2.6), Vector2(-2.6, -2.6), Vector2(3.6, 1.5), Vector2(-3.6, 1.5), Vector2(3.6, -1.5), Vector2(-3.6, -1.5), Vector2(1.5, 3.6), Vector2(-1.5, 3.6), Vector2(1.5, -3.6), Vector2(-1.5, -3.6), Vector2(4.2, 0), Vector2(-4.2, 0), Vector2(0, 4.2), Vector2(0, -4.2)]
+
+
+## Cobertura del data center (S9): (a, b) desde la base de la sala, a = hacia +Z y b = hacia +X. La escalera (su pie a
+## x -0.8 del punto de la ruta, subiendo hacia +X) bloquea su banda de STAIR_CLEAR_M; el piso acaba en +Z y en +X; la zona
+## segura y las notas ocupan el centro. Solo queda el lado -X (b negativo), donde la franja de 3 m de la escalera no llega.
+const DATACENTER_COVER_OFFSETS := [Vector2(-1.2, -4.2), Vector2(-2.2, -4.2), Vector2(0.0, -4.2), Vector2(-1.2, -3.6), Vector2(-0.8, -4.2), Vector2(-2.8, -4.2), Vector2(-3.4, -4.2), Vector2(0.6, -4.2), Vector2(-0.4, -3.6), Vector2(-2.0, -3.6), Vector2(-3.4, -3.6)]
 
 
 static func _place_cover(ctx: Dictionary) -> void:
@@ -261,6 +268,10 @@ static func _room_lab(ctx: Dictionary) -> void:
 ## Data center (piso 2, GDD 8.1): racks en filas contra los muros y una consola con su pantalla y su silla.
 static func _room_datacenter(ctx: Dictionary) -> void:
 	_setup_frame(ctx, false)
+	# Cobertura antes que los racks (GDD 6.6, S9): los racks llenan la sala y no queda dónde esconderse. Los desplazamientos
+	# son del data center: la escalera y la zona segura lo ocupan en el centro y el piso acaba en +Z y +X (ver DATACENTER_COVER_OFFSETS).
+	_place_group_search(ctx, FREE_BOARD, DATACENTER_COVER_OFFSETS)
+	_place_group_search(ctx, COVER_TABLE, DATACENTER_COVER_OFFSETS)
 	_place_against_walls(ctx, "rack", RACKS_MAX)
 	_place_group_search(ctx, CONSOLE, [Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2), Vector2(2.4, 2.4), Vector2(-2.4, -2.4), Vector2(3.0, 0), Vector2(-3.0, 0)])
 
@@ -536,7 +547,7 @@ static func _commit_group(ctx: Dictionary, plan: Array) -> Array:
 		if body == null:
 			continue
 		if not top:
-			(ctx["placed"] as Array).append(_rect_of(pos, yaw, _half(key)))
+			(ctx["placed"] as Array).append([_rect_of(pos, yaw, _half(key)), float(ctx["floor_y"])])
 		if anchor == null:
 			anchor = body
 		bodies.append(body)
@@ -577,7 +588,10 @@ static func _fits(ctx: Dictionary, key: String, pos: Vector3, yaw: float) -> boo
 		return false
 	var rect := _rect_of(pos, yaw, half).grow(-0.01)
 	for other_v in ctx["placed"]:
-		if rect.intersects((other_v as Rect2).grow(-0.01)):
+		var other: Array = other_v # [rect XZ, altura del piso]: un mueble de otro piso no choca en planta (test_furniture mide solapes en 3D)
+		if absf(float(other[1]) - float(ctx["floor_y"])) > PLACED_FLOOR_M:
+			continue
+		if rect.intersects((other[0] as Rect2).grow(-0.01)):
 			return false
 	if not _box_free(space, pos, yaw, half, WALL_MASK, exclude):
 		return false

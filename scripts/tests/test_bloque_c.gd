@@ -341,24 +341,30 @@ func _c4_feedback() -> void:
 	# Paso 3: sigilo (se completa directamente: sus pruebas están en test_full_run).
 	Game.complete_step("p4_secretaria_herramienta")
 
-	# Paso 4: ventana de 45 s con barra; al vencer, error y mensaje de 2 s; al resolver, acierto.
+	# Paso 4 (S9): E en el panel de breakers abre su entrada y la ventana de 45 s con barra; al vencer, error y mensaje de 2 s;
+	# un patrón erróneo suena el error sin completar; el patrón del esquema (0110) suena el acierto y completa el paso.
 	var sw := _mission("p2_coordinacion_herramienta") as SwitchMission
-	sw.press(0)
+	sw.parts[0].interact(_student)
 	await _frames(2)
-	_check(_bar_visible() and _bar_value() > 0.9, "la ventana de 45 s muestra la barra llena (%.2f)" % _bar_value())
+	_check(sw.is_open() and _bar_visible() and _bar_value() > 0.9, "E en el panel abre la entrada y la ventana de 45 s muestra la barra llena (%.2f)" % _bar_value())
 	sw.call("_process", 10.0)
 	_check(_bar_value() > 0.6 and _bar_value() < 0.9, "la barra de la ventana baja con el tiempo (%.2f)" % _bar_value())
 	eb = _plays(_hud.get("sfx_error"))
 	sw.call("_process", 40.0)
 	_check(_plays(_hud.get("sfx_error")) == eb + 1, "vencida la ventana suena el error")
 	_check(not _bar_visible(), "vencida la ventana la barra desaparece")
+	_check(not sw.is_open(), "vencida la ventana la entrada del panel se cierra")
 	_check(str(_hud.get("_message").text).contains("Se acabó el tiempo"), "vencida la ventana aparece el mensaje del resultado")
 	await get_tree().create_timer(2.4).timeout
 	_check(not _hud.get("_message").visible, "el mensaje del resultado dura 2 s")
+	sw.parts[0].interact(_student)
+	await _frames(2)
+	eb = _plays(_hud.get("sfx_error"))
+	sw.answer_pattern("1111")
+	_check(_plays(_hud.get("sfx_error")) == eb + 1 and not Game.completed_steps.has("p2_coordinacion_herramienta"), "un patrón erróneo del panel suena el error y no completa el paso 4")
 	sb = _plays(_hud.get("sfx_success"))
-	for i in 3:
-		sw.press(i)
-	_check(_plays(_hud.get("sfx_success")) == sb + 1 and Game.completed_steps.has("p2_coordinacion_herramienta"), "resolver los tres interruptores suena el acierto y completa el paso 4")
+	sw.answer_pattern("0110") # el esquema pide 0110 (circuitos de número primo arriba); no se toma de la misión
+	_check(_plays(_hud.get("sfx_success")) == sb + 1 and Game.completed_steps.has("p2_coordinacion_herramienta"), "el patrón del esquema suena el acierto y completa el paso 4")
 
 	# Paso 5: pizarra; un error suena el error y la respuesta correcta suena el acierto.
 	var wb := _mission("p1_aula_herramienta") as WhiteboardMission

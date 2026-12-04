@@ -98,12 +98,14 @@ func _solve_sneak() -> void:
 	await _wait_until(func() -> bool: return Game.completed_steps.has("p4_secretaria_herramienta"), 300)
 
 
-## Paso 4: tres interruptores dentro de la ventana de 45 s.
+## Paso 4 (S9): el panel de breakers del data center. E lo abre y se escribe el esquema deducido (circuitos de número
+## primo arriba: 0110) dentro de la ventana de 45 s.
 func _solve_switches() -> void:
 	var m := _mission("p2_coordinacion_herramienta") as SwitchMission
-	for i in 3:
-		await _go(m.parts[i].global_position)
-		m.press(i)
+	var panel: Interactable = m.parts[0]
+	await _go(panel.global_position)
+	panel.interact(_student)
+	m.answer_pattern("0110")
 
 
 ## Paso 5: problema de binario en la pizarra; se escribe la respuesta correcta.

@@ -111,28 +111,29 @@ func _check_tools_and_chess() -> void:
 
 
 ## Llave del decano (GDD 8.2 paso 3 -> paso 4; 6.2): el paso 3 la entrega. Sin ella, el data center se niega con el aviso del HUD
-## y su interruptor no responde; con ella, el interruptor responde y no hay aviso. La llave se quita aquí a mano para simular la
-## falta; en la ruta normal el paso 3 siempre la entrega.
+## y el panel de breakers no abre su entrada; con ella, E abre la entrada y no hay aviso (S9: el panel reemplaza los interruptores).
+## La llave se quita aquí a mano para simular la falta; en la ruta normal el paso 3 siempre la entrega.
 func _check_dean_key(hud) -> void:
 	print("Llave del decano: el paso 4 se niega sin ella y se permite con ella (GDD 6.2, 8.2)")
 	_check(_g("has_key", ["decano"]) == true, "al completar el paso 3 la secretaría entrega la llave del decano")
 	var sw = _mission("p2_coordinacion_herramienta")
 	var part: Interactable = sw.parts[0] if sw != null and sw.parts.size() > 0 else null
 	var keys = Game.get("keys")
-	if part == null or not Game.has_method("has_key") or not (keys is Array):
-		_check(false, "existen los interruptores del data center y la llave del decano en Game.keys")
+	if part == null or not sw.has_method("is_open") or not Game.has_method("has_key") or not (keys is Array):
+		_check(false, "existe el panel de breakers del data center y la llave del decano en Game.keys")
 		return
 	keys.clear()
-	var was_on: bool = sw.puzzle.is_on(0)
+	var was_open: bool = sw.is_open()
 	part.interact(_main.student)
 	await _frames(2)
 	_check(_message(hud).contains(DEAN_MESSAGE), "sin la llave del decano el data center se niega con el aviso (HUD: «%s»)" % _message(hud))
-	_check(sw.puzzle.is_on(0) == was_on and not Game.completed_steps.has("p2_coordinacion_herramienta"), "la negativa no mueve el interruptor ni completa el paso 4")
+	_check(not sw.is_open() and not was_open and not Game.completed_steps.has("p2_coordinacion_herramienta"), "la negativa no abre la entrada del panel ni completa el paso 4")
 	_g("give_key", ["decano"])
 	part.interact(_main.student)
 	await _frames(2)
-	_check(sw.puzzle.is_on(0) != was_on, "con la llave del decano el interruptor responde")
+	_check(sw.is_open() and not was_open, "con la llave del decano E abre la entrada del panel de breakers")
 	_check(not _message(hud).contains("Necesitás"), "con la llave del decano no hay aviso de negativa (HUD: «%s»)" % _message(hud))
+	sw.close_panel()
 	_check(_keys_text(hud).contains("llave del decano"), "la línea de llaves del HUD muestra la llave del decano (HUD: «%s»)" % _keys_text(hud))
 
 
