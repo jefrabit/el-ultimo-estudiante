@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=2 format=3 uid="uid://d1wdf875xugwb"]
+
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="1_22bh1"]
+
+[resource]
+script = ExtResource("1_22bh1")
+poi_name = "Bem vindo!"
+map_name = "MapB"
+description = "Olá jogador, bem vindo ao mapa B!"
+photos = Array[Texture2D]([])
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

@@ -1,0 +1,9 @@
+Texturas descargadas de ambientCG (https://ambientcg.com), licencia CC0 (dominio público).
+Verificado en cada página de material (https://ambientcg.com/view?id=<ID>): "CC0 license, making them free to use without attribution".
+
+  PaintedPlaster017 (paredes_pintadas/)  https://ambientcg.com/view?id=PaintedPlaster017
+  Tiles140 (pisos_baldosas/)             https://ambientcg.com/view?id=Tiles140
+  Concrete034 (concreto/)                https://ambientcg.com/view?id=Concrete034
+
+Archivos: <ID>_1K_Color.jpg, <ID>_1K_NormalGL.jpg, <ID>_1K_Roughness.jpg (1K, JPG), extraídos de
+https://ambientcg.com/get?file=<ID>_1K-JPG.zip

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=4 format=3 uid="uid://bcjne7l35xjnu"]
+
+[ext_resource type="Texture2D" uid="uid://cbe2olh65flc1" path="res://assets/photos/BlocoB-min.jpg" id="1_gi2ah"]
+[ext_resource type="Texture2D" uid="uid://chyq62kb22dr5" path="res://assets/photos/BlocoE-min.jpg" id="2_isfjb"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="2_n643m"]
+
+[resource]
+script = ExtResource("2_n643m")
+poi_name = "Bloco B"
+map_name = "Poli"
+description = "O bloco principal da Poli, nele, você terá a maioria das aulas do ciclo básico, ao menos nos primeiros 2 períodos. Você também poderá encontrar, nesse bloco, no primeiro andar, vários setores da gerência da universidade."
+photos = Array[Texture2D]([ExtResource("1_gi2ah"), ExtResource("2_isfjb")])
+curiousity = "-"
+dates = "-"
+sectors = "Escolaridade, Divisão de Estágio, Coordenação, Direção, etc."
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

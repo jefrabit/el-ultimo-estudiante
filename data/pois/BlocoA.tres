@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=10 format=3 uid="uid://cmku21uqx48p5"]
+
+[ext_resource type="Texture2D" uid="uid://c0ift7ktxmlul" path="res://assets/photos/blocoA.jpg" id="1_24kt2"]
+[ext_resource type="Texture2D" uid="uid://buh4c0aqyvh2e" path="res://assets/photos/blocoA (1).jpg" id="2_74tke"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="2_85th2"]
+[ext_resource type="Texture2D" uid="uid://dixrl82v0028" path="res://assets/photos/blocoA (2).jpg" id="3_rthxj"]
+[ext_resource type="Texture2D" uid="uid://bhc1grmc7ybj3" path="res://assets/photos/blocoa (3).jpg" id="4_n14pk"]
+[ext_resource type="Texture2D" uid="uid://dxq148f540isi" path="res://assets/photos/blocoA (4).jpg" id="5_iksj2"]
+[ext_resource type="Texture2D" uid="uid://c2hiytlklj24k" path="res://assets/photos/blocoA (5).jpg" id="6_bydap"]
+[ext_resource type="Texture2D" uid="uid://pecthn63bl0j" path="res://assets/photos/blocoA (6).jpg" id="7_7jjny"]
+[ext_resource type="Texture2D" uid="uid://cul2jhspq4y1u" path="res://assets/photos/blocoA (7).jpg" id="8_eh16y"]
+
+[resource]
+script = ExtResource("2_85th2")
+poi_name = "Bloco A"
+map_name = "Poli"
+description = "Esse é o bloco onde durante grande parte do ultimo século, a poli se fez presente. Nesse bloco, se encontra, atualmente, a pós graduação da maior parte das engenharias, bem como o auditório, o NAPSI, e a sala A9"
+photos = Array[Texture2D]([ExtResource("1_24kt2"), ExtResource("2_74tke"), ExtResource("3_rthxj"), ExtResource("4_n14pk"), ExtResource("5_iksj2"), ExtResource("6_bydap"), ExtResource("7_7jjny"), ExtResource("8_eh16y")])
+curiousity = "Foi esse o bloco em que a poli esteve presente durante grande parte de sua história."
+dates = "1937 foi o Ano em que a poli se mudou para esse casarão."
+sectors = ""
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

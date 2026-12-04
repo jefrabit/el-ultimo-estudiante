@@ -1,0 +1,45 @@
+[gd_scene load_steps=8 format=3 uid="uid://38losrxhts0s"]
+
+[ext_resource type="PackedScene" uid="uid://difv40wy6op0v" path="res://scenes/Actionables/Portal.tscn" id="1_mqgg0"]
+[ext_resource type="Resource" uid="uid://bj4jb18x0vuaj" path="res://data/example/portalBtoA.tres" id="2_xsiv5"]
+[ext_resource type="PackedScene" uid="uid://dkyemykcaakdi" path="res://scenes/Actionables/Poi.tscn" id="3_r07e6"]
+[ext_resource type="Resource" uid="uid://d1wdf875xugwb" path="res://data/pois/PoiB.tres" id="4_j6l07"]
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_t7jag"]
+vertices = PackedVector3Array(-4.25, 0.926003, -4.25, -4.25, 0.926003, 4.25, 4.25, 0.926003, 4.25, 4.25, 0.926003, -4.25)
+polygons = [PackedInt32Array(3, 2, 0), PackedInt32Array(0, 2, 1)]
+sample_partition_type = 1
+agent_height = 3.25
+agent_radius = 0.75
+agent_max_climb = 0.3
+agent_max_slope = 90.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_jokx1"]
+size = Vector2(10, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jokx1"]
+size = Vector3(10, 0, 10)
+
+[node name="MapB" type="Node3D"]
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_t7jag")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.426003, 0)
+mesh = SubResource("PlaneMesh_jokx1")
+skeleton = NodePath("../../root/@EditorNode@21272/@Panel@14/@VBoxContainer@15/DockHSplitLeftL/DockHSplitLeftR/DockHSplitMain/@VBoxContainer@26/DockVSplitCenter/@VSplitContainer@54/@VBoxContainer@55/@EditorMainScreen@102/MainScreen/@CanvasItemEditor@11482/@VSplitContainer@11134/@HSplitContainer@11136/@HSplitContainer@11138/@Control@11139/@SubViewportContainer@11140/@SubViewport@11141/MapB")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/MeshInstance3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/MeshInstance3D/StaticBody3D"]
+shape = SubResource("BoxShape3D_jokx1")
+
+[node name="PortalBA" parent="." instance=ExtResource("1_mqgg0")]
+transform = Transform3D(0.451064, 0, -0.892491, 0, 1, 0, 0.892491, 0, 0.451064, 3.51704, 0.502075, 3.9094)
+portal_data = ExtResource("2_xsiv5")
+
+[node name="PoiB" parent="." instance=ExtResource("3_r07e6")]
+transform = Transform3D(0.669662, 0, 0.742666, 0, 1, 0, -0.742666, 0, 0.669662, -4.2987, 0.276675, -3.8748)
+poi_data = ExtResource("4_j6l07")

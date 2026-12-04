@@ -1,0 +1,181 @@
+# El Último Estudiante — proyecto Godot (variante POLI-UPE)
+
+Diseño de referencia: [`../docs/gdd/GDD_poliupe.md`](../docs/gdd/GDD_poliupe.md).
+Motor: Godot 4.7.2. Mapa base: PoliMap (MIT), bloque C.
+
+## Cómo correr
+
+```bash
+# Juego
+godot --path . res://scenes/main.tscn
+
+# Reglas del GDD (15 comprobaciones)
+godot --headless res://scenes/tests/test_rules.tscn
+
+# Prueba de humo: mapa, suelo, fantasma
+godot --headless res://scenes/tests/test_smoke.tscn
+
+# Narrativa: introducción, notas, finales y muerte; nombres de sala del GDD
+godot --headless res://scenes/tests/test_narrativa.tscn
+```
+
+Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q música del teléfono, F linterna, C esconderse (solo dentro de un escondite; dentro no te puedes mover hasta volver a pulsar C), Esc libera el ratón.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `scripts/game/` | `game.gd` (autoload `Game`: reloj, dificultad, ruta de la demo), `phone.gd` (batería = vida) |
+| `scripts/player/` | `student.gd`: movimiento, cámara, interacción, zona segura, contacto con el fantasma |
+| `scripts/ghost/` | `ghost.gd`: director, vigilia, acecho, persecución, regreso, aprendizaje de escondites |
+| `scripts/world/` | `safe_zone.gd` (zonas seguras y su puerta, T4), `building_changes.gd` (barricadas tras la muerte y ascensor, T4), `interactable.gd` (pasos de la ruta), `hide_spot.gd` (escondites, B2), `wall_clock.gd` (relojes de pared, B5; `ring()` público) |
+| `scripts/hud/` | `hud.gd`: batería, reloj y mensajes |
+| `scripts/main.gd` | Monta mapa, estudiante, fantasma, puntos de la demo y HUD |
+| `scripts/tests/` | Pruebas de reglas y de humo |
+| `scenes/mapa/poli_bloco_c.tscn` | Copia de PoliBlocoC sin puntos de interés ni portales (ver abajo) |
+| `assets_externos/` | Sonido y modelos CC0, con `FUENTES_Y_LICENCIAS.md` |
+| `data/`, `assets/`… | Recursos de PoliMap (MIT, ver `LICENSE`) |
+
+## Cambios sobre PoliMap
+
+- `scenes/mapa/poli_bloco_c.tscn` quita los nodos de puntos de interés y portales, y las texturas de fotos que no están en el repositorio. Así el mapa carga sin errores. La geometría y las colisiones se conservan.
+- Se quitó el complemento `virtual_joystick` y el tema personalizado, que faltaban en el repositorio.
+
+## Estado
+
+Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se revela al resolver los interruptores del Laboratorio de Sistemas), y pantallas de victoria y derrota.
+
+Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobre la malla de navegación del mapa, porque las alturas de PoliMap son de etiquetas flotantes y no del piso.
+
+Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
+- `godot --headless res://scenes/tests/test_rules.tscn`: reglas del GDD y de misiones.
+- `godot --headless res://scenes/tests/test_smoke.tscn`: suelo, fantasma, los 8 pasos sobre zona caminable, alcanzabilidad desde el spawn (A2), pisos de la ruta, zonas seguras por piso y piezas en el piso de su paso (A4).
+- `godot --headless res://scenes/tests/test_furniture.tscn`: muebles por sala y capa 2; mobiliario real de `main.gd` sin solapes con los caminos (A3).
+- `godot --headless res://scenes/tests/test_phone_view.tscn`: teléfono visible y su pantalla.
+- `godot --headless res://scenes/tests/test_full_run.tscn`: partida completa resuelta en orden con la API de cada misión (A1).
+- `godot --headless res://scenes/tests/test_bloque_b.tscn`: bloque B en la escena principal: música que frena al fantasma y HUD (B1), escondites (B2), pérdida a los 5 s (B3), aprendizaje de escondites (B4), relojes con campanada (B5) y muerte (B6).
+- `godot --headless res://scenes/tests/test_bloque_c.tscn`: bloque C en la escena principal: sonidos CC0 con su disparo (C1), fantasma con silueta que flota y sacudida/viñeta al tocar (C2), luces de pasillo sin sombra, parpadeo cerca del fantasma y opción `Game.reduce_flicker` (C3), y barras de progreso, resaltado de la pieza mirada y resultados de 2 s con sonido (C4).
+- `godot --headless res://scenes/tests/test_mundo.tscn`: zonas seguras por piso 1 a 4 y ninguna en el sótano (GDD 6.5), ocultas hasta entrar y visibles en Novato, puerta que se cierra por dentro y bloquea al fantasma, relojes junto a la escalera (GDD 6.9), cambio del edificio tras la muerte con todo alcanzable y ascensor fuera de servicio (T4).
+- `godot --headless res://scenes/tests/test_accesos.tscn`: mesa de ajedrez en el sótano y mate en una (GDD 6.8, 8): acierto, error con penalización y sonido; cinco herramientas con nombre y visual propio; línea de herramientas del HUD (T3a).
+- Arranque: `godot --headless --quit-after 200 res://scenes/main.tscn` sin líneas `ERROR`.
+- Diagnóstico de posiciones: `scenes/tests/diag_points.tscn` (informativo).
+
+Pendiente de revisar jugando (no se puede validar sin verlo):
+- **Correspondencia sala-piso:** los pisos son alturas medidas en la malla (ver tabla abajo). Que correspondan a los pisos 1–4 del GDD es una decisión: el GDD da el orden, no las alturas.
+- **Props:** tamaño y orientación de la mesa de ping pong y el ajedrez no verificados.
+- **Valores:** dificultad, susto y drenaje son propuestas del GDD; ajustarlos jugando.
+- **Arte:** personaje y fantasma son formas simples; no hay modelos finales ni sonidos de pasos o latido.
+
+## Bloque B: mecánicas del GDD
+
+- **Música (B1, GDD 6.4):** con la música encendida, el fantasma no se acerca a menos de 6 m (`MUSIC_REPEL_M` en `ghost.gd`); al apagarla vuelve a vigilia. El HUD muestra "Música activa" o el enfriamiento en segundos.
+- **Escondites (B2, GDD 6.6):** 12 escondites, dos por sala de la ruta (estudio, laboratorios, aula/CAEC y depósito). Son volúmenes oscuros de 1.3 × 1.2 × 1.0 m, sin colisión física (capa 0): no cambian la malla ni bloquean caminos. El teléfono solo se esconde dentro de uno y con batería; al esconderse la cámara baja a 0.9 m.
+- **Pérdida a los 5 s (B3):** escondido y en silencio, el fantasma en persecución va a la última posición conocida durante 5 s (a media velocidad) y luego vuelve a la sala. Si llega a 1 m del escondite, encuentra al jugador.
+- **Aprendizaje (B4, GDD 9.3):** cada escape exitoso suma a la zona del escondite; con 3 o más, en vigilia el fantasma visita los escondites de esa zona y encuentra al jugador dentro.
+- **Relojes (B5, GDD 6.9, T4):** un reloj de pared por piso 1 a 4 (0.03, 2.94, 6.74 y 21.90 m), en el muro a 5 m o menos del pie o nosing de la escalera de su piso (`main.gd`, `_place_wall_clocks`). El sótano no tiene escalera en el mapa y no lleva reloj. La campanada se llama con `WallClock.ring()`. Siguen `Game.game_minutes + Game.lost_minutes`; la campanada suena una vez al llegar a las 11:00 p. m., la 1:00 a. m. y las 2:00 a. m. (`AudioStreamPlayer3D` sin stream todavía: el sonido llega en C1).
+- **Zonas seguras y puerta (T4, GDD 6.5):** una por piso 1 a 4 (`main.gd`, `SAFE_ZONES`), ninguna en el sótano. Cada una tiene una puerta (E): se cierra solo desde dentro y, cerrada, el fantasma no entra (espera fuera; `SafeZone.blocks_entry` lo usa en `ghost.gd`). La luz y la marca de la zona están ocultas hasta que el estudiante entra; en Novato se ven desde el inicio (GDD 6.12). Salas: piso 1 = Aula 01 (`planta_baja`); piso 2 = sala de servidores (`laboratorio_sistemas`; la oficina de coordinación no tiene sala propia en el mapa); piso 3 = sala de investigación (`sala_estudio`); piso 4 = secretaría y sala de reuniones (`caec`).
+- **Cambios del edificio (T4, GDD 6.10, 6.12):** `building_changes.gd`. Una barricada (mueble CC0 de Kenney, `bookcaseClosed.glb`, con colisión) cierra un acceso; al morir se quita y otra vía se cierra. Antes de colocarla se comprueba sobre un grafo de rutas que los 8 pasos y las dos salidas siguen alcanzables. Al cambiar, el HUD lo anuncia con un subtítulo.
+- **Ascensor (T4, GDD 6.11):** no es jugable. PoliBlocoC no trae ascensor, así que `building_changes.gd` pone uno cerrado con aviso «FUERA DE SERVICIO» junto al hall; usarlo avisa y su cuerpo bloquea el paso.
+- **Muerte (B6, GDD 6.10):** fundido a negro de 1 s (capa `Fundido`), mensaje con los minutos perdidos (15, 30 o 45 según dificultad), reaparición en la última zona segura con 30 % de batería y el fantasma reubicado en el punto de la ruta o escondite más lejano de esa zona, que pasa a ser su casa.
+
+Capas de colisión: no se agregó ninguna. Escondites y relojes no tienen colisión. Las puertas de zona segura, las barricadas y el ascensor usan la capa 1 (cuerpos estáticos).
+
+## Ruta final de la demo (A4)
+
+Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que `main.gd`). Las etiquetas de PoliMap no son pisos: por ejemplo, la sala de estudio tiene la etiqueta a 11.0 m, pero su piso está a 6.74 m.
+
+| # | `step_id` | Sala (PoliMap) | Posición (x, z) | Piso real (m) | Piso GDD 8.2 | Misión | Zona segura del piso |
+|---|---|---|---|---|---|---|---|
+| 1 | `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | (15.5, 6.37) | 6.74 | 3 | Búsqueda: 4 puntos | `sala_estudio` (6.74) |
+| 2 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | (10.33, -4.09) | 6.74 | 3 | Puzzle del algoritmo | `sala_estudio` (mismo piso) |
+| 3 | `p4_secretaria_herramienta` | Sala del CAEC | (0.09, 10.84) | 21.90 | 4 | Sigilo | `caec` (21.90) |
+| 4 | `p2_coordinacion_herramienta` | Laboratorio de Sistemas | (4.3, 17.2) | 2.94 | 2 | 3 interruptores en 45 s | `laboratorio_sistemas` (3.33) |
+| 5 | `p1_aula_herramienta` | Planta baja (aula) | (0.0, 0.0) | 0.03 | 1 | Pizarra: binario | `planta_baja` (0.03) |
+| 6 | `subsuelo_almacen_herramienta` | Subsuelo (depósito) | (-11.0, 5.5) | -1.89 | subsuelo | Juego: mate en una en la mesa de ajedrez | sin zona segura (GDD 6.5) |
+| 7 | `p3_pizarra_codigo` | Sala de estudio (PPGEC) | (17.0, 10.0) | 6.75 | 3 | Escribir el código | `sala_estudio` |
+| 8 | `p1_hall_salida` | Puerta principal | (-1.95, -0.67) | 0.03 | 1 | Salida | `planta_baja` |
+
+- Cambios de piso entre pasos consecutivos: 6 (los pasos 1 y 2 están en el mismo piso, como en el GDD: piso 3 → piso 3).
+- Decisión: el GDD no da alturas; los pisos 1, 2, 3, 4 y subsuelo se asignan por el orden de altura medido (0.03, 2.94, 6.74, 21.90, -1.89).
+- Medido con `test_smoke.tscn`: todos los pisos usados son alcanzables desde el spawn; los pisos 1 a 4 tienen zona segura y el sótano no (GDD 6.5).
+- Dato: el punto del Laboratorio de Física (C4) queda a 3.4 m de la etiqueta de PoliMap, que está sobre la malla caminable más cercana (medido con `scenes/tests/diag_points.tscn`: distancia 4.56 m desde la etiqueta de la sala). Revisar jugando si el jugador entiende que la pieza es del laboratorio.
+- Dato: al colocar las piezas, `main.gd` ignora al estudiante, al fantasma y las piezas en el rayo que busca el piso (`_snap_exclusions`).
+
+## Nombres de sala del GDD (T1, GDD 8.1 y 8.2)
+
+Solo cambian los nombres que ve el jugador (objetivo del HUD, textos de misión y mensajes). Los `step_id`, los nombres de nodo y las pruebas siguen con los nombres del mapa.
+
+| `step_id` | Nombre anterior (PoliMap) | Nombre que se muestra (GDD) | Piso |
+|---|---|---|---|
+| `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | Sala de investigación | 3 |
+| `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | Laboratorio (piso 3) | 3 |
+| `p4_secretaria_herramienta` | Sala del CAEC | Secretaría de Dirección de Estudios | 4 |
+| `p2_coordinacion_herramienta` | Laboratorio de Sistemas | Data center | 2 |
+| `p1_aula_herramienta` | Planta baja (aula) | Aula 01 | 1 |
+| `subsuelo_almacen_herramienta` | Subsuelo (depósito) | Sótano (almacén de objetos) | sótano |
+| `p3_pizarra_codigo` | Sala de estudio (PPGEC), pizarra | Sala de investigación, pizarra | 3 |
+| `p1_hall_salida` | Puerta principal | Hall, puerta principal | 1 |
+
+Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula Magna, oficina del decano, secretaría del decano, salas de trabajo, cubículos C-01 a C-11 y Dirección de Departamento. Se mencionan solo en las notas (por ejemplo, «un cubículo de docentes» en el piso 4). Se dejan sin mapear a propósito: la ruta de la demo tiene 8 pasos fijos.
+
+## Misión de juego y herramientas (T3a, GDD 6.8, 8)
+
+- **Reto de juego (sótano):** mesa de ajedrez (`Prop_mesa_ajedrez`, con `Prop_ajedrez`), a 1.5 m del punto del paso 6 y sin muros (`main.gd`, `_spawn_chess_table`). Solo quedan 6 piezas CC0 de `starting-position.glb`, en una posición de mate en una: torre blanca a1 y rey blanco g1 (naranjas) contra rey negro g8 y peones f7, g7, h7 (azules). E abre cuatro jugadas en el panel; `Ta8#` da mate y completa el paso; las demás cuestan 10 min de juego, acercan al fantasma y suenan el error, como el puzle del laboratorio (`scripts/missions/chess_mission.gd`).
+- **Desvío del GDD 8.2:** el paso 6 era una búsqueda con linterna de 5 cajas; ahora es el reto de ajedrez. Los 8 pasos, su orden y sus puntos no cambian.
+- **Cinco herramientas con nombre (`Game.TOOL_NAMES`, `Game.tools`):**
+
+| Paso | Lugar | Herramienta | Visual (`scripts/missions/tool_props.gd`) |
+|---|---|---|---|
+| `p3_laboratorio_herramienta` | Laboratorio (piso 3) | cable | anillo CC0 (Kenney Space Kit, T3b) |
+| `p4_secretaria_herramienta` | Secretaría (piso 4) | disco | moneda CC0 tumbada (Kenney Prototype Kit, T3b) |
+| `p2_coordinacion_herramienta` | Data center (piso 2) | memoria | bloque CC0 (Kenney Blaster Kit, T3b) |
+| `p1_aula_herramienta` | Aula 01 (piso 1) | cargador | base de carga CC0 (Kenney Space Kit, T3b) |
+| `subsuelo_almacen_herramienta` | Sótano | carpeta | libros CC0 (Kenney Furniture Kit `books.glb`) |
+
+- El HUD lista las herramientas en orden: «Herramientas: cable, disco (2/5)» (`hud.gd`, `tools_line`). Sin herramientas: «Herramientas: ninguna (0/5)».
+- Las cuatro piezas que eran geométricas en T3a ya son modelos CC0 (T3b, sección siguiente).
+
+## Narrativa (T1, GDD 7)
+
+- **Intro** (`scripts/narrative/narrative_intro.gd`): aparece al pulsar Jugar, antes de dar control. Cinco pantallas (premisa, humor universitario y, al final, inquietud). Espacio, E o clic avanzan; Esc salta. Mientras dura, el estudiante no tiene control y Esc no abre la pausa. «Reiniciar» (pausa) y «Reintentar» (final) no la repiten; «Menú principal» sí, al volver a pulsar Jugar.
+- **Notas** (`scripts/narrative/note.gd`, textos en `scripts/narrative/narrative_data.gd`): una por piso de la ruta, con E. Se abren en un panel del HUD (Cerrar, Esc o E) que bloquea el control mientras está abierto. La leyenda «Falta un dato» se cuenta completa entre las cinco notas.
+
+| Nota | Piso | Ancla (`step_id`) |
+|---|---|---|
+| Nota en la mesa de la sala de investigación | 3 | `p3_sala_estudio_llave` |
+| Post-it en un cubículo de docentes | 4 | `p4_secretaria_herramienta` |
+| Hoja pegada en el data center | 2 | `p2_coordinacion_herramienta` |
+| Recordatorio en el Aula 01 | 1 | `p1_aula_herramienta` |
+| Post-it dentro de una caja del almacén | sótano | `subsuelo_almacen_herramienta` |
+
+- **Final de victoria** y **derrota a las 3:00 a. m.**: la pantalla de fin muestra el texto narrativo con Reintentar y Menú principal (`scripts/ui/menu.gd`).
+- **Muerte** (GDD 6.10): fundido a negro de 1 s, texto corto sobre el negro (`main.gd`, `DEATH_TEXT`), reaparición en la última zona segura. El mensaje «Te alcanzó. Perdiste N minutos.» sigue en el HUD.
+
+## Llaves, salidas y herramientas con modelos CC0 (T3b, GDD 6.2, 6.11, 6.12, 8.2)
+
+- **Llave del decano** (GDD 8.2, paso 3): al completar la secretaría (`p4_secretaria_herramienta`) se entrega la llave del decano (`Game.keys`, `Game.DEAN_KEY`). El data center (`p2_coordinacion_herramienta`, paso 4) se niega antes de cualquier acción: el HUD muestra «Necesitás la llave del decano» y sus interruptores no responden. La línea «Llaves: …» del HUD la muestra. La negativa sale de `Game.step_refusal` (reutilizada por `Game.complete_step`) y de `Interactable.interact`.
+- **Llave final** (GDD 6.11): tras el código del paso 7 aparece en uno de cuatro sitios (`Game.FINAL_KEY_SPOTS`: sala de investigación, laboratorio del piso 3, Aula 01, almacén del sótano). El sitio lo elige la semilla de la partida, `Game.final_key_seed` (se sortea en `Game.reset()`; las pruebas la fijan antes de montar la escena). Es alcanzable por la malla y se toma con E (`scripts/missions/final_key.gd`). `Game.pick_final_spot(seed, n)` es la elección pura, repetible con la misma semilla.
+- **Pista por preset** (GDD 6.12), en la objetivo del HUD: Novato nombra la sala («la llave está en la sala de investigación»), Normal solo el piso («en el piso 3»), Pesadilla no da pista. Ver `Game.final_key_hint_for`.
+- **Código de 4 dígitos (se mantiene, GDD 8.2):** sigue en el paso 7; ahora resolverlo es lo que hace aparecer la llave final («Se abre la llave de la puerta principal»). La salida exige las 5 herramientas, el código y la llave final (`Game.can_open_final_door`).
+- **Dos salidas al piso 1** (GDD 6.11, 13): la puerta principal del hall (`p1_hall_salida`, paso 8) y la puerta de servicio al sur de la planta baja (`p1_puerta_servicio`, punto en x 1.5, z 7.5). Ambas son las últimas piezas de la ruta (`Game.is_next_step`), exigen la llave final y cualquiera completa la noche. La de servicio no es un paso de los 8 (`main.gd`, `_exit_points`), así que los 8 pasos de GDD 8.2 no cambian.
+- **Herramientas con modelos CC0 reales** (`scripts/missions/tool_props.gd`, `Game.TOOL_NAMES`). Sustitutos, porque no hay en los kits revisados un modelo exacto de cada objeto:
+
+| Herramienta | Modelo | Kit | Nota |
+|---|---|---|---|
+| cable | `pipe_ring.glb` | Kenney Space Kit | anillo, como cable enrollado (10 cm) |
+| disco | `coin.glb` | Kenney Prototype Kit | moneda tumbada, adelgazada a 1.2 cm (14 cm) |
+| memoria | `clip-small.glb` | Kenney Blaster Kit | bloque rectangular, como memoria USB (8 cm) |
+| cargador | `machine_wireless.glb` | Kenney Space Kit | base de carga (9 cm) |
+| carpeta | `books.glb` | Kenney Furniture Kit | sin cambios (22 cm) |
+
+- **Pruebas nuevas o extendidas:** `test_accesos` (llave del decano, llave final por semilla y alcance, pistas por preset, dos salidas, herramientas con modelos importados); `test_full_run` recoge la llave final antes de salir; `test_smoke` comprueba la alcanzabilidad de la salida de servicio y de la llave final; `test_modelos` incluye los cuatro GLB nuevos y sus licencias.
+- **Pendiente de revisar jugando:** la puerta de servicio y la llave final están en su sitio según la malla, pero no se han visto con luz. Los sustitutos de herramienta son formas aproximadas.
+
+## Misiones opcionales (T6, GDD 6.8, S4)
+
+- `scripts/missions/optional_missions.gd`: catálogo de 8 misiones (2 por piso en los pisos 1 a 4; ninguna en el sótano, GDD 8). Cada una reutiliza un tipo de misión de la ruta (búsqueda, interruptores, puzle, pizarra) con su pista y su recompensa: batería, página de diario o dato de la llave final.
+- No son pasos de la ruta: no cambian la salida ni la llave final, se hacen en cualquier orden y el registro del teléfono las marca `[ ] Opcional` o `[x] Opcional`.
+- `scripts/missions/optional_part.gd`: pieza de una opcional; responde a su misión y no al orden de la ruta.
+- `test_opcionales`: reparto por piso, alcance desde el spawn por la malla, 3 m de las escaleras del piso y de los pasos de la ruta del piso, recompensa cobrada una sola vez y registro.
+- **Piso 2 (decisión del padre):** sus dos misiones están a 1.5 m o más de los pasos de la ruta y de las escaleras del piso, en lugar de 3 m; el resto de pisos mantiene 3 m. Las piezas opcionales van en la capa de colisión 2: se miran, pero no bloquean escaleras ni ruta (`optional_part.gd`).
+- **Pesadilla (GDD 6.12):** el dato de la llave final de las recompensas se cambia por una página de diario, sin ubicación. Novato y Normal conservan el dato.

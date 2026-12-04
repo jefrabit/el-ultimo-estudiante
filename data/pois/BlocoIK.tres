@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=5 format=3 uid="uid://d3glucps2p6v2"]
+
+[ext_resource type="Texture2D" uid="uid://bhih72gnwwmo3" path="res://assets/photos/blocoK (9).jpg" id="1_1mc14"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="2_r0tue"]
+[ext_resource type="Texture2D" uid="uid://cmm6q21jsdt2n" path="res://assets/photos/blocoK (10).jpg" id="2_y11tt"]
+[ext_resource type="Texture2D" uid="uid://hinthn7n6yon" path="res://assets/photos/blocoK (11).jpg" id="3_cnx2i"]
+
+[resource]
+script = ExtResource("2_r0tue")
+poi_name = "Bloco IK"
+map_name = "Poli"
+description = "Esse bloco também faz parte dos blocos onde você, aluno da poli, terá a maior parte de suas aula do ciclo básico, bem como do ciclo profissional também."
+photos = Array[Texture2D]([ExtResource("1_1mc14"), ExtResource("2_y11tt"), ExtResource("3_cnx2i")])
+curiousity = "-"
+dates = "-"
+sectors = "DATP, Programa de Pós Grad em Engenharia Civil, Sala dos Professores, Etc."
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

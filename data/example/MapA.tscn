@@ -1,0 +1,93 @@
+[gd_scene load_steps=13 format=3 uid="uid://b4r6prnbct3jw"]
+
+[ext_resource type="PackedScene" uid="uid://difv40wy6op0v" path="res://scenes/Actionables/Portal.tscn" id="1_cd7ry"]
+[ext_resource type="Resource" uid="uid://cl3vtbm00xfhg" path="res://data/example/portalAtoB.tres" id="2_ykai3"]
+[ext_resource type="Script" uid="uid://65p0x7qv6mj4" path="res://scripts/actionables/resources/portal_resource.gd" id="3_cd7ry"]
+[ext_resource type="PackedScene" uid="uid://dkyemykcaakdi" path="res://scenes/Actionables/Poi.tscn" id="4_ajyrw"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="5_gewae"]
+
+[sub_resource type="Resource" id="Resource_ykai3"]
+script = ExtResource("3_cd7ry")
+destination_map = "OtherMap"
+destination_portal_name = "OtherMapPortal"
+poi_name = "PortalAOtherMap"
+map_name = "MapA"
+description = "Portal to OtherMap"
+photos = Array[Texture2D]([])
+curiousity = ""
+dates = ""
+sectors = ""
+metadata/_custom_type_script = "uid://65p0x7qv6mj4"
+
+[sub_resource type="PrismMesh" id="PrismMesh_mx7hm"]
+size = Vector3(1, 1, 0.25)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mx7hm"]
+size = Vector3(0.25, 1, 0.25)
+
+[sub_resource type="Resource" id="Resource_oena4"]
+script = ExtResource("5_gewae")
+poi_name = "Bem vindo!"
+map_name = "MapA"
+description = "Olá jogador, bem vindo ao mapa A!"
+photos = Array[Texture2D]([])
+curiousity = ""
+dates = ""
+sectors = ""
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_wdyeu"]
+vertices = PackedVector3Array(-9.25, 0.885583, 2, -8.25, 0.885583, 4.75, -6.25, 0.885583, 7.25, 2, 0.885583, 9.25, 4.75, 0.885583, 8.25, 7.25, 0.885583, 6.25, 9.25, 0.885583, -2, 8.25, 0.885583, -4.75, 6.25, 0.885583, -7.25, 2, 0.885583, -9.25, -2, 0.885583, -9.25, -4.75, 0.885583, -8.25, -7.25, 0.885583, -6.25, -9.25, 0.885583, -2, -2, 0.885583, 9.25, 9.25, 0.885583, 2)
+polygons = [PackedInt32Array(0, 2, 1), PackedInt32Array(3, 5, 4), PackedInt32Array(7, 6, 8), PackedInt32Array(8, 6, 9), PackedInt32Array(9, 6, 10), PackedInt32Array(11, 10, 12), PackedInt32Array(12, 10, 13), PackedInt32Array(13, 10, 0), PackedInt32Array(14, 2, 3), PackedInt32Array(15, 5, 6), PackedInt32Array(5, 3, 6), PackedInt32Array(6, 3, 2), PackedInt32Array(6, 2, 0), PackedInt32Array(6, 0, 10)]
+sample_partition_type = 1
+agent_height = 3.25
+agent_radius = 0.75
+agent_max_climb = 0.3
+agent_max_slope = 90.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_d6ntr"]
+top_radius = 10.0
+bottom_radius = 10.0
+height = 0.001
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_d6ntr"]
+height = 0.001
+radius = 10.0
+
+[node name="MapA" type="Node3D"]
+
+[node name="PortalAB" parent="." instance=ExtResource("1_cd7ry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.26239, 0.587044, 0.0760064)
+portal_data = ExtResource("2_ykai3")
+
+[node name="PortalAOtherMap" parent="." instance=ExtResource("1_cd7ry")]
+transform = Transform3D(-0.0254965, 0, 0.999675, 0, 1, 0, -0.999675, 0, -0.0254965, 0, 0.586544, -8.564)
+portal_data = SubResource("Resource_ykai3")
+
+[node name="Node3D" type="Node3D" parent="PortalAOtherMap"]
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="PortalAOtherMap/Node3D"]
+transform = Transform3D(-0.0254965, 3.54343e-08, 0.999675, 0, -1, 2.42144e-08, 0.999675, 4.3793e-10, 0.0254965, 0, 1.6, 0)
+mesh = SubResource("PrismMesh_mx7hm")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="PortalAOtherMap/Node3D"]
+transform = Transform3D(-0.0254965, 3.54343e-08, 0.999675, 0, -1, 2.42144e-08, 0.999675, 4.37931e-10, 0.0254965, 0, 2.6, 0)
+mesh = SubResource("BoxMesh_mx7hm")
+
+[node name="PoiA" parent="." instance=ExtResource("4_ajyrw")]
+transform = Transform3D(-0.683159, 0, 0.73027, 0, 1, 0, -0.73027, 0, -0.683159, -5.871, 0.00400519, 4.146)
+poi_data = SubResource("Resource_oena4")
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_wdyeu")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.386083, 0)
+mesh = SubResource("CylinderMesh_d6ntr")
+skeleton = NodePath("../..")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="NavigationRegion3D/MeshInstance3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/MeshInstance3D/StaticBody3D"]
+shape = SubResource("CylinderShape3D_d6ntr")

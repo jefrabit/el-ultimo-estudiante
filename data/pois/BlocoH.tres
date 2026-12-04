@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=8 format=3 uid="uid://ci3wt7n341v22"]
+
+[ext_resource type="Texture2D" uid="uid://cscd2rrjrj278" path="res://assets/photos/BlocoH-min.jpg" id="1_jffug"]
+[ext_resource type="Texture2D" uid="uid://dieg8gyrbr6se" path="res://assets/photos/biblioteca (1).jpg" id="2_wans2"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="2_yw4b5"]
+[ext_resource type="Texture2D" uid="uid://ui6rjm51goi8" path="res://assets/photos/biblioteca (2).jpg" id="3_5p35s"]
+[ext_resource type="Texture2D" uid="uid://nf73rogo7juo" path="res://assets/photos/biblioteca (4).jpg" id="4_701co"]
+[ext_resource type="Texture2D" uid="uid://dngtynee8c1xg" path="res://assets/photos/biblioteca (5).jpg" id="5_yb5d1"]
+[ext_resource type="Texture2D" uid="uid://exsew23rpwcu" path="res://assets/photos/biblioteca.jpg" id="6_aglhx"]
+
+[resource]
+script = ExtResource("2_yw4b5")
+poi_name = "Bloco H - Biblioteca"
+map_name = "Poli"
+description = "Nesse bloco fica a Biblioteca, bem como o LIP 3."
+photos = Array[Texture2D]([ExtResource("1_jffug"), ExtResource("2_wans2"), ExtResource("3_5p35s"), ExtResource("4_701co"), ExtResource("5_yb5d1"), ExtResource("6_aglhx")])
+curiousity = ""
+dates = ""
+sectors = ""
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PortalResource" load_steps=2 format=3 uid="uid://cl3vtbm00xfhg"]
+
+[ext_resource type="Script" uid="uid://65p0x7qv6mj4" path="res://scripts/actionables/resources/portal_resource.gd" id="1_4cwk3"]
+
+[resource]
+script = ExtResource("1_4cwk3")
+destination_map = "MapB"
+destination_portal_name = "PortalBA"
+poi_name = "PortalAB"
+map_name = "MapA"
+description = "Portal to Map B"
+photos = Array[Texture2D]([])
+metadata/_custom_type_script = "uid://65p0x7qv6mj4"

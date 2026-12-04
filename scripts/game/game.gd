@@ -1,0 +1,353 @@
+extends Node
+## Estado global de la partida: reloj, dificultad, progreso de la ruta y muerte.
+## Autoload "Game". Valores tomados de docs/gdd/GDD_poliupe.md (6.9, 6.10, 6.12, 8.2).
+
+signal clock_changed(minutes: float)
+signal step_completed(step_id: String)
+signal player_died
+signal night_ended(victory: bool)
+signal ghost_tier_changed(tier: int) ## el fantasma sube de tramo al conseguir una herramienta (S5); los relojes deben sonar (GDD 6.9)
+signal refused(reason: String) ## una puerta o un paso se niega por una llave que falta; el HUD lo muestra (GDD 6.2, 6.11)
+signal key_taken(key_id: String) ## el estudiante consigue una llave (GDD 6.2)
+signal optional_completed(optional_id: String, reward: Dictionary) ## una misión opcional se hace y cobra su recompensa (GDD 6.8)
+
+enum Difficulty { NOVATO, NORMAL, PESADILLA }
+
+## Presets de dificultad (6.12).
+const PRESETS := {
+	Difficulty.NOVATO: {
+		"battery_drain": 0.75,
+		"ghost_speed": 0.8,
+		"detection_m": 6.0,
+		"director_interval_s": 120.0,
+		"lost_minutes_on_death": 15.0,
+	},
+	Difficulty.NORMAL: {
+		"battery_drain": 1.0,
+		"ghost_speed": 1.0,
+		"detection_m": 8.0,
+		"director_interval_s": 90.0,
+		"lost_minutes_on_death": 30.0,
+	},
+	Difficulty.PESADILLA: {
+		"battery_drain": 1.5,
+		"ghost_speed": 1.25,
+		"detection_m": 10.0,
+		"director_interval_s": 60.0,
+		"lost_minutes_on_death": 45.0,
+	},
+}
+
+## La noche va de 10:00 p. m. (minuto 0) a 3:00 a. m. (minuto 300 del juego).
+const NIGHT_LENGTH_MIN := 300.0
+## 1 hora de juego = 9 min reales (GDD 13, MVP): 1 minuto de juego = 9 s reales.
+const REAL_SECONDS_PER_GAME_MINUTE := 9.0
+
+## Orden de la ruta de la demo (8.2). Cada paso exige que el anterior esté hecho.
+const OPTIONAL_MISSIONS := preload("res://scripts/missions/optional_missions.gd") ## catálogo de las 8 opcionales (GDD 6.8, S4)
+const DEMO_ROUTE := [
+	"p3_sala_estudio_llave",
+	"p3_laboratorio_herramienta",
+	"p4_secretaria_herramienta",
+	"p2_coordinacion_herramienta",
+	"p1_aula_herramienta",
+	"subsuelo_almacen_herramienta",
+	"p3_pizarra_codigo",
+	"p1_hall_salida",
+]
+const TOOLS_REQUIRED := 5
+## Herramienta con nombre de cada paso de herramienta (GDD 6.8): cinco distintas, una por piso y la del subsuelo.
+const TOOL_NAMES := {
+	"p3_laboratorio_herramienta": "cable",
+	"p4_secretaria_herramienta": "disco",
+	"p2_coordinacion_herramienta": "memoria",
+	"p1_aula_herramienta": "cargador",
+	"subsuelo_almacen_herramienta": "carpeta",
+}
+
+## Llaves (GDD 6.2, 6.11, 8.2). Cada una tiene su id y el nombre que muestra el HUD.
+const DEAN_KEY := "decano" ## llave del decano: la entrega el paso 3 (secretaría) y abre el paso 4 (data center)
+const FINAL_KEY := "final" ## llave de la puerta principal: aparece tras el código del paso 7
+const KEY_NAMES := {DEAN_KEY: "llave del decano", FINAL_KEY: "llave de la puerta principal"}
+const KEY_GIVEN_BY_STEP := {"p4_secretaria_herramienta": DEAN_KEY}
+const KEY_REQUIRED_BY_STEP := {"p2_coordinacion_herramienta": DEAN_KEY}
+const EXIT_STEP := "p1_hall_salida" ## puerta principal del hall (GDD 8.2, paso 8)
+const ALT_EXIT_STEP := "p1_puerta_servicio" ## puerta de servicio del piso 1: segunda salida (GDD 6.11)
+## Sitios candidatos de la llave final (GDD 6.11): cada partida elige uno con su semilla (final_key_seed).
+## step: punto de la ruta que marca la sala; room y floor: textos de la pista (GDD 6.12).
+const FINAL_KEY_SPOTS := [
+	{"step": "p3_sala_estudio_llave", "room": "la sala de investigación", "floor": "el piso 3"},
+	{"step": "p3_laboratorio_herramienta", "room": "el laboratorio", "floor": "el piso 3"},
+	{"step": "p1_aula_herramienta", "room": "el Aula 01", "floor": "el piso 1"},
+	{"step": "subsuelo_almacen_herramienta", "room": "el almacén del sótano", "floor": "el sótano"},
+]
+
+## Tramos del fantasma por herramientas (S5, GDD 5): 0 ausente; 1 apariciones ocasionales; 2 frecuentes; 3 máxima agresividad.
+const GHOST_TIER_SPEED := [0.0, 1.0, 1.15, 1.3] ## velocidad por tramo (0 = no persigue)
+const GHOST_TIER_DIRECTOR := [0.0, 2.0, 1.0, 0.5] ## intervalo del director por tramo, por multiplicador del preset (más alto = aparece menos)
+
+var difficulty: Difficulty = Difficulty.NORMAL
+var game_minutes: float = 0.0 ## minutos transcurridos desde las 10:00 p. m.
+var completed_steps: Array[String] = []
+var tools_collected: int = 0 ## número de herramientas conseguidas (igual que tools.size() en la partida normal)
+var tools: Array[String] = [] ## nombres de las herramientas conseguidas, en orden (GDD 6.8)
+var lost_minutes: float = 0.0
+var finished := false
+var keys: Array[String] = [] ## llaves que tiene el estudiante (GDD 6.2)
+var optional_done: Array[String] = [] ## misiones opcionales ya hechas (GDD 6.8); no afectan a la ruta ni a la salida
+var final_key_seed := 0 ## semilla de la llave final de esta partida (GDD 6.11); los tests la fijan antes de montar la escena
+
+var last_safe_position: Vector3 = Vector3.ZERO
+var has_last_safe := false
+var secret_code := "0000" ## código del dato faltante (GDD 8.2, paso 4 -> paso 7)
+var show_menu_on_load := true ## la escena principal empieza en el menú
+var reduce_flicker := false ## opción de accesibilidad: sin parpadeo de las luces (C3; la expone D3)
+## Opciones (D3, GDD 11), guardadas en user://opciones.cfg por OptionsStore.
+const DEFAULT_MOUSE_SENSITIVITY := 0.0025
+var mouse_sensitivity := DEFAULT_MOUSE_SENSITIVITY ## sensibilidad del ratón, 0.001 a 0.005
+var master_volume := 1.0 ## volumen general, de 0 a 1
+var subtitles := true ## subtítulos de la voz del fantasma
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_register_input_actions()
+	secret_code = "%04d" % randi_range(0, 9999)
+	final_key_seed = randi()
+	OptionsStore.load_file()
+
+
+## Controles de la demo (GDD 11). Se crean por código para que no dependan del editor.
+func _register_input_actions() -> void:
+	var bindings := {
+		"move_forward": [KEY_W, KEY_UP],
+		"move_back": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT],
+		"move_right": [KEY_D, KEY_RIGHT],
+		"run": [KEY_SHIFT],
+		"interact": [KEY_E],
+		"phone_music": [KEY_Q],
+		"phone_flashlight": [KEY_F],
+		"hide": [KEY_C],
+	}
+	for action in bindings:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for keycode in bindings[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = keycode
+			InputMap.action_add_event(action, ev)
+
+
+func _process(delta: float) -> void:
+	# El reloj de la noche se detiene en pausa (D1): este nodo procesa siempre, así que se mira aquí.
+	if finished or get_tree().paused:
+		return
+	game_minutes += delta / REAL_SECONDS_PER_GAME_MINUTE
+	clock_changed.emit(game_minutes + lost_minutes)
+	if game_minutes + lost_minutes >= NIGHT_LENGTH_MIN:
+		finished = true
+		night_ended.emit(false)
+
+
+## Tramo del fantasma según las herramientas conseguidas (S5): 0 = ausente; 1-2 = 1; 3-4 = 2; 5 = 3.
+## No depende del reloj: ni la hora ni los minutos perdidos al morir lo activan (S5, decisión del usuario).
+static func tier_for_tools(tools: int) -> int:
+	if tools <= 0:
+		return 0
+	if tools <= 2:
+		return 1
+	if tools <= 4:
+		return 2
+	return 3
+
+
+func ghost_tier() -> int:
+	return tier_for_tools(tools_collected)
+
+
+## Velocidad del fantasma según su tramo (GDD 5). Devuelve 0 si está ausente.
+func ghost_tier_multiplier() -> float:
+	return GHOST_TIER_SPEED[ghost_tier()]
+
+
+## Segundos entre acechos del director (GDD 9.3) según el tramo (por defecto, el actual) y la dificultad.
+## Cuanto más alto el tramo, más seguido aparece. Tramo 0: 0 (no hay director).
+func ghost_director_interval(tier: int = -1) -> float:
+	var t := ghost_tier() if tier < 0 else tier
+	return float(preset()["director_interval_s"]) * GHOST_TIER_DIRECTOR[t]
+
+
+## Reinicia la partida (al reintentar o volver al menú).
+func reset() -> void:
+	game_minutes = 0.0
+	completed_steps.clear()
+	tools_collected = 0
+	tools.clear()
+	lost_minutes = 0.0
+	finished = false
+	has_last_safe = false
+	last_safe_position = Vector3.ZERO
+	keys.clear()
+	optional_done.clear()
+	final_key_seed = randi()
+	secret_code = "%04d" % randi_range(0, 9999)
+
+
+func preset() -> Dictionary:
+	return PRESETS[difficulty]
+
+
+func clock_text() -> String:
+	var total := int(floor(game_minutes + lost_minutes)) + 22 * 60
+	var hour := (total / 60) % 24
+	var minute := total % 60
+	var suffix := "p. m." if hour >= 12 else "a. m."
+	var display_hour := hour % 12
+	if display_hour == 0:
+		display_hour = 12
+	return "%d:%02d %s" % [display_hour, minute, suffix]
+
+
+## Devuelve true si el paso se completó. Respeta el orden de la ruta de la demo y las llaves que exige (GDD 6.2, 6.11).
+func complete_step(step_id: String) -> bool:
+	if finished or completed_steps.has(step_id) or not is_next_step(step_id):
+		return false
+	if step_refusal(step_id) != "":
+		return false
+	if is_exit_step(step_id) and not can_open_final_door():
+		return false
+	completed_steps.append(step_id)
+	if step_id.ends_with("_herramienta"):
+		var tier_before := ghost_tier()
+		tools.append(String(TOOL_NAMES.get(step_id, step_id)))
+		tools_collected = tools.size()
+		if ghost_tier() != tier_before:
+			ghost_tier_changed.emit(ghost_tier())
+	if KEY_GIVEN_BY_STEP.has(step_id):
+		give_key(String(KEY_GIVEN_BY_STEP[step_id]))
+	step_completed.emit(step_id)
+	if is_exit_step(step_id):
+		finished = true
+		night_ended.emit(true)
+	return true
+
+
+## Una opcional está abierta si existe en el catálogo, no está hecha y la partida no terminó (GDD 6.8).
+func is_optional_open(optional_id: String) -> bool:
+	return not finished and not OPTIONAL_MISSIONS.find(optional_id).is_empty() and not optional_done.has(optional_id)
+
+
+## Marca una opcional como hecha y emite su recompensa una sola vez. No completa ningún paso de la ruta.
+func complete_optional(optional_id: String) -> bool:
+	if not is_optional_open(optional_id):
+		return false
+	optional_done.append(optional_id)
+	optional_completed.emit(optional_id, OPTIONAL_MISSIONS.reward_for(OPTIONAL_MISSIONS.find(optional_id), difficulty))
+	return true
+
+
+func is_next_step(step_id: String) -> bool:
+	var index := completed_steps.size()
+	if index >= DEMO_ROUTE.size():
+		return false
+	if DEMO_ROUTE[index] == step_id:
+		return true
+	# La última pieza de la ruta admite las dos salidas del piso 1 (GDD 6.11).
+	return index == DEMO_ROUTE.size() - 1 and step_id == ALT_EXIT_STEP
+
+
+## Salida del piso 1 (GDD 6.11): la principal o la de servicio; cualquiera completa la noche.
+func is_exit_step(step_id: String) -> bool:
+	return step_id == EXIT_STEP or step_id == ALT_EXIT_STEP
+
+
+func next_step_id() -> String:
+	var index := completed_steps.size()
+	return DEMO_ROUTE[index] if index < DEMO_ROUTE.size() else ""
+
+
+## Las salidas se abren con las 5 herramientas, el código del paso 7 y la llave final (GDD 6.11, 8.2).
+func can_open_final_door() -> bool:
+	return tools_collected >= TOOLS_REQUIRED and completed_steps.has("p3_pizarra_codigo") and has_key(FINAL_KEY)
+
+
+func register_safe_position(pos: Vector3) -> void:
+	last_safe_position = pos
+	has_last_safe = true
+
+
+## Suma minutos perdidos por errores en misiones (GDD 6.8: error = 10 min de juego).
+func add_lost_minutes(minutes: float) -> void:
+	lost_minutes += minutes
+	clock_changed.emit(game_minutes + lost_minutes)
+
+
+func on_player_died() -> void:
+	lost_minutes += preset()["lost_minutes_on_death"]
+	player_died.emit()
+
+
+## true si el estudiante tiene la llave.
+func has_key(key_id: String) -> bool:
+	return keys.has(key_id)
+
+
+## Entrega una llave una sola vez. Devuelve true si se entregó ahora.
+func give_key(key_id: String) -> bool:
+	if key_id == "" or keys.has(key_id):
+		return false
+	keys.append(key_id)
+	key_taken.emit(key_id)
+	return true
+
+
+## Motivo por el que un paso o una salida no se puede usar ahora (llave que falta); "" si sí se puede (GDD 6.2, 6.11).
+func step_refusal(step_id: String) -> String:
+	if KEY_REQUIRED_BY_STEP.has(step_id) and not has_key(String(KEY_REQUIRED_BY_STEP[step_id])):
+		return "Necesitás la " + String(KEY_NAMES[KEY_REQUIRED_BY_STEP[step_id]])
+	if is_exit_step(step_id) and not has_key(FINAL_KEY):
+		return "Necesitás la " + String(KEY_NAMES[FINAL_KEY])
+	return ""
+
+
+## Aviso de una negativa; el HUD lo muestra.
+func refuse(reason: String) -> void:
+	refused.emit(reason)
+
+
+## Sitio de la llave final (GDD 6.11): la semilla elige un índice de FINAL_KEY_SPOTS. Misma semilla, mismo sitio.
+static func pick_final_spot(seed_value: int, count: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return rng.randi_range(0, count - 1)
+
+
+func final_key_count() -> int:
+	return FINAL_KEY_SPOTS.size()
+
+
+func final_key_index() -> int:
+	return pick_final_spot(final_key_seed, FINAL_KEY_SPOTS.size())
+
+
+## Paso de la ruta cuyo sitio tiene la llave final en esta partida.
+func final_key_step() -> String:
+	return String(FINAL_KEY_SPOTS[final_key_index()]["step"])
+
+
+## Pista de la llave final según el preset (GDD 6.12): Novato nombra la sala; Normal, solo el piso; Pesadilla, ninguna.
+## spot -1 usa el sitio de la partida.
+func final_key_hint_for(level: int, spot: int = -1) -> String:
+	var info: Dictionary = FINAL_KEY_SPOTS[final_key_index() if spot < 0 else spot]
+	match level:
+		Difficulty.NOVATO:
+			return "Pista: la llave está en %s." % String(info["room"])
+		Difficulty.NORMAL:
+			return "Pista: la llave está en %s." % String(info["floor"])
+	return ""
+
+
+## Pista de la llave final de la dificultad activa.
+func final_key_hint() -> String:
+	return final_key_hint_for(difficulty)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=3 format=3 uid="uid://cbm8vd6oy6tcs"]
+
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="1_c3sue"]
+[ext_resource type="Texture2D" uid="uid://ptkhn4qkjeo0" path="res://assets/photos/blocoC_lab_ecomp.png" id="1_cso0i"]
+
+[resource]
+script = ExtResource("1_c3sue")
+poi_name = "Lab Ecomp"
+map_name = "PoliBlocoC"
+description = "O Laboratório de Engenharia da Computação, também conhecido como \"Lab Ecomp\", é um laboratório de uso exclusivo para os estudantes de Engenharia da Computação da Universidade. Com apoio do PPGEC, essa sala foi cedida aos estudantes como parte de um esforço para o fornecimento de um espaço de estudos dedicado para os estudantes de computação."
+photos = Array[Texture2D]([ExtResource("1_cso0i")])
+curiousity = "A sala está em reformas desde o fim do periodo letivo de 2024.2, e até o fim do período letivo 2025.1, ainda está em reforma. Os estudantes são recomendados a fazer uso do Lab. 5 quando disponível, no bloco J. Extra: A sala quase foi roubada, mas o PPGEC e o CAEC impediram que isso acontecesse..."
+dates = ""
+sectors = "Lab. Ecomp"
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

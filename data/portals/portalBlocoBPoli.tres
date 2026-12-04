@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PortalResource" load_steps=2 format=3 uid="uid://ddx1bvp7i4hc5"]
+
+[ext_resource type="Script" uid="uid://65p0x7qv6mj4" path="res://scripts/actionables/resources/portal_resource.gd" id="1_8s6kk"]
+
+[resource]
+script = ExtResource("1_8s6kk")
+destination_map = "Poli"
+destination_portal_name = "PortalPoliBlocoB"
+poi_name = "PortalBlocoBtoPoli"
+map_name = "PoliBlocoB"
+description = "Portal para Poli"
+photos = Array[Texture2D]([])
+curiousity = ""
+dates = ""
+sectors = ""
+metadata/_custom_type_script = "uid://65p0x7qv6mj4"

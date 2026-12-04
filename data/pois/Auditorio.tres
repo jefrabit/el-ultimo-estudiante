@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=3 format=3 uid="uid://ccm4erq5ua1ux"]
+
+[ext_resource type="Texture2D" uid="uid://cikufyvl2w2qq" path="res://assets/photos/BlocoA-min.jpg" id="1_k1iua"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="2_jj58d"]
+
+[resource]
+script = ExtResource("2_jj58d")
+poi_name = "A"
+map_name = "Poli"
+description = "É nesse auditório que costuma ter a sua primeira aula inaugural e demais eventos de maior importância. Suba as escadas para chegar ao auditório."
+photos = Array[Texture2D]([ExtResource("1_k1iua")])
+curiousity = "-"
+dates = "-"
+sectors = "-"
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PointOfInterestResource" load_steps=3 format=3 uid="uid://p7ht0mnx7hm6"]
+
+[ext_resource type="Texture2D" uid="uid://cikufyvl2w2qq" path="res://assets/photos/BlocoA-min.jpg" id="1_v55b3"]
+[ext_resource type="Script" uid="uid://dbiwy0o13cn5j" path="res://scripts/actionables/resources/poi_resource.gd" id="2_ruiia"]
+
+[resource]
+script = ExtResource("2_ruiia")
+poi_name = "Sala A9"
+map_name = "Poli"
+description = "Essa sala costuma ter aulas de sinais e sistemas para os alunos de engenharia da computação, bem como a disciplina de sistemas operacionais também."
+photos = Array[Texture2D]([ExtResource("1_v55b3")])
+curiousity = ""
+dates = ""
+sectors = ""
+metadata/_custom_type_script = "uid://dbiwy0o13cn5j"

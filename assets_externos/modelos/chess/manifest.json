@@ -1,0 +1,92 @@
+{
+  "schema": "fga.public-chess-consumer-kit/1",
+  "title": "Stylized Casual Chess Set",
+  "revision": "v10",
+  "license": "CC0-1.0",
+  "reviewedPrimarySha256": "ce89aade643ec6bcfcf5cf28eb2a9514fb54326f1001b47532d79538fe3d9767",
+  "units": "meters",
+  "upAxis": "Y",
+  "pieceOrigin": "base-center",
+  "files": [
+    {
+      "name": "glb/bishop-blue.glb",
+      "bytes": 32140,
+      "sha256": "ba899d68ac93bddb937c1a263e65b12965be6576b975324c44d38e0f8340adfe"
+    },
+    {
+      "name": "glb/bishop-orange.glb",
+      "bytes": 32140,
+      "sha256": "aa9f8898a4df69ec306fb99edc56a8930439e5552203bb527b67b0507578836e"
+    },
+    {
+      "name": "glb/board.glb",
+      "bytes": 11544,
+      "sha256": "6892f5cfa3407e90e42a825b49f09a0bcb31f20138a6fa36d2fd8736f5a82c51"
+    },
+    {
+      "name": "glb/king-blue.glb",
+      "bytes": 24596,
+      "sha256": "d00776333621178fe82776aa8d9b4a64eccb1df38250c2f8267ea0eb1b1d888d"
+    },
+    {
+      "name": "glb/king-orange.glb",
+      "bytes": 24596,
+      "sha256": "658de9485b565a4ba911ecd3fd31b2e95c16f153039b45eca3c7d504ef54e96d"
+    },
+    {
+      "name": "glb/knight-blue.glb",
+      "bytes": 28456,
+      "sha256": "a4efd75375cb9f02137148819ec2cfe1d07e9b06112b49e6f71fc887a71b57d0"
+    },
+    {
+      "name": "glb/knight-orange.glb",
+      "bytes": 28456,
+      "sha256": "a74da455860594974ab352d0ccfd0929e527aabe7c82b3630641b2004221a3a0"
+    },
+    {
+      "name": "glb/pawn-blue.glb",
+      "bytes": 20376,
+      "sha256": "fbf226630aa87da58146ddcbd2f0137d2b41a5b0ef5681a2f9415bfc136c0c51"
+    },
+    {
+      "name": "glb/pawn-orange.glb",
+      "bytes": 20376,
+      "sha256": "97a0a8834f9326c7bce955a507b7b08e9db57f39faffcfb311b1001e473eb10c"
+    },
+    {
+      "name": "glb/queen-blue.glb",
+      "bytes": 39056,
+      "sha256": "147a8cbaec77be55c2d0dc89fdd37fa3d399cb31177f0b0a15fb3e96bb717190"
+    },
+    {
+      "name": "glb/queen-orange.glb",
+      "bytes": 39056,
+      "sha256": "afb695eaa42569b5d5d7c25b85484d0b3cf91b1561ec0da0c3ec3e0faa1ddb5d"
+    },
+    {
+      "name": "glb/rook-blue.glb",
+      "bytes": 21116,
+      "sha256": "450d931b36510e603dec6f058215729cf8fe376b46bc81f010988c907812381c"
+    },
+    {
+      "name": "glb/rook-orange.glb",
+      "bytes": 21116,
+      "sha256": "a31ecd886cbe50a3bbf0cabf9800bd1798ead4601c1731feb01b2a528ceb8b9c"
+    },
+    {
+      "name": "glb/starting-position.glb",
+      "bytes": 308936,
+      "sha256": "ce89aade643ec6bcfcf5cf28eb2a9514fb54326f1001b47532d79538fe3d9767"
+    },
+    {
+      "name": "README.md",
+      "bytes": 830,
+      "sha256": "e586643eea37d38bf4fd69dfaa8c806b23ad361777aaa55446c046d786352774"
+    },
+    {
+      "name": "LICENSE.txt",
+      "bytes": 69,
+      "sha256": "8c5ee77f41f348b5c94bbb4c1ca2a0dfcec84234271664cccedf6335ba8bd51d"
+    }
+  ]
+}

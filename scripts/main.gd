@@ -1,0 +1,1600 @@
+extends Node3D
+## Escena raíz. Muestra el menú y, al jugar, monta el mapa POLI-UPE (PoliMap, bloque C),
+## el estudiante, el fantasma, los pasos de la demo, los props y el HUD.
+## Todo se crea por código para que el prototipo sea reproducible sin depender de escenas binarias.
+
+const MAP_SCENE := "res://scenes/mapa/poli_bloco_c.tscn"
+const BUILDING_TEXTURES := preload("res://scripts/world/building_textures.gd")
+const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd") ## rampas invisibles sobre las escaleras (T1)
+const AMBIENT := "res://assets_externos/sonido/ambient_horror.ogg"
+const CHESS_SET := "res://assets_externos/modelos/chess/glb/starting-position.glb" ## juego completo; trae su tablero (nodo Board)
+const CHESS_SET_SCALE := 1.15 ## el tablero del modelo mide 0.434 m; a 1.15 queda en 0.50 m reales
+## La mesa de ajedrez va en el sótano (GDD 6.8, 8): junto al punto del paso subsuelo_almacen_herramienta, que es su reto de mate en una.
+const CHESS_TABLE_STEP := "subsuelo_almacen_herramienta"
+## Sitios candidatos de la mesa (1.93 m de largo), desde el punto del sótano: el primero sin solapar un muro gana (_spawn_chess_table).
+const CHESS_TABLE_OFFSETS := [Vector3(0.0, 0.0, -1.6), Vector3(0.0, 0.0, 1.6), Vector3(1.6, 0.0, 0.0), Vector3(-1.6, 0.0, 0.0), Vector3(0.0, 0.0, -2.4), Vector3(0.0, 0.0, 2.4), Vector3(2.4, 0.0, 0.0), Vector3(-2.4, 0.0, 0.0)]
+const SPAWN_FALLBACK := Vector3(0.0, 1.0, 0.0)
+## La demo empieza en la sala de estudio (GDD 8.2, paso 1), junto a su zona segura.
+const SPAWN_ROOM := Vector3(15.5, 7.6, 6.37)
+const GHOST_OFFSET := Vector3(12.0, 0.0, 12.0)
+const WALKABLE_OFFSET := 1.0 ## _walkable() devuelve el piso más un metro
+const FADE_S := 1.0 ## duración del fundido a negro al morir (GDD 6.10 y prompt B6)
+const WHISPER_SUBTITLE := "(susurro) vuelvo en 5 minutos..." ## subtítulo de la voz del fantasma (D3; el audio es un sustituto, Log L11)
+
+## Pasos de la demo (GDD 8.2) en salas reales de PoliBlocoC. La altura de cada punto es la de su piso
+## medido en la malla (A4; tabla "paso -> sala -> nivel real" en juego/README.md), no la etiqueta de PoliMap:
+## las etiquetas (11.0, 18.07...) caen en rampas o en otros pisos. Orden GDD 8.2: piso 3 -> 4 -> 2 -> 1 -> subsuelo -> 3 -> 1.
+## [step_id, aviso, x, y, z]
+const DEMO_POINTS := [
+	["p3_sala_estudio_llave", "Sala de investigación: busca la tarjeta", 15.5, 7.6, 6.37],
+	["p3_laboratorio_herramienta", "Laboratorio (piso 3): corrige el algoritmo", 10.33, 4.37, -4.09],
+	["p4_secretaria_herramienta", "Secretaría de Dirección de Estudios: cruza sin ser visto", 0.09, 21.09, 10.84],
+	["p2_coordinacion_herramienta", "Data center (piso 2): activa los 3 interruptores", 4.3, 4.24, 17.2],
+	["p1_aula_herramienta", "Aula 01: resuelve el problema", 0.0, 0.0, 0.0],
+	# Subsuelo: franja de piso 2 m bajo la planta baja, entre z -6 y 17 (el sur del bloque, z < -7, no tiene malla).
+	["subsuelo_almacen_herramienta", "Sótano: mesa de ajedrez, da mate en una", -11.0, -2.0, 5.5],
+	["p3_pizarra_codigo", "Sala de investigación: escribe el código", 17.0, 7.6, 10.0],
+	["p1_hall_salida", "Puerta principal: sal antes de las 3:00 a. m.", -1.0, 0.0, -4.6], # F10: 1 m delante del muro sur, donde va la puerta
+]
+
+## Escondites (B2, GDD 6.6): [zona, paso de la sala]. Zonas: estudio, lab (laboratorios), aula (aula y CAEC), deposito.
+## Cada sala de la ruta recibe HIDE_PER_ROOM escondites (GDD 6.6: 2 por sala como mínimo).
+const HIDE_ROOMS := [
+	["estudio", "p3_sala_estudio_llave"],
+	["lab", "p3_laboratorio_herramienta"],
+	["aula", "p4_secretaria_herramienta"],
+	["lab", "p2_coordinacion_herramienta"],
+	["aula", "p1_aula_herramienta"],
+	["deposito", "subsuelo_almacen_herramienta"],
+]
+const HIDE_PER_ROOM := 2
+const HIDE_GRID_M := 0.5 ## separación de la rejilla de candidatos alrededor de cada sala
+const HIDE_RANGE_M := 4.0 ## los candidatos están a como mucho esta distancia del punto de la sala
+const HIDE_IDEAL_M := 3.0 ## los sitios más cercanos a esta distancia se prueban primero
+const HIDE_FLOOR_TOL_M := 0.5 ## un escondite está en el mismo piso que el punto de su sala (no en una rampa)
+const HIDE_PIECE_CLEAR_M := 1.2 ## distancia mínima a una pieza de misión o punto de la ruta
+const HIDE_GAP_M := 2.0 ## distancia mínima entre dos escondites
+
+## Tipo de sala de cada paso de la ruta (contrato con furniture.gd: aula, estudio, laboratorio, datacenter, sigilo, deposito).
+## El CAEC (paso 3, sigilo) es la secretaría con cubículos (GDD 8.1, piso 4); el data center (piso 2) tiene racks (GDD 8.1).
+const ROUTE_ROOM_KINDS := [
+	["p3_sala_estudio_llave", "estudio"],
+	["p3_laboratorio_herramienta", "laboratorio"],
+	["p4_secretaria_herramienta", "sigilo"],
+	["p2_coordinacion_herramienta", "datacenter"],
+	["p1_aula_herramienta", "aula"],
+	["subsuelo_almacen_herramienta", "deposito"],
+]
+
+## Zonas seguras (GDD 6.5): una por piso 1 a 4 y ninguna en el sótano. [id, x, y, z]. Salas (README, nombres del GDD):
+## piso 1 = Aula A-01 (planta_baja, junto al aula); piso 2 = sala de servidores (laboratorio_sistemas); piso 3 = sala de
+## investigación (sala_estudio); piso 4 = secretaría / sala de reuniones (caec).
+const SAFE_ZONES := [
+	["planta_baja", 2.5, 0.0, 0.0],
+	["laboratorio_sistemas", 5.8, 4.24, 17.2],
+	["sala_estudio", 15.5, 7.6, 6.37],
+	["caec", 1.6, 21.09, 10.84],
+]
+const SAFE_LAMP_COLOR := Color(1.0, 0.78, 0.5)
+const SAFE_LAMP_ENERGY := 1.4
+const SAFE_LAMP_RANGE_M := 5.0
+## Alturas de los pisos de la ruta (medidas en la malla, README): planta baja, 2, 3, 4 y sótano.
+const FLOOR_LEVELS: Array[float] = [0.03, 2.94, 6.74, 21.90, -1.89]
+const BUILDING_CHANGES := preload("res://scripts/world/building_changes.gd") ## barricadas tras la muerte (GDD 6.10) y ascensor fuera de servicio (GDD 6.11)
+const CLOCK_STAIR_M := 5.0 ## un reloj va a este alcance o menos de un pie o nosing de la escalera de su piso (GDD 6.9)
+
+## Props decorativos (GDD 10). S2 (usuario): "nada de ping pong ni ajedrez": la mesa de ping-pong sale de la escena (antes
+## estaba en un punto que caía fuera de la sala, F12). El ajedrez del sótano sigue por _place_chess_table hasta que su misión
+## se rehaga (la prueba de la misión de mate lo necesita).
+const PROPS := []
+
+## Puertas de salida (F10, GDD 8.2): marco CC0 de Kenney Furniture Kit (doorway.glb) a 2.1 m de alto, pegado a un muro, con una
+## hoja de madera. Sin colisión: el muro ya bloquea, y así no cambian A2/A3 (test_modelos). Las puertas dejan de ser juguetes
+## sueltos en medio de la sala.
+const DOOR_FRAME_MODEL := "res://assets_externos/modelos/furniture/doorway.glb"
+const DOOR_HEIGHT_M := 2.1 ## alto del marco; la hoja mide 2.05 m
+const DOOR_LEAF_SIZE := Vector3(0.9, 2.05, 0.03)
+const DOOR_LEAF_COLOR := Color(0.36, 0.25, 0.16)
+const DOOR_WALL_M := 6.0 ## alcance para buscar el muro de una puerta
+## Ascensor fuera de servicio (F11): el aviso va en dos líneas para que quepa en el panel de 1.3 m (antes se cortaba).
+const ELEVATOR_SIGN_PIXEL_M := 0.0045
+const ELEVATOR_WALL_AWAY_M := 2.5 ## el ascensor va a este alejamiento o más de la puerta de salida (no en el mismo muro)
+const WALL_HITS_RAYS := 24
+const KEY_MODEL := "res://assets_externos/modelos/kenney_platformer/key.glb"
+const KEY_SCALE := 0.25 ## el modelo mide 0.38 m de largo: queda 9.5 cm
+const KEY_OFFSET := Vector3(1.0, 0.0, 1.0) ## la llave queda en el piso, junto al punto de revisión de la sala de estudio
+const KEY_GLOW_M := 1.5 ## alcance de la luz suave que la hace visible
+## Lámpara de techo del pasillo (T4, Kenney Furniture Kit lampSquareCeiling.glb): lado mayor de 0.30 m, colgada del tubo de luz.
+const CEILING_LAMP_MODEL := "res://assets_externos/modelos/furniture/lampSquareCeiling.glb"
+const CEILING_LAMP_SIDE_M := 0.30
+## Borde inferior de la lámpara sobre el piso: 2.3 m, por encima de la cabeza del estudiante (1.8 m) y bajo el techo.
+## Antes colgaba de la altura del tubo (2.4 m) con el borde inferior a 1.82 m: encima de la cara del estudiante, en la sala.
+const CEILING_LAMP_BOTTOM_M := 2.3
+const FURNITURE_SCRIPT := preload("res://scripts/world/furniture.gd")
+const CHESS_MISSION := preload("res://scripts/missions/chess_mission.gd") ## reto de mate en una del sótano (GDD 6.8)
+const TOOL_PROPS := preload("res://scripts/missions/tool_props.gd") ## visual de cada herramienta con nombre (GDD 6.8)
+const NARRATIVA := preload("res://scripts/narrative/narrative_data.gd") ## textos de la historia (GDD 7): intro, notas, finales y muerte
+const NARRATIVE_INTRO := preload("res://scripts/narrative/narrative_intro.gd") ## introducción tras Jugar (GDD 7)
+const NOTE := preload("res://scripts/narrative/note.gd") ## nota legible con E (GDD 7)
+const DATA_CENTER_SCREEN := preload("res://scripts/narrative/data_center_screen.gd") ## pantalla del data center: pista en Normal (GDD 6.12)
+const MONITOR_MODEL := "res://assets_externos/modelos/furniture/computerScreen.glb" ## Kenney Furniture Kit, CC0
+const MONITOR_SIDE_M := 0.6 ## lado mayor del monitor (m)
+const MONITOR_BASE_M := 1.1 ## base del monitor sobre el piso: la pantalla queda a la altura de la vista
+const MONITOR_RAY_M := 4.0 ## alcance de los rayos que buscan la pared del data center
+const NOTE_GLOW := Color(1.0, 0.95, 0.8) ## luz cálida y suave de las notas
+const NOTE_CLEAR_M := 1.5 ## distancia mínima de una nota a una pieza de la ruta u otra nota
+const STEP_GLOW := Color(1.0, 0.8, 0.4) ## resplandor cálido de los puntos de la ruta (T4)
+## Segunda salida del piso 1 (GDD 6.11, 13): puerta de servicio en la planta baja, al sur del hall, sobre la malla. Como la principal,
+## exige la llave final y completa la noche. Va en los puntos de la ruta: [paso, aviso, x, y, z].
+const SERVICE_DOOR := ["p1_puerta_servicio", "Puerta de servicio: sal por el patio", 1.5, 0.0, 7.5]
+## Sitios de la llave final alrededor de su sala (desplazamientos): el primero libre, caminable y lejos de piezas y notas gana.
+const FINAL_KEY_OFFSETS := [Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, 1.2), Vector3(1.6, 0, 1.6), Vector3(-1.6, 0, -1.6), Vector3(2.0, 0, 0), Vector3(0, 0, 2.0)]
+const FINAL_KEY_SCRIPT := preload("res://scripts/missions/final_key.gd")
+const OPTIONAL_MISSIONS := preload("res://scripts/missions/optional_missions.gd") ## 2 misiones opcionales por piso con pistas y recompensa (GDD 6.8, S4) ## pieza FinalKey (Interactable con refresh); preload porque su class_name aún no está en la caché global
+
+var student: Student
+var ghost: Ghost
+var hud: CanvasLayer
+var menu: Menu
+var _pause: PauseMenu ## menú de pausa con Esc (D1)
+var _world: Node3D
+var _ambient: AudioStreamPlayer
+var _fade_rect: ColorRect ## fundido a negro de la muerte (B6)
+var _death_label: Label ## texto corto de la pantalla de muerte (GDD 6.10), sobre el fundido
+var _intro = null ## introducción narrativa tras Jugar (GDD 7); null antes de pulsar Jugar
+var _points: Array[Interactable] = [] ## los 8 pasos de la ruta (GDD 8.2)
+var _exit_points: Array[Interactable] = [] ## salidas del piso 1 que no son pasos: la puerta de servicio (GDD 6.11)
+var _code_point: Interactable
+var _final_key = null ## FinalKey: llave de la puerta principal, aparece tras el código en el sitio de la semilla (GDD 6.11)
+var _chess_table: StaticBody3D ## mesa del ajedrez del sótano: sus muebles evitan su sitio (keep_clear)
+var building: Node ## cambios del edificio tras cada muerte (GDD 6.10) y ascensor fuera de servicio (GDD 6.11)
+var _missions: Array[Mission] = []
+var _optional_missions: Array[Mission] = [] ## opcionales (GDD 6.8): no son pasos de la ruta, así que no están en _missions
+var _corridor_lights: Array[OmniLight3D] = [] ## luces de pasillo (C3), en el mismo orden que sus contadores de parpadeo
+var _flicker_timers: Array[float] = []
+var _blink_left: Array[float] = []
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	if Game.show_menu_on_load:
+		_show_menu()
+	else:
+		start_game()
+
+
+func _show_menu() -> void:
+	menu = Menu.new()
+	add_child(menu)
+	menu.start_requested.connect(_on_start_requested)
+	menu.show_main_menu()
+
+
+func _on_start_requested() -> void:
+	Game.show_menu_on_load = false
+	Game.reset()
+	menu.queue_free()
+	_start_intro()
+	start_game()
+
+
+## Introducción (GDD 7): premisa y tono en pantallas de texto. Espacio/E/clic avanzan; Esc salta. Quita el control
+## del estudiante hasta que termina (main.gd lo bloquea también si la partida aún se monta).
+func _start_intro() -> void:
+	_intro = NARRATIVE_INTRO.new()
+	_intro.name = "Introduccion"
+	add_child(_intro)
+	_intro.finished.connect(_on_intro_finished)
+	_intro.start(NARRATIVA.INTRO)
+
+
+func _intro_playing() -> bool:
+	return _intro != null and _intro.is_playing()
+
+
+func _on_intro_finished() -> void:
+	if student != null:
+		student.input_locked = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func start_game() -> void:
+	_world = Node3D.new()
+	_world.name = "World"
+	add_child(_world)
+
+	var map := (load(MAP_SCENE) as PackedScene).instantiate()
+	_world.add_child(map)
+	# La malla de navegación se sincroniza unos cuadros después de entrar al árbol:
+	# esperar a que tenga su primera iteración (máx. ~2 s) antes de colocar nada sobre ella.
+	await get_tree().process_frame
+	var nav_map := get_world_3d().navigation_map
+	for i in 180:
+		# Consultar la malla solo después de su primera sincronización (evita el error del NavigationServer).
+		if NavigationServer3D.map_get_iteration_id(nav_map) > 0 \
+				and NavigationServer3D.map_get_regions(nav_map).size() > 0:
+			var probe := NavigationServer3D.map_get_closest_point(nav_map, SPAWN_ROOM)
+			if probe != Vector3.ZERO and probe.distance_to(SPAWN_ROOM) > 0.01:
+				break
+		await get_tree().physics_frame
+
+	BUILDING_TEXTURES.apply(map) # T2: texturas CC0 antes de oscurecer el subsuelo
+	STAIR_RAMPS.build(_world) # T1: rampas de colisión invisibles sobre cada tramo (el estudiante sube los escalones)
+	_shade_basement(map)
+	_build_night()
+	_build_fade()
+	student = _build_student()
+	_world.add_child(student)
+	student.global_position = _spawn_position(map)
+	student.input_locked = _intro_playing()
+
+	ghost = _build_ghost()
+	_world.add_child(ghost)
+	ghost.global_position = _walkable(student.global_position + GHOST_OFFSET)
+	await get_tree().physics_frame
+	ghost.setup(student)
+	ghost.whispered.connect(_on_ghost_whisper)
+
+	_place_safe_zones()
+	_place_demo_points()
+	_place_props()
+	_place_mission_models()
+	_start_ambient()
+	_world.add_child(AmbienceDirector.new()) ## capas de ambiente, sucesos, ping-pong, ajedrez y música de tensión (T7, GDD 12)
+
+	hud = preload("res://scripts/hud/hud.gd").new() as CanvasLayer
+	add_child(hud)
+	hud.bind(student)
+	hud.code_submitted.connect(_on_code_submitted)
+	student.hide_refused.connect(func(reason: String) -> void: hud.show_message(reason))
+	_build_pause_menu()
+	_build_missions()
+	_build_optional_missions()
+	_place_notes() # GDD 7: las notas se colocan después de las piezas y antes que escondites y mobiliario
+	_place_final_key() # GDD 6.11: la llave final va en el sitio de la semilla, después de las notas y antes que escondites y mobiliario
+	# L7 (y D2): misiones, notas y llaves existen antes del mobiliario; el mobiliario evita sus sitios en vez de quitarse después.
+	_place_furniture()
+	_place_hide_spots() # S3: los escondites van detrás de pizarras móviles, mesas y cubículos ya colocados
+	_place_wall_clocks()
+	_place_data_center_screen() # GDD 6.12: la pista de Normal va en la pantalla del data center, no en el teléfono
+	_place_building_changes()
+	if not Game.ghost_tier_changed.is_connected(_on_ghost_tier_changed):
+		Game.ghost_tier_changed.connect(_on_ghost_tier_changed) # S5, GDD 6.9: cada cambio de tramo suena en todos los relojes
+	_place_corridor_lights()
+	_place_emergency_lights()
+	_place_basement_emergency_lights() # GDD 10: el sótano sin reloj también tiene luz de emergencia (C3: su sala de ajedrez sigue a oscuras)
+	Game.step_completed.connect(func(_id: String): _on_step_changed())
+	_on_step_changed()
+	Game.player_died.connect(_on_player_died)
+	Game.night_ended.connect(_on_night_ended)
+
+
+func _process(delta: float) -> void:
+	_update_corridor_flicker(delta)
+
+
+## Parpadeo (C3): las luces a GHOST_FLICKER_M o menos del fantasma parpadean cada cuadro; las marcadas
+## parpadean al azar; con Game.reduce_flicker todas quedan fijas en su intensidad base.
+func _update_corridor_flicker(delta: float) -> void:
+	for i in _corridor_lights.size():
+		var light := _corridor_lights[i]
+		var level: float = float(light.get_meta("energia_base", 1.0))
+		if Game.reduce_flicker:
+			light.light_energy = level
+			continue
+		if ghost != null and light.global_position.distance_to(ghost.global_position) <= GHOST_FLICKER_M:
+			light.light_energy = level * _rng.randf_range(0.1, 1.0)
+			continue
+		if not bool(light.get_meta("parpadea", false)):
+			light.light_energy = level
+			continue
+		_flicker_timers[i] -= delta
+		if _flicker_timers[i] <= 0.0:
+			_flicker_timers[i] = _rng.randf_range(0.8, 3.0)
+			_blink_left[i] = 0.08
+		if _blink_left[i] > 0.0:
+			_blink_left[i] -= delta
+			light.light_energy = level * 0.1
+		else:
+			light.light_energy = level
+
+
+## Menú de pausa (D1): Esc lo abre y cierra; con un panel abierto, Esc solo cierra el panel.
+func _build_pause_menu() -> void:
+	_pause = PauseMenu.new()
+	_pause.name = "MenuPausa"
+	add_child(_pause)
+	_pause.panel_closer = Callable(hud, "close_open_panel")
+	_pause.can_open = Callable(self, "_can_pause")
+	_pause.restart_requested.connect(_restart_run)
+	_pause.menu_requested.connect(_to_main_menu)
+
+
+func _can_pause() -> bool:
+	return not Game.finished and not _intro_playing()
+
+
+## Reiniciar desde la pausa: partida nueva en la misma escena.
+func _restart_run() -> void:
+	get_tree().paused = false
+	Game.show_menu_on_load = false
+	Game.reset()
+	get_tree().reload_current_scene()
+
+
+## Menú principal desde la pausa: vuelve a la pantalla de inicio con una partida nueva.
+func _to_main_menu() -> void:
+	get_tree().paused = false
+	Game.show_menu_on_load = true
+	Game.reset()
+	get_tree().reload_current_scene()
+
+
+## Susurro del fantasma (D3): subtítulo solo si la opción está activada.
+func _on_ghost_whisper() -> void:
+	if Game.subtitles and hud != null:
+		hud.show_subtitle(WHISPER_SUBTITLE)
+
+
+func _on_night_ended(victory: bool) -> void:
+	if student:
+		student.input_locked = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu = Menu.new()
+	add_child(menu)
+	menu.retry_requested.connect(func():
+		Game.show_menu_on_load = false
+		Game.reset()
+		get_tree().reload_current_scene())
+	menu.menu_requested.connect(func():
+		Game.show_menu_on_load = true
+		Game.reset()
+		get_tree().reload_current_scene())
+	menu.show_end(victory)
+
+
+func _spawn_position(map: Node) -> Vector3:
+	var marker := map.find_child("Spawn", true, false)
+	if marker is Node3D:
+		return _snap_to_floor(marker.global_position)
+	return _walkable(SPAWN_ROOM) + Vector3(0, 0.4, 0)
+
+
+## Punto caminable más cercano: lo proyecta sobre la malla de navegación y luego al suelo real.
+## Las alturas de PoliMap son de etiquetas flotantes, no del piso; esto garantiza que el jugador
+## y el fantasma puedan llegar a cada punto.
+func _walkable(point: Vector3) -> Vector3:
+	var nav_map := get_world_3d().navigation_map
+	var on_nav := NavigationServer3D.map_get_closest_point(nav_map, point)
+	if on_nav == Vector3.ZERO and point.length() > 1.0:
+		return _snap_to_floor(point)
+	return _snap_to_floor(on_nav)
+
+
+## Busca el suelo bajo un punto con un rayo hacia abajo. Devuelve el punto un metro por encima.
+## Ventana de +-3 m: evita tomar techos pero tolera salas a distinta altura.
+## Ignora al estudiante, al fantasma y las piezas: el estudiante ya está en el spawn cuando se colocan
+## las piezas, y los cuerpos nuevos aún no tienen su posición en el servidor de física (quedan en el origen).
+func _snap_to_floor(point: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var from := Vector3(point.x, point.y + 3.0, point.z)
+	var to := Vector3(point.x, point.y - 3.0, point.z)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = _snap_exclusions()
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return point
+	return hit["position"] + Vector3(0, 1.0, 0)
+
+
+## Cuerpos que el rayo de `_snap_to_floor` debe ignorar: estudiante, fantasma, piezas interactivas y rampas de escalera
+## (StairRamps: son superficies para caminar, no el piso real; el piso lo dan la malla y las plantas).
+func _snap_exclusions() -> Array[RID]:
+	var out: Array[RID] = []
+	if student != null:
+		out.append(student.get_rid())
+	if ghost != null:
+		out.append(ghost.get_rid())
+	for ramp in get_tree().get_nodes_in_group(STAIR_RAMPS.GROUP):
+		out.append((ramp as CollisionObject3D).get_rid())
+	if _world != null:
+		for node in _world.find_children("*", "Interactable", true, false):
+			out.append((node as CollisionObject3D).get_rid())
+	return out
+
+
+func _place_demo_points() -> void:
+	for entry in DEMO_POINTS:
+		_points.append(_add_route_point(entry))
+	# Segunda salida (GDD 6.11): no es uno de los 8 pasos de GDD 8.2, así que va aparte de _points.
+	_exit_points.append(_add_route_point(SERVICE_DOOR))
+
+
+## Punto de la ruta: un Interactable con su marcador y su sitio caminable. entry = [paso, aviso, x, y, z].
+func _add_route_point(entry: Array) -> Interactable:
+	var point := Interactable.new()
+	point.step_id = entry[0]
+	point.prompt = entry[1]
+	point.needs_code = entry[0] == "p3_pizarra_codigo"
+	point.name = "Step_%s" % entry[0]
+	point.add_child(_step_marker(entry[0]))
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 1.2, 0.8)
+	shape.shape = box
+	point.add_child(shape)
+	_world.add_child(point)
+	var target := Vector3(entry[2], entry[3], entry[4])
+	point.global_position = _walkable(target) - Vector3(0, 0.4, 0)
+	point.used.connect(_on_step_used)
+	point.code_requested.connect(_on_code_requested)
+	return point
+
+
+## Tramo del fantasma subido (S5, GDD 6.9): suena la campanada de todos los relojes que están en la escena.
+func _on_ghost_tier_changed(tier: int) -> void:
+	for node in get_tree().get_nodes_in_group("wall_clocks"):
+		if is_instance_valid(node) and node.is_inside_tree():
+			(node as WallClock).ring(tier)
+
+
+## Al cambiar de paso: refresca las piezas y muestra las instrucciones de la misión nueva.
+func _on_step_changed() -> void:
+	_refresh_points()
+	for m in _missions:
+		if m.is_current():
+			m.intro()
+
+
+## Solo las piezas del paso siguiente se ven y se pueden tocar: evita choques entre pasos en la misma sala.
+func _refresh_points() -> void:
+	for point in _all_points():
+		# Las opcionales (GDD 6.8) no dependen de la ruta: su misión controla sus piezas.
+		if not OPTIONAL_MISSIONS.find(point.step_id).is_empty():
+			continue
+		# Con is_next_step, las dos salidas del piso 1 (principal y de servicio) quedan activas a la vez (GDD 6.11).
+		point.active = Game.is_next_step(point.step_id)
+		point.apply_state()
+	if _final_key != null:
+		_final_key.refresh()
+	for node in get_tree().get_nodes_in_group(DATA_CENTER_SCREEN.GROUP):
+		(node as Node).call("refresh") # la pista de Normal sale de la cara de la pantalla cuando el estudiante tiene la llave
+
+
+## Puntos de la ruta más las piezas de cada misión.
+func _all_points() -> Array[Interactable]:
+	var all: Array[Interactable] = []
+	all.append_array(_points)
+	all.append_array(_exit_points)
+	for m in _missions:
+		all.append_array(m.parts)
+	for m in _optional_missions:
+		all.append_array(m.parts)
+	return all
+
+
+func _anchor(step_id: String) -> Interactable:
+	for point in _points + _exit_points:
+		if point.step_id == step_id:
+			return point
+	return null
+
+
+## Posición cruda (DEMO_POINTS) de un paso.
+func _demo_pos(step_id: String) -> Vector3:
+	for entry in DEMO_POINTS + [SERVICE_DOOR]:
+		if entry[0] == step_id:
+			return Vector3(entry[2], entry[3], entry[4])
+	return Vector3.ZERO
+
+
+## Mobiliario (T2, D2, scripts/world/furniture.gd): se llama solo si el script existe. Las piezas de misión,
+## los escondites y las zonas seguras se pasan como puntos a conservar: el mueble no se coloca cerca de ellos.
+func _place_furniture() -> void:
+	if not ResourceLoader.exists("res://scripts/world/furniture.gd"):
+		return
+	var furniture_script: Script = load("res://scripts/world/furniture.gd")
+	if furniture_script == null or not furniture_script.has_method("populate"):
+		return
+	var rooms: Array = []
+	for entry in ROUTE_ROOM_KINDS:
+		rooms.append([entry[1], _demo_pos(entry[0])])
+	rooms.append(["hall", _demo_pos("p1_hall_salida")]) # F14: sillas de espera del hall, contra sus muros
+	var keep := _keep_clear_points()
+	# T1 (A3): el estudiante es el inicio de los caminos que la prueba recorre hasta cada punto; el mobiliario no los cierra.
+	var route: Array = [student.global_position] + keep
+	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route)
+
+
+## Puntos que el mobiliario no debe tocar: piezas de misión y de la ruta, escondites, zonas seguras y el spawn.
+func _keep_clear_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for point in _all_points():
+		out.append(point.global_position)
+	for node in get_tree().get_nodes_in_group("hide_spots"):
+		out.append((node as Node3D).global_position)
+	for node in get_tree().get_nodes_in_group(NARRATIVA.NOTE_GROUP):
+		out.append((node as Node3D).global_position)
+	for zone: SafeZone in find_children("*", "SafeZone", true, false):
+		out.append(zone.global_position)
+	for entry in DEMO_POINTS:
+		out.append(_walkable(Vector3(entry[2], entry[3], entry[4])))
+	if _chess_table != null:
+		out.append(_chess_table.global_position)
+	if _final_key != null:
+		out.append(_final_key.global_position)
+	if student != null:
+		out.append(student.global_position)
+	return out
+
+
+## Misiones reales de la ruta (GDD 6.8): cada paso con su mecánica.
+func _build_missions() -> void:
+	var walk := Callable(self, "_walkable")
+
+	# 1. Búsqueda: la tarjeta está en uno de 4 puntos alrededor de la sala de estudio.
+	var study := _anchor("p3_sala_estudio_llave")
+	study.suppressed = true
+	var search_study := SearchMission.new()
+	search_study.found_message = "Tarjeta encontrada. En la nota se lee: \"Falta un dato\"."
+	search_study.empty_message = "Nada aquí."
+	_add_mission(search_study, "p3_sala_estudio_llave", study, walk)
+	search_study.build_spots(_offsets(_demo_pos("p3_sala_estudio_llave"), [Vector3(2.5, 0, 0), Vector3(2.5, 0, -2.5), Vector3(0, 0, 2.5), Vector3(0, 0, -2.5)]), false, "[E] Revisar este punto")
+
+	# 2. Académico: corregir el algoritmo en la pantalla del laboratorio.
+	_add_mission(PuzzleMission.new(), "p3_laboratorio_herramienta", _anchor("p3_laboratorio_herramienta"), walk)
+
+	# 3. Sigilo: llegar a la marca sin que el fantasma entre en persecución.
+	_add_mission(SneakMission.new(), "p4_secretaria_herramienta", _anchor("p4_secretaria_herramienta"), walk)
+
+	# 4. Ruta de tiempo: 3 interruptores en 45 s.
+	var lab_c4 := _anchor("p2_coordinacion_herramienta")
+	lab_c4.suppressed = true
+	var switches := SwitchMission.new()
+	_add_mission(switches, "p2_coordinacion_herramienta", lab_c4, walk)
+	switches.build_switches(_offsets(_demo_pos("p2_coordinacion_herramienta"), [Vector3(-3, 0, 0), Vector3(-1, 0, -3.2), Vector3(-5.3, 0, -2.2)]))
+
+	# 5. Académico: problema de binario en la pizarra del aula.
+	_add_mission(WhiteboardMission.new(), "p1_aula_herramienta", _anchor("p1_aula_herramienta"), walk)
+
+	# 6. Juego (GDD 6.8, 8): mate en una sobre la mesa de ajedrez del sótano; ganarla da la carpeta, herramienta del sótano.
+	_add_mission(CHESS_MISSION.new(), "subsuelo_almacen_herramienta", _anchor("subsuelo_almacen_herramienta"), walk)
+
+
+func _add_mission(m: Mission, step_id: String, anchor: Interactable, walk: Callable) -> Mission:
+	m.name = "Mision_%s" % step_id
+	_world.add_child(m)
+	m.setup(step_id, anchor, student, ghost, hud, walk)
+	_missions.append(m)
+	return m
+
+
+## Misiones opcionales (GDD 6.8, S4): 2 por piso en los pisos 1 a 4, con el tipo de misión de la ruta y su propio contenido y posición
+## (optional_missions.gd). Cada una es una Mission con optional = true: se hace en cualquier orden, no completa pasos y su
+## recompensa llega por Game.optional_completed (batería al teléfono, páginas y datos al registro).
+func _build_optional_missions() -> void:
+	var walk := Callable(self, "_walkable")
+	for def: Dictionary in OPTIONAL_MISSIONS.DEFS:
+		var pts: Array = def["points"]
+		match String(def["kind"]):
+			"search":
+				var s := SearchMission.new()
+				_setup_optional(s, def, walk)
+				s.build_spots(pts, false, "[E] Revisar este punto")
+			"switch":
+				var sw := SwitchMission.new()
+				_setup_optional(sw, def, walk)
+				sw.build_switches(pts)
+			"sneak":
+				var k := SneakMission.new()
+				_setup_optional(k, def, walk)
+				_add_optional_anchor(k, pts[0], "[E] Empezar el sigilo")
+			"puzzle":
+				var p := PuzzleMission.new()
+				_setup_optional(p, def, walk)
+				p.title = String(def["title"])
+				_add_optional_anchor(p, pts[0], "[E] Leer la pantalla")
+			"whiteboard":
+				var w := WhiteboardMission.new()
+				_setup_optional(w, def, walk)
+				w.title = String(def["title"])
+				_add_optional_anchor(w, pts[0], "[E] Leer la pizarra")
+	if not Game.optional_completed.is_connected(_on_optional_completed):
+		Game.optional_completed.connect(_on_optional_completed)
+
+
+## Alta común de una opcional: nombre, nodo, estado opcional (antes de crear sus piezas) y registro en _optional_missions.
+func _setup_optional(m: Mission, def: Dictionary, walk: Callable) -> void:
+	m.optional = true
+	m.name = "Opcional_%s" % String(def["id"])
+	_world.add_child(m)
+	m.setup(String(def["id"]), null, student, ghost, hud, walk)
+	_optional_missions.append(m)
+
+
+## Anclaje de una opcional (el que abre la misión con E): una pieza de la misión que llama al método de inicio del tipo.
+func _add_optional_anchor(m: Mission, pos: Vector3, prompt: String) -> void:
+	var pt := m.make_point(prompt, pos, 0)
+	m.anchor = pt
+	pt.on_use = Callable(m, "_on_anchor_used")
+
+
+## Recompensa de una opcional hecha (GDD 6.8): la batería sube en el teléfono; el diario y el dato van al registro (Tab).
+func _on_optional_completed(_optional_id: String, reward: Dictionary) -> void:
+	if student == null or hud == null:
+		return
+	match String(reward["kind"]):
+		"battery":
+			var amount := float(reward["amount"])
+			student.phone.set_value(student.phone.value + amount)
+			hud.show_message("Cargador de la sala: +%d %% de batería." % int(amount), 4.0)
+		"diary":
+			hud.show_message("Encontraste una página del diario. Está en el registro (Tab).", 4.0)
+		_:
+			hud.show_message("Dato anotado en el registro del teléfono (Tab).", 4.0)
+
+
+func _offsets(center: Vector3, offsets: Array) -> Array:
+	var out: Array = []
+	for o in offsets:
+		out.append(center + o)
+	return out
+
+
+
+## Marcador de un punto de la ruta: cada paso de herramienta lleva el visual de su herramienta con nombre (GDD 6.8,
+## ToolProps); el resto, solo un resplandor suave (la puerta y la pizarra ya se ven en la escena).
+func _step_marker(step_id: String) -> Node3D:
+	var marker := Mission.marker_node(STEP_GLOW)
+	if step_id.contains("herramienta"):
+		var tool: Node3D = TOOL_PROPS.make(String(Game.TOOL_NAMES.get(step_id, "")))
+		if tool != null:
+			marker.add_child(tool)
+	return marker
+
+
+func _on_code_requested(point: Interactable) -> void:
+	_code_point = point
+	hud.ask_code()
+
+
+func _on_code_submitted(code: String) -> void:
+	if _code_point == null:
+		return
+	hud.code_result(_code_point.submit_code(code))
+
+
+## Notas de la leyenda (GDD 7): una junto a un paso de cada piso de la ruta, en el primer desplazamiento que quede
+## caminable en el mismo piso y lejos de piezas y de otras notas. Se leen con E; no son piezas de la ruta.
+func _place_notes() -> void:
+	var placed: Array[Vector3] = []
+	for data in NARRATIVA.NOTES:
+		var spot := _note_spot(_walkable(_demo_pos(data["step"])), data["offsets"], placed)
+		if spot == Vector3.INF:
+			print("AVISO - sin sitio libre para la nota %s" % data["id"])
+			continue
+		var note = NOTE.new()
+		note.setup(data["id"], data["floor"], data["title"], data["body"])
+		note.add_child(Mission.marker_node(NOTE_GLOW, Mission.FOLDER_MODEL, Mission.FOLDER_LONG_M, true))
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.8, 1.2, 0.8)
+		shape.shape = box
+		note.add_child(shape)
+		_world.add_child(note)
+		note.global_position = spot - Vector3(0, 0.4, 0) # mismo origen que los pasos de la ruta
+		note.read_requested.connect(_on_note_read)
+		placed.append(spot)
+
+
+## Primer desplazamiento de la lista que deja una nota caminable en la misma planta de la sala y lejos de piezas y notas.
+## Si ninguno sirve, prueba la rejilla de candidatos de la sala (la misma que usan los escondites).
+func _note_spot(center: Vector3, offsets: Array, placed: Array[Vector3]) -> Vector3:
+	for o in offsets:
+		var raw: Vector3 = center + o
+		var walk := _walkable(raw)
+		if _flat_distance(walk, raw) > 0.3 or absf(walk.y - center.y) > HIDE_FLOOR_TOL_M:
+			continue
+		if _flat_distance(walk, center) > HIDE_RANGE_M or not _clear_of(walk, placed, NOTE_CLEAR_M):
+			continue
+		return walk
+	for walk in _hide_candidates(center):
+		if absf(walk.y - center.y) <= HIDE_FLOOR_TOL_M and _clear_of(walk, placed, NOTE_CLEAR_M):
+			return walk
+	return Vector3.INF
+
+
+## true si el punto está a `dist` o más de cada pieza de la ruta, de la mesa del ajedrez y de cada nota ya colocada.
+func _clear_of(walk: Vector3, placed: Array[Vector3], dist: float) -> bool:
+	for point in _all_points():
+		if _flat_distance(walk, point.global_position) < dist:
+			return false
+	if _chess_table != null and _flat_distance(walk, _chess_table.global_position) < dist:
+		return false
+	for other in placed:
+		if _flat_distance(walk, other) < dist:
+			return false
+	return true
+
+
+## Llave final (GDD 6.11, 8.2 paso 7): aparece tras el código en uno de los sitios de FINAL_KEY_SPOTS que elige la semilla de la
+## partida (Game.final_key_step). Usa el primer desplazamiento caminable del mismo piso que quede lejos de piezas y notas.
+func _place_final_key() -> void:
+	var center := _walkable(_demo_pos(Game.final_key_step()))
+	var placed: Array[Vector3] = []
+	for node in get_tree().get_nodes_in_group(NARRATIVA.NOTE_GROUP):
+		placed.append((node as Node3D).global_position)
+	var spot := _note_spot(center, FINAL_KEY_OFFSETS, placed)
+	if spot == Vector3.INF:
+		print("AVISO - sin sitio libre para la llave final")
+		spot = center
+	var key = FINAL_KEY_SCRIPT.new()
+	key.name = "LlaveFinal"
+	if ResourceLoader.exists(KEY_MODEL):
+		var scene := load(KEY_MODEL) as PackedScene
+		var model: Node3D = null
+		if scene != null:
+			model = scene.instantiate() as Node3D
+		if model != null:
+			model.name = "Prop_llave_final"
+			model.scale = Vector3.ONE * KEY_SCALE
+			model.position = Vector3(0.0, 0.4, 0.0) # el origen del punto está 0.4 m bajo el piso caminable
+			key.add_child(model)
+	var glow := OmniLight3D.new()
+	glow.name = "BrilloLlaveFinal"
+	glow.light_color = Color(1.0, 0.9, 0.6)
+	glow.light_energy = 0.35
+	glow.omni_range = KEY_GLOW_M
+	glow.position = Vector3(0.0, 0.65, 0.0)
+	key.add_child(glow)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 1.2, 0.8)
+	shape.shape = box
+	key.add_child(shape)
+	_world.add_child(key)
+	key.global_position = spot - Vector3(0, 0.4, 0)
+	_final_key = key
+	key.refresh()
+
+
+## Lectura de una nota (GDD 7): su título y su texto aparecen en el panel de lectura del HUD.
+func _on_note_read(note: Node) -> void:
+	hud.show_reading(str(note.get("note_title")), str(note.get("note_body")))
+
+
+## Zonas seguras (GDD 6.5): cada una con su puerta (E la cierra por dentro) y su luz, oculta hasta que el estudiante
+## entra por primera vez (en Novato, todas se ven desde el inicio, GDD 6.12).
+func _place_safe_zones() -> void:
+	for entry in SAFE_ZONES:
+		var zone := SafeZone.new()
+		zone.setup(entry[0], SAFE_LAMP_COLOR, SAFE_LAMP_ENERGY, SAFE_LAMP_RANGE_M)
+		_world.add_child(zone)
+		zone.global_position = _walkable(Vector3(entry[1], entry[2], entry[3])) - Vector3(0, 1.0, 0)
+		zone.place_door()
+		zone.refresh_marker()
+
+
+## El subsuelo del mapa (PoliMap) trae mallas con emisión (energía 1.12 sobre albedo blanco): su piso sale blanco
+## aunque no haya luz, y el depósito del paso 6 no se ve a oscuras (C3, D5). Esas mallas, cuyo centro está bajo
+## BASEMENT_Y_M (el piso de planta baja es 0), pierden la emisión y se oscurecen.
+const BASEMENT_Y_M := -1.0
+const BASEMENT_ALBEDO := 0.5
+
+
+func _shade_basement(map: Node) -> int:
+	var changed := 0
+	for node in map.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		if (mi.global_transform * mi.get_aabb()).get_center().y > BASEMENT_Y_M:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s) as StandardMaterial3D
+			if mat == null or not mat.emission_enabled:
+				continue
+			var dup := mat.duplicate() as StandardMaterial3D
+			dup.emission_enabled = false
+			dup.albedo_color = Color(mat.albedo_color.r * BASEMENT_ALBEDO, mat.albedo_color.g * BASEMENT_ALBEDO, mat.albedo_color.b * BASEMENT_ALBEDO, mat.albedo_color.a)
+			# Un material_override de la escena tapa los de superficie: se cambia el que se usa de verdad.
+			if mi.material_override != null:
+				mi.material_override = dup
+			else:
+				mi.set_surface_override_material(s, dup)
+			changed += 1
+	return changed
+
+
+## Noche: cielo oscuro, luz ambiente baja y una luz de luna fría (GDD 10).
+func _build_night() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.01, 0.01, 0.03)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.25, 0.28, 0.4)
+	env.ambient_light_energy = 0.25
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.05, 0.06, 0.1)
+	env.fog_density = 0.03
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	_world.add_child(world_env)
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.55, 0.65, 1.0)
+	moon.light_energy = 0.15
+	moon.rotation_degrees = Vector3(-50, 30, 0)
+	_world.add_child(moon)
+
+
+## Capa de fundido a negro (B6): un rectángulo negro transparente encima de todo; no bloquea el mouse.
+func _build_fade() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Fundido"
+	layer.layer = 20
+	add_child(layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade_rect)
+	_death_label = Label.new()
+	_death_label.name = "TextoMuerte"
+	_death_label.set_anchors_preset(Control.PRESET_CENTER)
+	_death_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_death_label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_death_label.custom_minimum_size = Vector2(760, 0)
+	_death_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_death_label.add_theme_font_size_override("font_size", 26)
+	_death_label.visible = false
+	layer.add_child(_death_label)
+
+
+func _place_props() -> void:
+	for prop in PROPS:
+		if not ResourceLoader.exists(prop[0]):
+			continue
+		var scene := load(prop[0]) as PackedScene
+		if scene == null:
+			continue
+		var node := scene.instantiate() as Node3D
+		_world.add_child(node)
+		node.name = str(prop[3])
+		node.global_position = _walkable(prop[1]) - Vector3(0, 1.0, 0)
+		node.scale = prop[2]
+	_place_chess_table()
+
+
+## Puerta de salida y llave de misión con modelos CC0 reales (T4), apoyados en el piso y sin colisión.
+func _place_mission_models() -> void:
+	_mount_door("PuertaSalida", _walkable(_demo_pos("p1_hall_salida")))
+	_mount_door("PuertaServicio", _walkable(_demo_pos(String(SERVICE_DOOR[0]))))
+	var key := _load_model(KEY_MODEL, "LlaveModelo", Vector3.ONE * KEY_SCALE)
+	if key != null:
+		key.global_position = _walkable(_demo_pos("p3_sala_estudio_llave") + KEY_OFFSET)
+		var glow := OmniLight3D.new()
+		glow.name = "BrilloLlave"
+		glow.light_color = Color(1.0, 0.9, 0.6)
+		glow.light_energy = 0.35
+		glow.omni_range = KEY_GLOW_M
+		glow.position = Vector3(0.0, 0.25, 0.0)
+		key.add_child(glow)
+
+
+## Puerta (F10): marco CC0 a DOOR_HEIGHT_M con su cara trasera contra el muro más cercano de `walk`, mirando a la sala,
+## y una hoja de madera dentro del marco. Devuelve null si no hay muro cerca o falta el modelo.
+func _mount_door(node_name: String, walk: Vector3) -> Node3D:
+	var walls := _wall_hits(walk, DOOR_WALL_M)
+	if walls.is_empty():
+		print("AVISO - no hay muro para %s" % node_name)
+		return null
+	var frame := FURNITURE_SCRIPT.fitted_model(DOOR_FRAME_MODEL, "y", DOOR_HEIGHT_M) as Node3D
+	if frame == null:
+		return null
+	frame.name = "Marco"
+	var door := Node3D.new()
+	door.name = node_name
+	door.add_child(frame)
+	var leaf := MeshInstance3D.new()
+	leaf.name = "Hoja"
+	var leaf_mesh := BoxMesh.new()
+	leaf_mesh.size = DOOR_LEAF_SIZE
+	leaf.mesh = leaf_mesh
+	leaf.position = Vector3(0.0, DOOR_LEAF_SIZE.y * 0.5, 0.0)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = DOOR_LEAF_COLOR
+	leaf.material_override = wood
+	door.add_child(leaf)
+	_world.add_child(door)
+	var depth := (frame.get_meta("tamano", Vector3(0.0, 0.0, 0.3)) as Vector3).z
+	var wall: Dictionary = walls[0]
+	var n: Vector3 = wall["n"]
+	var p: Vector3 = wall["p"]
+	# La cara trasera del marco queda a 1 cm del muro: el marco mide `depth` y su origen está en su centro.
+	door.global_position = Vector3(p.x, walk.y - WALKABLE_OFFSET, p.z) + n * (depth * 0.5 + 0.01)
+	door.rotation.y = atan2(n.x, n.z)
+	return door
+
+
+## Muros alrededor de un punto caminable (rayos horizontales a la altura de la cintura), del más cercano al más lejano.
+## Cada muro: {"p": punto, "n": normal horizontal hacia el punto, "d": distancia horizontal}.
+func _wall_hits(walk: Vector3, max_m: float) -> Array:
+	var space := get_world_3d().direct_space_state
+	var exclude := _snap_exclusions()
+	var out: Array = []
+	for k in WALL_HITS_RAYS:
+		var angle := TAU * float(k) / float(WALL_HITS_RAYS)
+		var dir := Vector3(cos(angle), 0.0, sin(angle))
+		var query := PhysicsRayQueryParameters3D.create(walk, walk + dir * max_m, 1, exclude)
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or absf((hit["normal"] as Vector3).y) > 0.3:
+			continue
+		var n: Vector3 = hit["normal"]
+		n.y = 0.0
+		n = n.normalized()
+		var p: Vector3 = hit["position"]
+		out.append({"p": p, "n": n, "d": Vector2(p.x - walk.x, p.z - walk.z).length()})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["d"]) < float(b["d"]))
+	return out
+
+
+## Instancia un GLB en el mundo con su nombre y escala; null si el archivo no existe.
+func _load_model(path: String, node_name: String, model_scale: Vector3) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return null
+	var node := scene.instantiate() as Node3D
+	node.name = node_name
+	node.scale = model_scale
+	_world.add_child(node)
+	return node
+
+
+## Mesa del ajedrez: prueba los sitios de CHESS_TABLE_OFFSETS en orden y se queda con el primero cuya caja no solapa un muro
+## (la misma regla que comprueba test_furniture). Los que solapan se quitan. Si ninguno sirve, la mesa va en el primero.
+func _spawn_chess_table(furniture_script: Script) -> StaticBody3D:
+	var base := _demo_pos(CHESS_TABLE_STEP)
+	var first := Vector3.ZERO
+	for i in CHESS_TABLE_OFFSETS.size():
+		var floor_point := _walkable(base + CHESS_TABLE_OFFSETS[i]) - Vector3(0, WALKABLE_OFFSET, 0)
+		if i == 0:
+			first = floor_point
+		var body := furniture_script.call("place_prop", _world, "table", floor_point, 0.0, "Prop_mesa_ajedrez") as StaticBody3D
+		if body == null:
+			continue
+		if not _body_in_wall(body):
+			return body
+		_world.remove_child(body)
+		body.free()
+	return furniture_script.call("place_prop", _world, "table", first, 0.0, "Prop_mesa_ajedrez") as StaticBody3D
+
+
+## true si la caja de colisión de la pieza solapa un muro (capa 1). Misma regla que test_furniture._overlaps_wall.
+func _body_in_wall(body: StaticBody3D) -> bool:
+	var shape_node: CollisionShape3D = null
+	for child in body.get_children():
+		if child is CollisionShape3D:
+			shape_node = child
+	if shape_node == null or not (shape_node.shape is BoxShape3D):
+		return false
+	var size := (shape_node.shape as BoxShape3D).size
+	var box := BoxShape3D.new()
+	box.size = Vector3(size.x, 0.3, size.z)
+	var center := body.global_position + shape_node.position
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.transform = Transform3D(Basis(), Vector3(center.x, body.global_position.y + 0.5, center.z))
+	query.collision_mask = 1
+	query.exclude = [body.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## Ajedrez del sótano (GDD 6.8, 8; antes en C4): una mesa Kenney a escala real y, encima, el juego de ajedrez con solo las
+## piezas del mate en una (ChessMission.POSITION). starting-position.glb ya trae el tablero (nodo Board), así que no se coloca
+## board.glb aparte (quedaría duplicado en el suelo).
+func _place_chess_table() -> void:
+	var furniture_script: Script = load("res://scripts/world/furniture.gd")
+	if furniture_script == null or not ResourceLoader.exists(CHESS_SET):
+		return
+	# La mesa se apoya en el piso que da _walkable junto al punto del paso del sótano (no en la etiqueta de la sala).
+	var table := _spawn_chess_table(furniture_script)
+	if table == null:
+		return
+	_chess_table = table
+	var chess := (load(CHESS_SET) as PackedScene).instantiate() as Node3D
+	CHESS_MISSION.arrange(chess)
+	chess.name = "Prop_ajedrez"
+	_world.add_child(chess)
+	chess.global_position = furniture_script.call("surface_point", table)
+	chess.scale = Vector3.ONE * CHESS_SET_SCALE
+
+
+## Relojes de pared (B5, GDD 6.9): uno por nivel de la ruta. Se cuelgan en la pared más cercana a un punto
+## caminable de ese nivel, buscada con rayos horizontales a la altura de la cabeza (solo el mapa, capa 1).
+const CLOCK_RAY_M := 6.0 ## alcance de los rayos que buscan la pared
+const CLOCK_HEIGHT_M := 1.7 ## altura del centro del reloj sobre el piso
+const CLOCK_RAY_STEPS := 16
+
+## Iluminación de terror (C3, GDD 10): tubos fríos sin sombra sobre los caminos entre puntos de la ruta.
+const CORRIDOR_SPACING_M := 7.0 ## una luz de pasillo cada 6-8 m
+const CORRIDOR_FLICKER_SHARE := 0.3 ## el 30 % de las luces de pasillo parpadea al azar
+const LIGHT_HEIGHT_M := 2.4 ## altura del tubo sobre el piso
+const CORRIDOR_RANGE_M := 5.0 ## alcance de un tubo: corto, para que no ilumine las salas de linterna
+const GHOST_FLICKER_M := 6.0 ## las luces a esta distancia del fantasma o menos parpadean
+const ZONE_LIGHT_RADIUS_M := 12.0 ## una luz necesita una zona segura de su piso a esta distancia; si no, no tiene luz propia
+const DARK_RADIUS_M := 4.0 ## las salas de los pasos 2, 4 y 6 no tienen luz propia (radio aprox. de media sala): la linterna es necesaria
+const DARK_STEPS := ["p3_laboratorio_herramienta", "p2_coordinacion_herramienta", "subsuelo_almacen_herramienta"]
+const BASEMENT_RED_CLEAR_M := 7.0 ## ninguna luz roja del sótano a menos de esto de una sala de linterna (la misma distancia que test_bloque_c)
+const BASEMENT_RED_SPACING_M := 6.0 ## entre dos luces rojas del sótano
+const BASEMENT_RED_MAX := 3 ## como mucho tres luces rojas en el sótano
+const BASEMENT_RED_SEARCH_M := 14 ## alcance de la búsqueda de sitios alrededor de la mesa del sótano
+const LIGHT_SEED := 2026 ## misma disposición de luces en cada partida
+
+
+## Un reloj por piso 1 a 4, junto a la escalera (GDD 6.9): en el muro más cercano a un pie o nosing de la escalera de
+## su piso. El sótano no tiene escalera en el mapa (StairRamps), así que no lleva reloj.
+func _place_wall_clocks() -> void:
+	var space := get_world_3d().direct_space_state
+	var placed := 0
+	for floor_y in FLOOR_LEVELS:
+		if floor_y < 0.0:
+			continue
+		var landing := _stair_landing(floor_y)
+		if landing == Vector3.INF:
+			print("AVISO - no hay escalera en el piso %.2f m para el reloj" % floor_y)
+			continue
+		var wall := _nearest_wall(space, _walkable(landing), floor_y, CLOCK_STAIR_M)
+		if wall.is_empty():
+			print("AVISO - no hay pared junto a la escalera del piso %.2f m" % floor_y)
+			continue
+		var normal: Vector3 = wall["normal"]
+		var hit_pos: Vector3 = wall["position"]
+		var clock := WallClock.new()
+		clock.name = "Reloj_%d" % placed
+		_world.add_child(clock)
+		clock.global_position = Vector3(hit_pos.x, floor_y + CLOCK_HEIGHT_M, hit_pos.z) + normal * 0.03
+		clock.look_at(clock.global_position - normal, Vector3.UP)
+		placed += 1
+
+
+## Pie o nosing de una escalera (StairRamps.FLIGHTS) que está en el piso dado; Vector3.INF si no hay.
+func _stair_landing(floor_y: float) -> Vector3:
+	for flight in STAIR_RAMPS.FLIGHTS:
+		for end: Vector3 in [flight[1], flight[2]]:
+			if absf(end.y - floor_y) < 0.3:
+				return end
+	return Vector3.INF
+
+
+## Cambios del edificio (GDD 6.10, 6.12): la red de rutas se calcula una vez con los pasos, las salidas y las zonas; la
+## barricada inicial queda puesta antes de la primera muerte. El ascensor del piso 1 queda fuera de servicio (GDD 6.11).
+func _place_building_changes() -> void:
+	var targets: Array[Vector3] = []
+	for point in _points + _exit_points:
+		targets.append(point.global_position)
+	var doorways: Array[Vector3] = [] ## puertas: salidas y zonas seguras (la barricada no se pone junto a ellas)
+	for point in _exit_points:
+		doorways.append(point.global_position)
+	for node in get_tree().get_nodes_in_group("safe_zones"):
+		targets.append((node as Node3D).global_position)
+		doorways.append((node as Node3D).global_position)
+	building = BUILDING_CHANGES.new() as Node
+	building.name = "CambiosEdificio"
+	_world.add_child(building)
+	building.setup(_world, get_world_3d().navigation_map, targets, FLOOR_LEVELS, Game.final_key_seed, doorways)
+	building.start()
+	var hall := _walkable(_demo_pos("p1_hall_salida"))
+	var door := _world.get_node_or_null("PuertaSalida") as Node3D
+	var avoid := door.global_position if door != null else hall
+	var wall := {}
+	for candidate: Dictionary in _wall_hits(hall, 12.0):
+		var p: Vector3 = candidate["p"]
+		if Vector2(p.x - avoid.x, p.z - avoid.z).length() >= ELEVATOR_WALL_AWAY_M:
+			wall = candidate
+			break
+	if wall.is_empty():
+		print("AVISO - no hay muro para el ascensor del piso 1")
+		return
+	building.build_elevator(wall["p"], wall["n"], FLOOR_LEVELS[0])
+	var lift := building.get("elevator") as Node
+	var sign_label := lift.find_child("Aviso", true, false) as Label3D if lift != null else null
+	if sign_label != null:
+		sign_label.text = "FUERA DE\nSERVICIO"
+		sign_label.pixel_size = ELEVATOR_SIGN_PIXEL_M
+
+
+## Luces de pasillo (C3): un tubo cada CORRIDOR_SPACING_M m sobre el camino de la malla de navegación que une dos
+## puntos seguidos de la ruta. Solo donde hay una zona segura de su piso cerca y lejos de las salas de los pasos 2, 4 y 6.
+func _place_corridor_lights() -> void:
+	_rng.seed = LIGHT_SEED
+	var nav_map := get_world_3d().navigation_map
+	var zones := _zone_floors()
+	var dark := _dark_points()
+	var route: Array[Vector3] = []
+	for entry in DEMO_POINTS:
+		route.append(_walkable(Vector3(entry[2], entry[3], entry[4])))
+	for i in range(route.size() - 1):
+		var path := NavigationServer3D.map_get_path(nav_map, route[i], route[i + 1], true)
+		var carry := CORRIDOR_SPACING_M * 0.5
+		for k in range(1, path.size()):
+			var a: Vector3 = path[k - 1]
+			var b: Vector3 = path[k]
+			var seg := a.distance_to(b)
+			if seg <= 0.0:
+				continue
+			var t := carry
+			while t <= seg:
+				_try_corridor_light(_walkable(a.lerp(b, t / seg)), dark, zones)
+				t += CORRIDOR_SPACING_M
+			carry = t - seg
+	_assign_flicker()
+
+
+## Marca exactamente el 30 % (redondeado) de las luces de pasillo para que parpadeen, eligiendo al azar con la semilla fija.
+func _assign_flicker() -> void:
+	var order: Array[int] = []
+	for i in _corridor_lights.size():
+		order.append(i)
+	for i in range(order.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var tmp := order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var count := roundi(float(order.size()) * CORRIDOR_FLICKER_SHARE)
+	for k in count:
+		_corridor_lights[order[k]].set_meta("parpadea", true)
+
+
+func _try_corridor_light(walk: Vector3, dark: Array[Vector3], zones: Array[Vector3]) -> void:
+	if not _light_spot_ok(walk, dark, zones):
+		return
+	for other in _corridor_lights:
+		if _flat_distance(other.global_position, walk) < CORRIDOR_SPACING_M * 0.8:
+			return
+	var index := _corridor_lights.size()
+	var light := _make_light(walk + Vector3(0.0, LIGHT_HEIGHT_M - WALKABLE_OFFSET, 0.0), walk.y, Color(0.8, 0.92, 1.0), 1.1, CORRIDOR_RANGE_M, "LuzPasillo_%d" % index)
+	var lamp := _ceiling_lamp()
+	if lamp != null:
+		light.add_child(lamp)
+	light.set_meta("parpadea", false)
+	_corridor_lights.append(light)
+	_flicker_timers.append(_rng.randf_range(0.5, 3.0))
+	_blink_left.append(0.0)
+
+
+## Pantalla del data center (GDD 6.12, Normal): un monitor (computerScreen, CC0) en la pared más cercana al paso del data center.
+## Su cara muestra la pista en Normal; con E se lee en el panel como una nota. Si no hay pared, no se pone (aviso en consola).
+func _place_data_center_screen() -> void:
+	var room := _walkable(_demo_pos("p2_coordinacion_herramienta"))
+	var floor_y := room.y - WALKABLE_OFFSET
+	var size := Vector3(MONITOR_SIDE_M, MONITOR_SIDE_M * 0.7, 0.05)
+	var screen = DATA_CENTER_SCREEN.new()
+	screen.name = "PantallaDataCenter"
+	var model := FURNITURE_SCRIPT.fitted_model(MONITOR_MODEL, "max", MONITOR_SIDE_M) as Node3D
+	if model != null:
+		model.name = "Modelo"
+		screen.add_child(model)
+		size = model.get_meta("tamano", size)
+	var wall := _free_wall_spot(room, floor_y, size)
+	if wall.is_empty():
+		print("AVISO - no hay pared libre para la pantalla del data center")
+		screen.free()
+		return
+	var normal: Vector3 = wall["normal"]
+	var hit_pos: Vector3 = wall["position"]
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3(0.0, size.y * 0.5, 0.0)
+	screen.add_child(shape)
+	_world.add_child(screen)
+	screen.global_position = Vector3(hit_pos.x, floor_y + MONITOR_BASE_M, hit_pos.z) + normal * 0.06
+	screen.look_at(screen.global_position - normal, Vector3.UP) # el frente mira a la sala, como los relojes
+	screen.setup_face(Vector3(0.0, size.y * 0.5, size.z * 0.5 + 0.01))
+	screen.read_requested.connect(_on_note_read)
+
+
+## Pared del data center con sitio libre para la pantalla (F13): ni un muro ni un mueble en su caja. Los racks van contra los
+## muros, así que la pantalla busca el tramo de pared que no tocan. Devuelve {"position", "normal"} o {}.
+func _free_wall_spot(walk: Vector3, floor_y: float, size: Vector3) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	for wall in _wall_hits(walk, MONITOR_RAY_M):
+		var n: Vector3 = wall["n"]
+		var p: Vector3 = wall["p"]
+		if _near_board(p):
+			continue
+		var t := Vector3(-n.z, 0.0, n.x)
+		for s in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]:
+			var at := Vector3(p.x + t.x * float(s), floor_y, p.z + t.z * float(s))
+			var center := Vector3(at.x, floor_y + MONITOR_BASE_M + size.y * 0.5, at.z) + n * (size.z * 0.5 + 0.06)
+			var box := BoxShape3D.new()
+			box.size = size
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = box
+			query.transform = Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), center)
+			query.collision_mask = 2
+			if space.intersect_shape(query, 1).is_empty():
+				return {"position": at, "normal": n}
+	return {}
+
+
+## Luces rojas del sótano (GDD 10, C3): el sótano no tiene reloj ni zona segura, así que no pasan _light_spot_ok. Se buscan
+## puntos de la malla del piso del sótano, lo más cerca posible de su escalera (la mesa de ajedrez está junto a ella), a
+## BASEMENT_RED_CLEAR_M o más de cada sala de linterna y a BASEMENT_RED_SPACING_M o más de la siguiente luz roja.
+func _place_basement_emergency_lights() -> void:
+	var floor_y: float = FLOOR_LEVELS[FLOOR_LEVELS.size() - 1]
+	var nav_map := get_world_3d().navigation_map
+	var anchor := _walkable(_demo_pos(CHESS_TABLE_STEP))
+	var candidates: Array[Vector3] = []
+	for ix in range(-BASEMENT_RED_SEARCH_M, BASEMENT_RED_SEARCH_M + 1):
+		for iz in range(-BASEMENT_RED_SEARCH_M, BASEMENT_RED_SEARCH_M + 1):
+			# Consulta a la altura del piso del sótano: la malla de planta baja queda a casi 2 m y no se confunde con ella.
+			var raw := Vector3(anchor.x + float(ix), floor_y, anchor.z + float(iz))
+			var q := NavigationServer3D.map_get_closest_point(nav_map, raw)
+			if absf(q.y - floor_y) > 1.0 or _flat_distance(q, raw) > 0.5:
+				continue
+			if _flat_distance(q, anchor) < BASEMENT_RED_CLEAR_M:
+				continue
+			candidates.append(q)
+	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _flat_distance(a, anchor) < _flat_distance(b, anchor))
+	var dark := _dark_points()
+	var placed: Array[Vector3] = []
+	for q in candidates:
+		if placed.size() >= BASEMENT_RED_MAX:
+			break
+		var w := _walkable(q)
+		# Mismo piso que la sala de la mesa (la malla del sótano no está exactamente a -1.89 m: tiene pendientes).
+		if absf(w.y - anchor.y) > 0.3 or not _basement_spot_ok(w, dark, placed):
+			continue
+		var red := _make_light(w + Vector3(0.0, 1.2, 0.0), w.y, Color(1.0, 0.15, 0.1), 0.7, 4.0, "LuzEmergencia_Sotano_%d" % placed.size())
+		red.set_meta("parpadea", false)
+		placed.append(w)
+
+
+## Un punto del sótano sirve para una luz roja si está lejos de cada sala de linterna y de las otras luces rojas del sótano.
+func _basement_spot_ok(w: Vector3, dark: Array[Vector3], placed: Array[Vector3]) -> bool:
+	for d in dark:
+		if _flat_distance(w, d) < BASEMENT_RED_CLEAR_M:
+			return false
+	for p in placed:
+		if _flat_distance(w, p) < BASEMENT_RED_SPACING_M:
+			return false
+	return true
+
+
+## Luces rojas de emergencia (C3): una junto a cada reloj de pared, que va en la pared más cercana a la escalera del piso.
+## No se ponen en salas sin zona segura ni en las salas de los pasos 2, 4 y 6.
+func _place_emergency_lights() -> void:
+	var zones := _zone_floors()
+	var dark := _dark_points()
+	var n := 0
+	for node in get_tree().get_nodes_in_group("wall_clocks"):
+		var clock := node as Node3D
+		var front := clock.global_position + clock.global_transform.basis.z * 0.5 + Vector3(0.0, -0.3, 0.0)
+		var spot := _walkable(front)
+		if not _light_spot_ok(spot, dark, zones):
+			continue
+		var red := _make_light(front, spot.y, Color(1.0, 0.15, 0.1), 0.7, 4.0, "LuzEmergencia_%d" % n)
+		red.set_meta("parpadea", false)
+		n += 1
+
+
+## Un punto sirve para una luz si tiene una zona segura de su mismo piso a ZONE_LIGHT_RADIUS_M o menos,
+## y no está en una sala de las que necesitan linterna.
+func _light_spot_ok(walk: Vector3, dark: Array[Vector3], zones: Array[Vector3]) -> bool:
+	for d in dark:
+		if _flat_distance(walk, d) < DARK_RADIUS_M and absf(walk.y - d.y) < 1.5:
+			return false
+	for z in zones:
+		if _flat_distance(walk, z) <= ZONE_LIGHT_RADIUS_M and absf(walk.y - z.y) < 0.6:
+			return true
+	return false
+
+
+## Posiciones caminables de las salas de DARK_STEPS.
+func _dark_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for step in DARK_STEPS:
+		out.append(_walkable(_demo_pos(step)))
+	return out
+
+
+## Puntos caminables de las zonas seguras (un punto por piso).
+func _zone_floors() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for entry in SAFE_ZONES:
+		out.append(_walkable(Vector3(entry[1], entry[2], entry[3])))
+	return out
+
+
+## Luz omni sin sombra en la posición dada. walk_y es la altura del piso caminable (para las pruebas y el mismo piso).
+func _make_light(at: Vector3, walk_y: float, color: Color, energy: float, light_range: float, light_name: String) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.name = light_name
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = light_range
+	light.shadow_enabled = false
+	light.set_meta("energia_base", energy)
+	light.set_meta("piso_y", walk_y)
+	_world.add_child(light)
+	light.global_position = at
+	return light
+
+
+## Lámpara de techo real (T4) bajo la luz del pasillo: su borde inferior queda a CEILING_LAMP_BOTTOM_M del piso (la luz está a LIGHT_HEIGHT_M).
+## null si falta el modelo.
+func _ceiling_lamp() -> Node3D:
+	var lamp := FURNITURE_SCRIPT.fitted_model(CEILING_LAMP_MODEL, "xz", CEILING_LAMP_SIDE_M) as Node3D
+	if lamp == null:
+		return null
+	lamp.name = "Lampara"
+	# fitted_model deja el borde inferior del modelo en y = 0 (local al padre); aquí se baja hasta la altura pedida.
+	lamp.position.y = CEILING_LAMP_BOTTOM_M - LIGHT_HEIGHT_M
+	return lamp
+
+
+## true si el punto está a menos de 2.2 m de una pizarra (D2).
+func _near_board(point: Vector3) -> bool:
+	for board in _world.find_children("Pizarra_*", "Node3D", true, false):
+		if _flat_distance(point, (board as Node3D).global_position) < 2.2:
+			return true
+	return false
+
+
+## Pared más cercana a un punto caminable, con rayos horizontales a la altura de la cabeza. Diccionario vacío si no hay.
+func _nearest_wall(space: PhysicsDirectSpaceState3D, walk: Vector3, floor_y: float, max_m: float = CLOCK_RAY_M) -> Dictionary:
+	var best := {}
+	var best_d := max_m
+	var origin := Vector3(walk.x, floor_y + 1.4, walk.z)
+	for k in CLOCK_RAY_STEPS:
+		var angle := TAU * float(k) / float(CLOCK_RAY_STEPS)
+		var dir := Vector3(cos(angle), 0.0, sin(angle))
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * max_m)
+		query.collision_mask = 1
+		query.exclude = _snap_exclusions()
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or absf((hit["normal"] as Vector3).y) > 0.3:
+			continue
+		# La pared de una pizarra (D2) no lleva reloj: el reloj va a otra pared de la sala.
+		if _near_board(hit["position"]):
+			continue
+		var d := origin.distance_to(hit["position"])
+		if d < best_d:
+			best_d = d
+			best = hit
+	return best
+
+
+## Muerte (B6, GDD 6.10): fundido a negro de 1 s, mensaje con los minutos perdidos, reaparición en la
+## última zona segura y fantasma reubicado. La dificultad fija los minutos (Game.preset).
+func _on_player_died() -> void:
+	var lost: float = Game.preset()["lost_minutes_on_death"]
+	hud.show_message("Te alcanzó. Perdiste %d minutos." % int(lost), 3.0)
+	if building != null:
+		hud.show_subtitle(building.on_death(), 5.0) # GDD 6.10: el edificio cambia y se anuncia en el HUD
+	student.input_locked = true
+	await _fade(1.0)
+	_show_death_text(true) # el texto aparece con la pantalla en negro y se queda mientras vuelve la luz
+	student.respawn()
+	_relocate_ghost()
+	await _fade(0.0)
+	_show_death_text(false)
+	student.input_locked = false
+
+
+## Texto de la pantalla de muerte (GDD 6.10): aparece sobre el fundido a negro y se quita antes de reaparecer.
+func _show_death_text(on: bool) -> void:
+	_death_label.text = NARRATIVA.DEATH_TEXT
+	_death_label.visible = on
+
+
+## Fundido de la capa negra hasta alpha (segundos de duración).
+func _fade(alpha: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(_fade_rect, "color:a", alpha, FADE_S)
+	await tween.finished
+
+
+## Fantasma (B6): va al punto de la ruta o de un escondite más lejano de la zona de reaparición, y ese punto pasa a ser su casa.
+func _relocate_ghost() -> void:
+	var from: Vector3 = Game.last_safe_position if Game.has_last_safe else student.global_position
+	var best := ghost.global_position
+	var best_d := -1.0
+	var candidates: Array[Vector3] = []
+	for point in _points:
+		candidates.append(_walkable(point.global_position + Vector3(0.0, 0.4, 0.0)))
+	for node in get_tree().get_nodes_in_group("hide_spots"):
+		candidates.append((node as Node3D).global_position + Vector3(0.0, WALKABLE_OFFSET, 0.0))
+	for point in candidates:
+		var d := from.distance_to(point)
+		if d > best_d:
+			best_d = d
+			best = point
+	ghost.relocate_home(best)
+
+
+## Escondites (B2, GDD 6.6, S3): en cada sala de la ruta, detrás de una pieza del mobiliario que ya existe: una pizarra
+## móvil ("pizarra"), una mesa ("mesa") o un cubículo de docentes ("cubiculo"). Para cada pieza se prueban sus cuatro caras
+## a HIDE_LEE_M de su caja, la que queda más lejos del punto de la sala primero (la pieza queda entre el escondite y la sala).
+## Un sitio sirve si es caminable (la malla lo confirma), está lejos de las piezas de misión y libre de muros y muebles
+## (open_spot), y no queda a menos de HIDE_GAP_M de otro escondite. Son volúmenes sin colisión (HideSpot).
+const HIDE_LEE_M := 0.6 ## distancia del escondite a la caja de la pieza que lo cubre
+const HIDE_SUPPORT_KINDS := ["free_board", "table", "desk"] ## piezas que pueden cubrir un escondite (furniture.gd)
+
+
+func _place_hide_spots() -> void:
+	var space := get_world_3d().direct_space_state
+	var exclude := _snap_exclusions()
+	var placed: Array[Vector3] = []
+	var pieces := _world.find_children("Mueble_*", "StaticBody3D", true, false)
+	for entry: Array in HIDE_ROOMS:
+		var room := _route_room_index(str(entry[1]))
+		var center := _walkable(_demo_pos(entry[1]))
+		var sites: Array = [] ## [distancia al punto de la sala, punto del piso, tipo de apoyo]
+		for piece_v in pieces:
+			var piece := piece_v as StaticBody3D
+			if int(piece.get_meta("sala", -1)) != room:
+				continue
+			var kind := FURNITURE_SCRIPT.piece_kind(piece)
+			if kind not in HIDE_SUPPORT_KINDS:
+				continue
+			var apoyo := _support_kind(piece, kind)
+			for point in FURNITURE_SCRIPT.lee_points(piece, HIDE_LEE_M):
+				sites.append([_flat_distance(point, center), point, apoyo])
+		sites.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+		var count := 0
+		for site: Array in sites:
+			if count >= HIDE_PER_ROOM:
+				break
+			var walk := _walkable(site[1])
+			if not _hide_site_ok(walk, center, placed):
+				continue
+			if not FURNITURE_SCRIPT.open_spot(space, walk, exclude):
+				continue
+			var spot := HideSpot.new()
+			spot.setup(str(entry[0]), str(site[2]))
+			spot.name = "Escondite_%s_%d" % [spot.zone_id, placed.size()]
+			_world.add_child(spot)
+			spot.global_position = walk - Vector3(0, WALKABLE_OFFSET, 0)
+			placed.append(walk)
+			count += 1
+		if count < HIDE_PER_ROOM:
+			print("AVISO - la sala %s solo tiene %d escondites colocados" % [entry[1], count])
+
+
+## Tipo de apoyo de un escondite: pizarra móvil, mesa o cubículo (un escritorio con panel a 1.2 m).
+func _support_kind(piece: StaticBody3D, kind: String) -> String:
+	if kind == "free_board":
+		return "pizarra"
+	if kind == "desk":
+		for other in _world.find_children("Mueble_panel*", "StaticBody3D", true, false):
+			if _flat_distance((other as Node3D).global_position, piece.global_position) < 1.2:
+				return "cubiculo"
+	return "mesa"
+
+
+## Índice de sala (ROUTE_ROOM_KINDS) del paso dado; -1 si no es un paso de la ruta.
+func _route_room_index(step_id: String) -> int:
+	for i in ROUTE_ROOM_KINDS.size():
+		if str(ROUTE_ROOM_KINDS[i][0]) == step_id:
+			return i
+	return -1
+
+
+## Puntos caminables de la rejilla alrededor de una sala, del más cercano a HIDE_IDEAL_M al más lejano.
+## Un punto de la rejilla vale si _walkable lo deja donde está (un muro o el vacío lo desplazan).
+func _hide_candidates(center: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var steps := int(HIDE_RANGE_M / HIDE_GRID_M)
+	for ix in range(-steps, steps + 1):
+		for iz in range(-steps, steps + 1):
+			var raw := center + Vector3(ix * HIDE_GRID_M, 0.0, iz * HIDE_GRID_M)
+			var d := _flat_distance(raw, center)
+			if d < HIDE_GRID_M or d > HIDE_RANGE_M:
+				continue
+			var walk := _walkable(raw)
+			if _flat_distance(walk, raw) <= 0.3:
+				out.append(walk)
+	out.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return absf(_flat_distance(a, center) - HIDE_IDEAL_M) < absf(_flat_distance(b, center) - HIDE_IDEAL_M))
+	return out
+
+
+## Un sitio sirve si queda en la sala, sobre la malla de navegación y lejos de piezas y otros escondites.
+## Se elige antes que el mobiliario (que lo evita a su vez): no hay muebles en la sala al colocarlo.
+func _hide_site_ok(walk: Vector3, center: Vector3, placed: Array[Vector3]) -> bool:
+	if _flat_distance(walk, center) > HIDE_RANGE_M or absf(walk.y - center.y) > HIDE_FLOOR_TOL_M:
+		return false
+	var on_nav := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, walk)
+	# La malla queda 0.5-0.7 m bajo el piso de colisión (README, A4); una superficie de mueble queda más arriba.
+	if _flat_distance(on_nav, walk) > 0.3 or absf(on_nav.y - (walk.y - WALKABLE_OFFSET)) > 0.9:
+		return false
+	for point in _all_points():
+		if _flat_distance(walk, point.global_position) < HIDE_PIECE_CLEAR_M:
+			return false
+	for node in get_tree().get_nodes_in_group(NARRATIVA.NOTE_GROUP):
+		if _flat_distance(walk, (node as Node3D).global_position) < HIDE_PIECE_CLEAR_M:
+			return false
+	if _chess_table != null and _flat_distance(walk, _chess_table.global_position) < HIDE_PIECE_CLEAR_M:
+		return false
+	if _final_key != null and _flat_distance(walk, _final_key.global_position) < HIDE_PIECE_CLEAR_M:
+		return false
+	for other in placed:
+		if _flat_distance(walk, other) < HIDE_GAP_M:
+			return false
+	return true
+
+
+## Distancia en el plano horizontal (x, z).
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _start_ambient() -> void:
+	if not ResourceLoader.exists(AMBIENT):
+		return
+	var stream := load(AMBIENT) as AudioStream
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	_ambient = AudioStreamPlayer.new()
+	_ambient.stream = stream
+	_ambient.volume_db = -10.0
+	add_child(_ambient)
+	_ambient.play()
+
+
+func _on_step_used(step_id: String, ok: bool) -> void:
+	if not ok and Game.is_exit_step(step_id):
+		hud.show_message("La puerta no abre. Te faltan piezas del proyecto.")
+
+
+func _build_student() -> Student:
+	var body := Student.new()
+	body.name = "Student"
+	var col := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	col.shape = capsule
+	body.add_child(col)
+
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0, 1.6, 0)
+	body.add_child(head)
+
+	var cam := Camera3D.new()
+	cam.name = "Camera"
+	head.add_child(cam)
+
+	var light := SpotLight3D.new()
+	light.name = "Flashlight"
+	light.spot_range = 14.0
+	light.spot_angle = 30.0
+	light.light_energy = 3.0
+	cam.add_child(light)
+
+	var phone := Phone.new()
+	phone.name = "Phone"
+	body.add_child(phone)
+	return body
+
+
+func _build_ghost() -> Ghost:
+	var g := Ghost.new()
+	g.name = "Ghost"
+	var col := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.8
+	col.shape = capsule
+	g.add_child(col)
+	var agent := NavigationAgent3D.new()
+	agent.name = "NavigationAgent3D"
+	g.add_child(agent)
+	return g
