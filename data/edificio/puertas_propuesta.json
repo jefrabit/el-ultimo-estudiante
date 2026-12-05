@@ -1,0 +1,338 @@
+{
+ "schema_version": 1,
+ "nota": "PROPUESTA derivada de recintos.json para poder recorrer el edificio en el visor. No reemplaza la fuente única: las puertas de la lámina manda. Cada entrada es un Supuesto de acceso con su regla y su motivo; se revisa en sitio (08 P-27).",
+ "fecha": "2026-11-18",
+ "origen": "recintos.json",
+ "reglas": {
+  "objetivo": "escalera y ascensor del mismo nivel",
+  "prioridad_vecino": "recinto ya alcanzable; tipo circulación; muro compartido más largo",
+  "puerta_a_escalera": "sólo en el descanso de piso, con el vano desplazado hacia el acceso de la lámina",
+  "ascensor": "abre al hall; a la escalera sólo si no hay muro compartido con el hall",
+  "muro_minimo_m": 1.1,
+  "margen_jamba_m": 0.2,
+  "ancho_minimo_m": 0.7,
+  "anchos_m": {
+   "aula": 1.2,
+   "laboratorio": 1.2,
+   "auditorio": 1.2,
+   "sala": 1.0,
+   "oficina": 1.0,
+   "circulacion": 1.0,
+   "nucleo": 0.9,
+   "sshh": 0.8,
+   "data_center": 0.9,
+   "deposito": 0.8,
+   "otro": 0.8
+  },
+  "tolerancia_muro_m": {
+   "normal": 0.6,
+   "tecnico": 0.65
+  }
+ },
+ "total": 18,
+ "resumen": {
+  "SS": {
+   "propuestas": 2,
+   "alcanzables_lamina": 4,
+   "alcanzables_con_propuesta": 6,
+   "recintos": 6
+  },
+  "N1": {
+   "propuestas": 3,
+   "alcanzables_lamina": 9,
+   "alcanzables_con_propuesta": 12,
+   "recintos": 12
+  },
+  "N2": {
+   "propuestas": 4,
+   "alcanzables_lamina": 16,
+   "alcanzables_con_propuesta": 20,
+   "recintos": 20
+  },
+  "N3": {
+   "propuestas": 5,
+   "alcanzables_lamina": 8,
+   "alcanzables_con_propuesta": 19,
+   "recintos": 19
+  },
+  "N4": {
+   "propuestas": 4,
+   "alcanzables_lamina": 21,
+   "alcanzables_con_propuesta": 27,
+   "recintos": 27
+  }
+ },
+ "sin_acceso": [],
+ "puertas": [
+  {
+   "id": "SS-PROP-01",
+   "nivel": "SS",
+   "desde": "SS-ASCENSOR",
+   "hacia": "SS-RAMPA21",
+   "ancho_m": 0.9,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    15.7,
+    16.09
+   ],
+   "muro_compartido_m": 2.19,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "SS-PROP-02",
+   "nivel": "SS",
+   "desde": "SS-R01",
+   "hacia": "SS-PLAYA",
+   "ancho_m": 1.0,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    14.39,
+    5.85
+   ],
+   "muro_compartido_m": 5.99,
+   "motivo": "el recinto no tiene camino de puertas a la escalera del nivel"
+  },
+  {
+   "id": "N1-PROP-01",
+   "nivel": "N1",
+   "desde": "N1-R03",
+   "hacia": "N1-ESCALERA",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    17.15,
+    12.63
+   ],
+   "muro_compartido_m": 3.47,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N1-PROP-02",
+   "nivel": "N1",
+   "desde": "N1-SSHH-DAMAS",
+   "hacia": "N1-SSHH-VARONES",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    20.48,
+    17.96
+   ],
+   "muro_compartido_m": 3.23,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N1-PROP-03",
+   "nivel": "N1",
+   "desde": "N1-ASCENSOR",
+   "hacia": "N1-HALL",
+   "ancho_m": 0.9,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    14.28,
+    16.68
+   ],
+   "muro_compartido_m": 1.92,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N2-PROP-01",
+   "nivel": "N2",
+   "desde": "N2-R04",
+   "hacia": "N2-S01",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    3.87,
+    2.18
+   ],
+   "muro_compartido_m": 3.58,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N2-PROP-02",
+   "nivel": "N2",
+   "desde": "N2-GABINETE",
+   "hacia": "N2-R02",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    7.98,
+    26.69
+   ],
+   "muro_compartido_m": 5.83,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N2-PROP-03",
+   "nivel": "N2",
+   "desde": "N2-ASCENSOR",
+   "hacia": "N2-HALL",
+   "ancho_m": 0.9,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    14.24,
+    16.88
+   ],
+   "muro_compartido_m": 2.01,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N2-PROP-04",
+   "nivel": "N2",
+   "desde": "N2-DUCTOPARAINSTALACIONES",
+   "hacia": "N2-DATACENTER",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    17.17,
+    29.23
+   ],
+   "muro_compartido_m": 1.5,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N3-PROP-01",
+   "nivel": "N3",
+   "desde": "N3-R02",
+   "hacia": "N3-R03",
+   "ancho_m": 0.9,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    14.21,
+    27.57
+   ],
+   "muro_compartido_m": 6.02,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N3-PROP-02",
+   "nivel": "N3",
+   "desde": "N3-GABINETE",
+   "hacia": "N3-R03",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    8.3,
+    26.37
+   ],
+   "muro_compartido_m": 5.78,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N3-PROP-03",
+   "nivel": "N3",
+   "desde": "N3-ASCENSOR",
+   "hacia": "N3-HALL",
+   "ancho_m": 0.9,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    14.23,
+    16.89
+   ],
+   "muro_compartido_m": 2.0,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N3-PROP-04",
+   "nivel": "N3",
+   "desde": "N3-R05",
+   "hacia": "N3-HALL",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    11.41,
+    9.23
+   ],
+   "muro_compartido_m": 5.84,
+   "motivo": "el recinto no tiene camino de puertas a la escalera del nivel"
+  },
+  {
+   "id": "N3-PROP-05",
+   "nivel": "N3",
+   "desde": "N3-R06",
+   "hacia": "N3-S01",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    4.19,
+    2.28
+   ],
+   "muro_compartido_m": 3.44,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N4-PROP-01",
+   "nivel": "N4",
+   "desde": "N4-ASCENSOR",
+   "hacia": "N4-HALL",
+   "ancho_m": 0.9,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    14.18,
+    16.84
+   ],
+   "muro_compartido_m": 2.08,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N4-PROP-02",
+   "nivel": "N4",
+   "desde": "N4-R01",
+   "hacia": "N4-C08",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    11.98,
+    27.32
+   ],
+   "muro_compartido_m": 1.48,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N4-PROP-03",
+   "nivel": "N4",
+   "desde": "N4-DUCTO",
+   "hacia": "N4-C09",
+   "ancho_m": 0.8,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    17.13,
+    28.98
+   ],
+   "muro_compartido_m": 1.65,
+   "motivo": "el recinto no tiene puerta en la lámina"
+  },
+  {
+   "id": "N4-PROP-04",
+   "nivel": "N4",
+   "desde": "N4-SECRETARIA",
+   "hacia": "N4-HALL",
+   "ancho_m": 1.0,
+   "tipo": "propuesta",
+   "hojas": 1,
+   "centro_m": [
+    5.69,
+    8.43
+   ],
+   "muro_compartido_m": 5.09,
+   "motivo": "el recinto no tiene camino de puertas a la escalera del nivel"
+  }
+ ]
+}

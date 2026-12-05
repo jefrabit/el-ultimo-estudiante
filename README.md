@@ -53,9 +53,23 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 | `scripts/hud/` | `hud.gd`: batería, reloj y mensajes |
 | `scripts/main.gd` | Monta mapa, estudiante, fantasma, puntos de la demo y HUD |
 | `scripts/tests/` | Pruebas de reglas y de humo |
+| `scripts/world/building/` | Constructor del edificio real (T1): datos, regularización, muros, losas y API por recinto |
+| `data/edificio/` | Copias de `docs/edificio/datos/recintos.json` y `puertas_propuesta.json` (ver abajo) |
+| `scenes/mapa/edificio_real.tscn` | Edificio real de la Facultad, construido al arrancar (no es la escena principal todavía) |
 | `scenes/mapa/poli_bloco_c.tscn` | Copia de PoliBlocoC sin puntos de interés ni portales (ver abajo) |
 | `assets_externos/` | Sonido y modelos CC0, con `FUENTES_Y_LICENCIAS.md` |
 | `data/`, `assets/`… | Recursos de PoliMap (MIT, ver `LICENSE`) |
+
+## Edificio real (T1, odd/tasks/edificio-real.md, S1, S2, S4)
+
+- **Fuente de datos.** `data/edificio/recintos.json` y `data/edificio/puertas_propuesta.json` son copias de `docs/edificio/datos/`. La fuente de verdad sigue siendo `docs/`: si cambian, se vuelven a copiar aquí (las copias son idénticas por hash).
+- **Constructor.** `scenes/mapa/edificio_real.tscn` lee las copias y arma los 5 niveles (SS a N4; la azotea no está en el dato). Sus constantes documentan el mapeo: plano x (Este) → +X, plano y (Norte) → −Z, metros; NPT 0.00 / 3.50 / 7.00 / 10.50 / 14.00; losa de 0.25 m bajo el NPT; muros de 3.25 m.
+- **Port del visor.** Regularización de la planta (juntar esquinas, cerrar T, reparar polígonos, vestíbulos y reproyección de puertas), los tres parches manuales (sala de trabajo N3 al hall, entrada de SS-R01, entrada de los ascensores al oeste), muros con vanos y losas con hueco de escalera. Verificado contra el visor con Node: vértices a 3·10⁻⁶ m y centros de puerta a 2·10⁻⁶ m.
+- **Colisión.** Muros y losas son `StaticBody3D` en la capa 1 (`WALL_MASK`).
+- **API por código de recinto** (`building_builder.gd`): `room_center(codigo)`, `room_polygon(codigo)`, `room_level(codigo)`, `rooms_on(nivel)`, `level_y(nivel)`, `doors_of(codigo)`, `wall_segments(nivel)`, `stair_polygons(nivel)` y `elevator_polygon(nivel)` (ganchos para T2). Cada recinto también es un nodo `Recintos/<codigo>` con metadatos.
+- **Diferencias deliberadas con el visor:** las puertas exteriores sí abren vano (el visor las deja cerradas); los muros miden 3.25 m, no 2.70 m; un solape colineal se construye una sola vez; en un empate de vano se elige el muro que comparte el recinto de la puerta. Las reglas de escalera (caja y descanso sin muro, lados abiertos, baranda) y la malla de navegación son de T2 y no están.
+- **Defectos de datos conocidos** (la prueba los reporta, no falla por ellos): `SS-P07` (un muro de SS-DEPLIMPIEZA cruza el vano) y `N2-P14` (el muro HALL/SS.HH. damas termina 0.4 m antes de la puerta).
+- **Prueba:** `godot --headless --path juego res://scenes/tests/test_edificio.tscn` (construcción en menos de 2 s, 86 recintos, losas, vanos, muros, duplicados, centros, hueco de escalera y ganchos).
 
 ## Cambios sobre PoliMap
 
@@ -72,6 +86,7 @@ Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobr
 
 Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_rules.tscn`: reglas del GDD y de misiones.
+- `godot --headless res://scenes/tests/test_edificio.tscn`: edificio real (T1): 86 recintos por nivel, losas a su altura, vanos cruzables, muros bloqueantes sin duplicar, centros dentro de su polígono y construcción en menos de 2 s.
 - `godot --headless res://scenes/tests/test_smoke.tscn`: suelo, fantasma, los 8 pasos sobre zona caminable, alcanzabilidad desde el spawn (A2), pisos de la ruta, zonas seguras por piso y piezas en el piso de su paso (A4).
 - `godot --headless res://scenes/tests/test_furniture.tscn`: muebles por sala y capa 2; mobiliario real de `main.gd` sin solapes con los caminos (A3).
 - `godot --headless res://scenes/tests/test_phone_view.tscn`: teléfono visible y su pantalla.
