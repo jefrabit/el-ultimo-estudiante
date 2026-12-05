@@ -26,6 +26,8 @@ const PROGRAMS := [
 	},
 ]
 
+var title := TITLE ## título del panel: la pantalla del laboratorio, u otro título si es una opcional (GDD 6.8)
+var fixed_program: Dictionary = {} ## programa fijo (opcionales); vacío = uno del pool al azar (la ruta)
 var _round: Dictionary = {}
 var _open := false
 var _rng := RandomNumberGenerator.new()
@@ -49,7 +51,7 @@ func open_with(program: Dictionary) -> void:
 	_round = program
 	_open = true
 	if hud != null:
-		hud.ask_text(TITLE, String(program["code"]) + "\n\nEscribe lo que imprime:", "0")
+		hud.ask_text(title, String(program["code"]) + "\n\nEscribe lo que imprime:", "0")
 	line("Pantalla del laboratorio: escribe lo que imprime el programa.")
 
 
@@ -72,6 +74,12 @@ func answer_text(text: String) -> bool:
 		result("Correcto: el programa imprime lo que dijiste.", true)
 		complete()
 		return true
+	if optional:
+		# Opcional (GDD 6.8): un error no cuesta tiempo ni acerca al fantasma; solo no da la pista.
+		if hud != null:
+			hud.set_panel_error("No es lo que imprime el programa. Inténtalo de nuevo.")
+		result("Incorrecto.", false)
+		return false
 	Game.add_lost_minutes(PuzzleMission.WRONG_PENALTY_MIN)
 	if ghost != null:
 		ghost.pull_toward_student()
@@ -83,6 +91,9 @@ func answer_text(text: String) -> bool:
 
 func _on_anchor_used(_p_student: Student) -> void:
 	if not is_current() or _open:
+		return
+	if not fixed_program.is_empty():
+		open_with(fixed_program)
 		return
 	open_with(PROGRAMS[_rng.randi_range(0, PROGRAMS.size() - 1)])
 

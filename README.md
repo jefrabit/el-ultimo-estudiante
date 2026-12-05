@@ -59,6 +59,8 @@ Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_accesos.tscn`: búsqueda con linterna en el sótano (GDD 8.2 paso 6, S4.6): a oscuras no se revisa, una caja vacía suena el error y la carpeta completa el paso; cinco herramientas con nombre y visual propio; línea de herramientas del HUD (T3a).
 - `godot --headless res://scenes/tests/test_misiones_5_8.tscn`: misiones 5-8 (mobiliario-y-misiones T4): circuito de la pizarra del Aula 01 (entradas con E, salida confirmada, error con 10 min; S4.5), búsqueda con linterna (S4.6), código de 4 dígitos en el mundo y no en el HUD (S4.7), sin ajedrez ni ping-pong (S7) y todos los sitios de la llave final alcanzables y libres de muebles (R2).
 - `godot --headless res://scenes/tests/test_misiones_1_4.tscn`: misiones 1-3 de la ruta (mobiliario-y-misiones T3, S4.1-S4.3): búsqueda con post-it y terminal que entrega la llave del laboratorio, programa del laboratorio con la llave (error = 10 min) y sigilo con fantasma guardia y copia en la PC.
+- `godot --headless res://scenes/tests/test_opcionales.tscn`: opcionales (GDD 6.8): reparto 2 por piso 1 a 4, alcance desde el spawn, escaleras y ruta, sin bloqueo, mobiliario sin tapar, una pista cobrada una vez, registro y Pesadilla.
+- `godot --headless res://scenes/tests/test_opcionales_pistas.tscn`: cada opcional por su mecánica (un intento malo no la completa; el bueno la completa y muestra su pista en el HUD y en el registro) y las pistas citan datos reales del juego.
 - Arranque: `godot --headless --quit-after 200 res://scenes/main.tscn` sin líneas `ERROR`.
 - Diagnóstico de posiciones: `scenes/tests/diag_points.tscn` (informativo).
 
@@ -175,14 +177,28 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 - **Pruebas nuevas o extendidas:** `test_accesos` (llave del decano, llave final por semilla y alcance, pistas por preset, dos salidas, herramientas con modelos importados); `test_full_run` recoge la llave final antes de salir; `test_smoke` comprueba la alcanzabilidad de la salida de servicio y de la llave final; `test_modelos` incluye los cuatro GLB nuevos y sus licencias.
 - **Pendiente de revisar jugando:** la puerta de servicio y la llave final están en su sitio según la malla, pero no se han visto con luz. Los sustitutos de herramienta son formas aproximadas.
 
-## Misiones opcionales (T6, GDD 6.8, S4)
+## Misiones opcionales (GDD 6.8; mobiliario-y-misiones T5)
 
-- `scripts/missions/optional_missions.gd`: catálogo de 8 misiones (2 por piso en los pisos 1 a 4; ninguna en el sótano, GDD 8). Cada una reutiliza un tipo de misión de la ruta (búsqueda, interruptores, puzle, pizarra) con su pista y su recompensa: batería, página de diario o dato de la llave final.
-- No son pasos de la ruta: no cambian la salida ni la llave final, se hacen en cualquier orden y el registro del teléfono las marca `[ ] Opcional` o `[x] Opcional`.
-- `scripts/missions/optional_part.gd`: pieza de una opcional; responde a su misión y no al orden de la ruta.
-- `test_opcionales`: reparto por piso, alcance desde el spawn por la malla, 3 m de las escaleras del piso y de los pasos de la ruta del piso, recompensa cobrada una sola vez y registro.
-- **Piso 2 (decisión del padre):** sus dos misiones están a 1.5 m o más de los pasos de la ruta y de las escaleras del piso, en lugar de 3 m; el resto de pisos mantiene 3 m. Las piezas opcionales van en la capa de colisión 2: se miran, pero no bloquean escaleras ni ruta (`optional_part.gd`).
-- **Pesadilla (GDD 6.12):** el dato de la llave final de las recompensas se cambia por una página de diario, sin ubicación. Novato y Normal conservan el dato.
+`scripts/missions/optional_missions.gd`: 8 misiones, 2 por piso en los pisos 1 a 4 (ninguna en el sótano, GDD 8). No son pasos de la ruta: se hacen en cualquier orden, no cambian la salida ni la llave final y no bloquean nada. Cada una usa un reto distinto del GDD 6.8 y entrega una **pista** para la ruta, en el HUD y en el registro del teléfono (`Tab`). Ya no dan batería ni páginas de diario.
+
+| ID | Piso | Reto (GDD 6.8) | Tarea | Pista |
+|---|---|---|---|---|
+| O1 `opc_p1_examen_hall` | 1 | Búsqueda con linterna | Revisar 4 puntos con la linterna (F); a oscuras no se revisa | Circuito del aula: con A=0, B=0, C=1 la salida vale 1 |
+| O2 `opc_p1_sigilo_planta` | 1 | Sigilo | Llegar a la marca dorada del pasillo sin que el fantasma te vea | Orden del código: piso 3, piso 2, piso 1 y sótano |
+| O3 `opc_p2_binario_data_center` | 2 | Académico (pizarra) | Escribir el resultado del binario | Breakers: los primos van arriba, patrón 0110 |
+| O4 `opc_p2_script_servidor` | 2 | Académico (programa) | Escribir lo que imprime el programa | `range(a, b)` no incluye b (usa `range` la ruta) |
+| O5 `opc_p3_ruta_pasillo` | 3 | Ruta de tiempo | Encender 4 interruptores en 45 s; vencido, se reinician | La clave del post-it de la investigación tiene 3 dígitos y está en uno de 4 puntos |
+| O6 `opc_p3_estadistica` | 3 | Académico (programa) | Escribir lo que imprime el programa | `x // y` descarta el resto; `a[-1]` es el último (usa la ruta) |
+| O7 `opc_p4_post_it` | 4 | Búsqueda | Revisar 4 puntos (sin linterna) | Escondites: pulsa C junto a una pizarra o una mesa |
+| O8 `opc_p4_sigilo_pasillo` | 4 | Sigilo | Llegar a la marca del pasillo sin ser visto | Reloj: el tramo de máxima presión empieza a las 2:00 a. m. |
+
+- **Intento malo:** no completa ni cuesta tiempo. O1: a oscuras o en un punto vacío no; O3: una respuesta errónea no; O4 y O6: un error no cobra minutos ni acerca al fantasma; O5: la ventana vencida reinicia los interruptores; O2 y O8: si el fantasma persigue, el sigilo falla.
+- **Reutiliza** `SearchMission` (`needs_light`, la linterna del teléfono), `SneakMission`, `WhiteboardMission`, `AlgorithmMission` (programa fijo de la opcional, `fixed_program`) y `SwitchMission` (ventana de tiempo). **No** usa `SearchMission.enable_terminal` ni `SneakMission.enable_route`: el primero pide una terminal con clave (ya es el paso 1 de la ruta) y el segundo repite la misión de la secretaría (paso 3); en una opcional solo duplicarían la ruta.
+- **Juego (6.8) no se usa:** sin ajedrez ni ping-pong (S2, S7 del odd).
+- **Pistas iguales en todas las dificultades:** no dan la ubicación de la llave final, así que Pesadilla (GDD 6.12) no cambia nada.
+- **Alcance y bloqueo:** `scripts/missions/optional_part.gd` (capa 2: se miran, no bloquean). El piso 2 mantiene 1.5 m de escaleras y ruta (decisión del padre); el resto, 3 m.
+- **Mobiliario:** las posiciones de las opcionales no cambiaron respecto de la versión anterior (mismos puntos por piso), así que los escondites y el mobiliario tampoco.
+- **Pendiente:** `narrative_data.gd` conserva `DIARY_PAGES` sin uso desde las opcionales; se puede borrar en una limpieza aparte.
 
 ## Colocación del mobiliario y panel de breakers (S9, T7b, GDD 6.6, 8.1)
 

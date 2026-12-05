@@ -729,7 +729,7 @@ func _add_mission(m: Mission, step_id: String, anchor: Interactable, walk: Calla
 
 ## Misiones opcionales (GDD 6.8, S4): 2 por piso en los pisos 1 a 4, con el tipo de misión de la ruta y su propio contenido y posición
 ## (optional_missions.gd). Cada una es una Mission con optional = true: se hace en cualquier orden, no completa pasos y su
-## recompensa llega por Game.optional_completed (batería al teléfono, páginas y datos al registro).
+## pista llega por Game.optional_completed (se muestra en el HUD y queda en el registro).
 func _build_optional_missions() -> void:
 	var walk := Callable(self, "_walkable")
 	for def: Dictionary in OPTIONAL_MISSIONS.DEFS:
@@ -738,7 +738,7 @@ func _build_optional_missions() -> void:
 			"search":
 				var s := SearchMission.new()
 				_setup_optional(s, def, walk)
-				s.build_spots(pts, false, "[E] Revisar este punto")
+				s.build_spots(pts, bool(def.get("light", false)), "[E] Revisar este punto")
 			"switch":
 				var sw := SwitchMission.new()
 				_setup_optional(sw, def, walk)
@@ -747,10 +747,12 @@ func _build_optional_missions() -> void:
 				var k := SneakMission.new()
 				_setup_optional(k, def, walk)
 				_add_optional_anchor(k, pts[0], "[E] Empezar el sigilo")
-			"puzzle":
-				var p := PuzzleMission.new()
+			"algorithm":
+				# Académico de programa (GDD 6.8): el programa de la opcional, escrito en la terminal de su pantalla.
+				var p := AlgorithmMission.new()
 				_setup_optional(p, def, walk)
 				p.title = String(def["title"])
+				p.fixed_program = def["program"]
 				_add_optional_anchor(p, pts[0], "[E] Leer la pantalla")
 			"whiteboard":
 				var w := WhiteboardMission.new()
@@ -781,15 +783,9 @@ func _add_optional_anchor(m: Mission, pos: Vector3, prompt: String) -> void:
 func _on_optional_completed(_optional_id: String, reward: Dictionary) -> void:
 	if student == null or hud == null:
 		return
-	match String(reward["kind"]):
-		"battery":
-			var amount := float(reward["amount"])
-			student.phone.set_value(student.phone.value + amount)
-			hud.show_message("Cargador de la sala: +%d %% de batería." % int(amount), 4.0)
-		"diary":
-			hud.show_message("Encontraste una página del diario. Está en el registro (Tab).", 4.0)
-		_:
-			hud.show_message("Dato anotado en el registro del teléfono (Tab).", 4.0)
+	# Pista (mobiliario-y-misiones T5): se muestra en el HUD y queda en el registro del teléfono (Tab).
+	if String(reward["kind"]) == "hint":
+		hud.show_message("Pista: %s" % String(reward["text"]), 6.0)
 
 
 func _offsets(center: Vector3, offsets: Array) -> Array:

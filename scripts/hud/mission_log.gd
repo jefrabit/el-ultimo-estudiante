@@ -4,7 +4,6 @@ extends RefCounted
 
 const TITLE := "REGISTRO DE MISIONES"
 const OPTIONAL_MISSIONS := preload("res://scripts/missions/optional_missions.gd") ## catálogo de las opcionales (GDD 6.8)
-const NARRATIVA := preload("res://scripts/narrative/narrative_data.gd") ## páginas de diario de las recompensas
 ## Sala de cada paso de la ruta con los nombres del GDD (8.1, 8.2).
 const ROUTE_ROOMS := {
 	"p3_sala_estudio_llave": "Sala de investigación (piso 3): tarjeta y nota",
@@ -43,20 +42,14 @@ static func text() -> String:
 	return "\n".join(lines)
 
 
-## Línea de una opcional: pendiente (con su piso y su pista) o hecha (con su recompensa).
+## Línea de una opcional: pendiente (con su piso y su tarea) o hecha (con su pista, GDD 6.8 y T5).
 static func _optional_line(def: Dictionary) -> String:
 	var title := String(def["title"])
 	if Game.optional_done.has(String(def["id"])):
 		return "[x] Opcional · %s: %s" % [title, _reward_line(OPTIONAL_MISSIONS.reward_for(def, Game.difficulty))]
-	return "[ ] Opcional · %s (piso %d): %s" % [title, int(def["floor"]), String(def["clue"])]
+	return "[ ] Opcional · %s (piso %d): %s" % [title, int(def["floor"]), String(def["desc"])]
 
 
-## Texto de la recompensa de una opcional hecha (GDD 6.8): batería, página de diario o dato de la llave final.
+## Texto de la recompensa de una opcional hecha: la pista para la ruta (mobiliario-y-misiones T5).
 static func _reward_line(reward: Dictionary) -> String:
-	match String(reward["kind"]):
-		"battery":
-			return "recompensa: batería +%d %%" % int(reward["amount"])
-		"diary":
-			return "diario: " + String(NARRATIVA.DIARY_PAGES.get(String(reward["page"]), ""))
-	var spot: Dictionary = Game.FINAL_KEY_SPOTS[Game.final_key_index()]
-	return "dato: la llave final está en %s." % String(spot["floor"])
+	return "pista: " + String(reward.get("text", ""))

@@ -262,7 +262,6 @@ func _check_log_pending(opt: Array) -> void:
 
 ## Recompensas: cada opcional se resuelve con la mecánica de su tipo; cobra su recompensa una sola vez y la registra.
 func _check_rewards(opt: Array, defs: Array) -> void:
-	var pages := _pages()
 	var opt_script := load(OPT_PATH) as GDScript
 	for m in opt:
 		var id: String = m.step_id
@@ -273,17 +272,8 @@ func _check_rewards(opt: Array, defs: Array) -> void:
 		await _solve(m)
 		_check(Game.optional_done.has(id) and not m.is_current(), "%s: resolverla la marca como hecha y deja de estar activa" % id)
 		var reward: Dictionary = opt_script.reward_for(d, Game.difficulty)
-		var kind := String(reward["kind"])
-		var log_text := _log_text()
-		if kind == "battery":
-			var got := _student.phone.value - PHONE_START
-			var amount := float(reward["amount"])
-			_check(absf(got - amount) <= BATTERY_TOLERANCE, "%s: la recompensa de batería sube %.0f %% (subió %.1f)" % [id, amount, got])
-		elif kind == "diary":
-			var page := String(pages.get(String(reward["page"]), "?"))
-			_check(page != "?" and log_text.contains(page), "%s: la página del diario queda en el registro" % id)
-		else:
-			_check(log_text.contains("la llave final está en"), "%s: el dato de la llave final queda en el registro" % id)
+		_check(String(reward["kind"]) == "hint" and String(reward["text"]) != "", "%s: su recompensa es una pista para la ruta" % id)
+		_check(_log_text().contains(String(reward["text"])), "%s: la pista queda en el registro del teléfono" % id)
 		var before := _student.phone.value
 		var again: bool = Game.complete_optional(id)
 		_check(not again and _student.phone.value == before, "%s: no se cobra dos veces (la batería no cambia)" % id)
@@ -299,21 +289,17 @@ func _check_log_done(opt: Array) -> void:
 ## GDD 6.12 (decisión del padre): en Pesadilla el dato de la llave final no da la ubicación; su recompensa es una página de
 ## diario. Se comprueba la recompensa efectiva y el registro con la dificultad de Pesadilla. Novato y Normal conservan el dato.
 func _check_pesadilla(defs: Array) -> void:
-	var pages := _pages()
 	var opt_script := load(OPT_PATH) as GDScript
-	var clue_defs: Array = []
+	var no_location := true
 	for d in defs:
-		if String(d["reward"]["kind"]) == "clue":
-			clue_defs.append(d)
-	var all_diary := true
-	for d in clue_defs:
-		if String(opt_script.reward_for(d, PESADILLA)["kind"]) != "diary":
-			all_diary = false
-	_check(clue_defs.size() > 0 and all_diary, "en Pesadilla las recompensas de dato son páginas de diario, no la ubicación (%d)" % clue_defs.size())
+		var reward: Dictionary = opt_script.reward_for(d, PESADILLA)
+		if String(reward["kind"]) != "hint" or String(reward["text"]).contains("llave final"):
+			no_location = false
+	_check(defs.size() == 8 and no_location, "en Pesadilla las pistas de las opcionales no dan la ubicación de la llave final (%d)" % defs.size())
 	var previous := Game.difficulty
 	Game.difficulty = Game.Difficulty.PESADILLA
 	var text := _log_text()
-	_check(not text.contains("llave final está en") and text.contains(String(pages["pesadilla"])), "en Pesadilla el registro no da la ubicación de la llave final y muestra la página de diario")
+	_check(not text.contains("llave final está en"), "en Pesadilla el registro no da la ubicación de la llave final")
 	Game.difficulty = previous
 
 
@@ -322,7 +308,7 @@ func _solve(m: Mission) -> void:
 	if m is SearchMission:
 		var s := m as SearchMission
 		await _go(s.parts[s.target].global_position)
-		s.start_search(s.target, false)
+		s.start_search(s.target, true) # con la linterna encendida (O1 necesita luz; el resto no la mira)
 		s.finish_search(s.target)
 	elif m is SwitchMission:
 		var sw := m as SwitchMission
@@ -334,6 +320,11 @@ func _solve(m: Mission) -> void:
 		await _go(w.anchor.global_position)
 		w.anchor.interact(_student)
 		w.answer_text(str(int(w.get("_round")["answer"])))
+	elif m is AlgorithmMission:
+		var a := m as AlgorithmMission
+		await _go(a.anchor.global_position)
+		a.anchor.interact(_student)
+		a.answer_text(str(int(a.get("_round")["answer"])))
 	elif m is PuzzleMission:
 		var p := m as PuzzleMission
 		await _go(p.anchor.global_position)
