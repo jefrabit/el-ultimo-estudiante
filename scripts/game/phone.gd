@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 		if music_on:
 			per_min += DRAIN_MUSIC_PER_MIN
 	var mult: float = Game.preset()["battery_drain"] if per_min > 0.0 else 1.0
-	# Ritmo del reloj de juego: 1 min de juego = 9 s reales.
+	# Ritmo del reloj de juego: 1 min de juego = Game.REAL_SECONDS_PER_GAME_MINUTE s reales (8 s, GDD §18).
 	var game_minutes := delta / Game.REAL_SECONDS_PER_GAME_MINUTE
 	set_value(value - per_min * mult * game_minutes)
 

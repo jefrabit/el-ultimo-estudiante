@@ -5,19 +5,40 @@ Motor: Godot 4.7.2. Mapa base: PoliMap (MIT), bloque C.
 
 ## Cómo correr
 
+Desde la raíz del repositorio (`proyectoUE/`), con Godot 4.7.2. Antes de la primera prueba en una copia limpia, importa los recursos una vez: `godot --headless --path juego --import`.
+
 ```bash
-# Juego
-godot --path . res://scenes/main.tscn
+# Juego (con ventana)
+godot --path juego res://scenes/main.tscn
 
-# Reglas del GDD (15 comprobaciones)
-godot --headless res://scenes/tests/test_rules.tscn
+# Una prueba (sin ventana). Correcta si sale con código 0 y la última línea es "RESULTADO: OK"
+godot --headless --path juego res://scenes/tests/test_rules.tscn
 
-# Prueba de humo: mapa, suelo, fantasma
-godot --headless res://scenes/tests/test_smoke.tscn
+# Todas las pruebas, en serie, con el código de salida de cada una
+for f in juego/scenes/tests/test_*.tscn; do n=$(basename "$f" .tscn); godot --headless --path juego "res://scenes/tests/$n.tscn" > "$TMPDIR/$n.log" 2>&1; echo "$n exit=$? $(grep -h RESULTADO "$TMPDIR/$n.log" | tail -1)"; done
 
-# Narrativa: introducción, notas, finales y muerte; nombres de sala del GDD
-godot --headless res://scenes/tests/test_narrativa.tscn
+# Arranque sin errores: la escena principal y el editor
+godot --headless --path juego res://scenes/main.tscn --quit-after 300 > "$TMPDIR/main.log" 2>&1; grep -c "SCRIPT ERROR" "$TMPDIR/main.log"
+godot --headless --path juego --editor --quit > "$TMPDIR/editor.log" 2>&1; grep -c "^ERROR" "$TMPDIR/editor.log"
+
+# Capturas (con ventana; no sirve headless): escribe en user://capturas y hay que copiarlas a juego/capturas/
+DISPLAY=:1 godot --path juego res://scenes/tests/capture_views.tscn
 ```
+
+Las pruebas no esperan entrada: cada una imprime `ok`/`FAIL` por comprobación y termina con `RESULTADO: OK` o `RESULTADO: N FALLOS`. El aviso `resources still in use at exit` al cerrar es una fuga al apagar, no un fallo de la prueba.
+
+Suites (27), agrupadas por el paso del GDD que cubren:
+
+- **Reglas y tiempo:** `test_rules` (reglas del GDD y de misiones; duración de la noche 20–40 min en cada dificultad, GDD 18), `test_fantasma` (tramos del fantasma por reloj, GDD 5, 6.9), `test_telefono` (batería, pulso y resistencia, GDD 6.1, 6.3, 6.12, 6.13), `test_escaleras` (subir y bajar cada tramo con el movimiento real).
+- **Mundo y mobiliario:** `test_smoke` (mapa, suelo, alcanzabilidad de los 8 pasos), `test_furniture` (muebles por sala, sin solapes, cifras por densidad, S10), `test_mundo` (zonas seguras, relojes, cambios del edificio tras la muerte), `test_texturas`, `test_modelos`, `test_interfaz`.
+- **Ruta y misiones:** `test_full_run` (partida completa, 8 pasos en orden), `test_misiones_1_4`, `test_misiones_5_8`, `test_breakers` (panel de breakers, S9), `test_opcionales` (alcance y mobiliario de las 8 opcionales), `test_opcionales_pistas` (cada opcional por su mecánica y su pista).
+- **Accesos:** `test_accesos` (llaves, código, dos salidas), `test_accesos_tiempo` (acceso por tiempo de la puerta de servicio y presets con muertes, S11).
+- **Escondites y fantasma en escena:** `test_bloque_b` (música, escondites, pérdida a los 5 s, relojes, muerte), `test_bloque_c` (sonidos, silueta y sacudida, luces, HUD).
+- **Audio, narrativa, menús:** `test_audio` (capas, sucesos y tensión, GDD 12), `test_narrativa` (intro, notas, finales, muerte), `test_interfaz`, `test_opciones` (D3), `test_pause` (D1), `test_phone_view` (teléfono visible).
+
+### Cambios del 2026-12 (duración y regresión)
+
+- `REAL_SECONDS_PER_GAME_MINUTE` pasa de 9 a 8 s: la noche completa dura 40 min reales en los tres presets (antes 45). Ver la fórmula en `INFORME_DEMO.md`, sección 3.
 
 Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q música del teléfono, F linterna, C esconderse (solo dentro de un escondite; dentro no te puedes mover hasta volver a pulsar C), Esc libera el ratón.
 
@@ -45,6 +66,8 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 
 Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se deduce de los dígitos que deja cada misión en el mundo; el HUD no lo muestra), y pantallas de victoria y derrota.
 
+Duración: una noche completa (10:00 p. m. a 3:00 a. m.) dura 40 min reales sin muertes en los tres presets; cada muerte la acorta (15, 30 o 45 min de reloj según el preset). La partida completa de 20–40 min (GDD 18) no está medida con personas; ver `INFORME_DEMO.md`, sección 3.
+
 Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobre la malla de navegación del mapa, porque las alturas de PoliMap son de etiquetas flotantes y no del piso.
 
 Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
@@ -62,7 +85,8 @@ Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_misiones_1_4.tscn`: misiones 1-3 de la ruta (mobiliario-y-misiones T3, S4.1-S4.3): búsqueda con post-it y terminal que entrega la llave del laboratorio, programa del laboratorio con la llave (error = 10 min) y sigilo con fantasma guardia y copia en la PC.
 - `godot --headless res://scenes/tests/test_opcionales.tscn`: opcionales (GDD 6.8): reparto 2 por piso 1 a 4, alcance desde el spawn, escaleras y ruta, sin bloqueo, mobiliario sin tapar, una pista cobrada una vez, registro y Pesadilla.
 - `godot --headless res://scenes/tests/test_opcionales_pistas.tscn`: cada opcional por su mecánica (un intento malo no la completa; el bueno la completa y muestra su pista en el HUD y en el registro) y las pistas citan datos reales del juego.
-- Arranque: `godot --headless --quit-after 200 res://scenes/main.tscn` sin líneas `ERROR`.
+- `test_breakers`, `test_audio`, `test_escaleras`, `test_fantasma`, `test_interfaz`, `test_modelos`, `test_opciones`, `test_pause`, `test_telefono` y `test_texturas`: ver la sección "Suites" de arriba (una línea por prueba).
+- Arranque: `godot --headless --quit-after 300 res://scenes/main.tscn` sin líneas `SCRIPT ERROR` ni `ERROR` (2026-12: 0 y 0).
 - Diagnóstico de posiciones: `scenes/tests/diag_points.tscn` (informativo).
 
 Pendiente de revisar jugando (no se puede validar sin verlo):

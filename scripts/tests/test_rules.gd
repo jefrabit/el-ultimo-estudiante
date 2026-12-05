@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_mission_gates()
 	_test_lost_minutes()
 	_test_wall_clock()
+	_test_night_length()
 	print("RESULTADO: %s" % ("OK" if failures == 0 else "%d FALLOS" % failures))
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -360,3 +361,15 @@ func _test_lost_minutes() -> void:
 	_check(is_equal_approx(G.lost_minutes, 10.0), "add_lost_minutes suma minutos de juego")
 	_check(G.clock_text() == "10:10 p. m.", "el reloj refleja los minutos perdidos (%s)" % G.clock_text())
 	G.reset()
+
+
+func _test_night_length() -> void:
+	print("Duración de la noche: 20 a 40 min reales en cada dificultad (GDD 18)")
+	var saved: int = G.difficulty
+	for level in [0, 1, 2]:
+		G.difficulty = level
+		var full_min: float = G.NIGHT_LENGTH_MIN * G.REAL_SECONDS_PER_GAME_MINUTE / 60.0
+		var after_death_min: float = (G.NIGHT_LENGTH_MIN - float(G.preset()["lost_minutes_on_death"])) * G.REAL_SECONDS_PER_GAME_MINUTE / 60.0
+		_check(full_min >= 20.0 and full_min <= 40.0, "dificultad %d: noche sin muertes = %.1f min reales (20 a 40)" % [level, full_min])
+		_check(after_death_min >= 20.0 and after_death_min <= 40.0, "dificultad %d: noche con una muerte = %.1f min reales (20 a 40)" % [level, after_death_min])
+	G.difficulty = saved

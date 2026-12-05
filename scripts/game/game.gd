@@ -40,8 +40,10 @@ const PRESETS := {
 
 ## La noche va de 10:00 p. m. (minuto 0) a 3:00 a. m. (minuto 300 del juego).
 const NIGHT_LENGTH_MIN := 300.0
-## 1 hora de juego = 9 min reales (GDD 13, MVP): 1 minuto de juego = 9 s reales.
-const REAL_SECONDS_PER_GAME_MINUTE := 9.0
+## 1 hora de juego = 8 min reales (GDD 13, MVP: "8–10 min" por hora, propuesta): 1 minuto de juego = 8 s reales.
+## Con 8 s la noche completa dura 40 min reales sin muertes en las tres dificultades (GDD 18: 20–40 min); el preset no cambia el reloj.
+## Ojo: el drenaje de la batería (phone.gd) usa este mismo valor, así que se gasta un 12,5 % más deprisa en tiempo real (por minuto de juego no cambia).
+const REAL_SECONDS_PER_GAME_MINUTE := 8.0
 
 ## Orden de la ruta de la demo (8.2). Cada paso exige que el anterior esté hecho.
 const OPTIONAL_MISSIONS := preload("res://scripts/missions/optional_missions.gd") ## catálogo de las 8 opcionales (GDD 6.8, S4)

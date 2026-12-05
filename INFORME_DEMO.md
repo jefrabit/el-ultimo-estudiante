@@ -1,151 +1,168 @@
-# Informe final: demo jugable de "El Último Estudiante"
+# Informe final: "Versión inicial completa" de "El Último Estudiante"
+
+Alcance: GDD `docs/gdd/GDD_poliupe.md` §13 "Versión inicial completa" y criterios de §18 (fase 5). Rama `feat/gdd-version-completa`, HEAD `7e09821` más los cambios sin commit de la tarea T8 (sección 8). Motor: Godot 4.7.2.stable.
 
 ## 1. Resumen
 
-- Jugable de principio a fin: menú, partida con 4 pisos y subsuelo, 4 tipos de misión, fantasma con persecución, música, escondites, relojes, pausa y opciones.
-- Las 9 suites de prueba dan `RESULTADO: OK` con exit 0 y 0 `SCRIPT ERROR`; `main.tscn` carga sin líneas `ERROR`.
-- Rendimiento: 191 FPS con render real en `capture_views` (una muestra, `--print-fps`), no medido sala por sala. Duración de 20–25 min en Normal (criterio 15): sin verificar.
-- Pendiente de personas: D6 (ajuste de dificultad con 2–3 jugadores), T5.
-- `test_bloque_c` es intermitente: falló 1 de 17 corridas sin poder aislar qué comprobación (ver §6).
+- **Regresión en verde:** 27 suites con `RESULTADO: OK`, código de salida 0 y 0 `SCRIPT ERROR`. `main.tscn` (300 cuadros) y el editor: 0 `SCRIPT ERROR`, 0 `ERROR`.
+- **Un cambio en esta etapa:** `REAL_SECONDS_PER_GAME_MINUTE` pasa de 9 a 8 s. La noche completa (10:00 p. m. a 3:00 a. m.) dura **40 min reales** en los tres presets (antes 45, fuera del 20–40 de §18). §6.12 no fija ese valor; §13 da "8–10 min reales por hora" como propuesta, y 8 cae dentro.
+- **Duración de la partida completa (20–40 min):** no medida con personas. Verificado: el tope de la noche (40 min) y que el tiempo mecánico de la ruta es corto. El resto depende del jugador (sección 3).
+- **Sin verificar con personas:** duración real, "edificio reconocible", derrota clara, dificultad (D6). Ver sección 9.
+- **Capturas:** 14 en `juego/capturas/` (10 actualizadas, 4 nuevas). Revisión visual parcial (sección 7).
 
-## 2. Tabla de tareas
+## 2. Regresión (T8, paso 1)
 
-Evidencia: `RESULTADO` = línea final de la prueba; "captura" = archivo en `juego/capturas/`.
+Comando por suite: `godot --headless --path juego res://scenes/tests/<n>.tscn`, en serie, desde la raíz del repositorio. Última corrida (después del cambio de duración). "Fuga" = aviso `resources still in use at exit` al cerrar (no es `SCRIPT ERROR` ni fallo de la prueba).
 
-| ID | Estado | Evidencia | Archivos tocados |
+| Suite | exit | s | RESULTADO | SCRIPT ERROR | Fuga al cerrar |
+|---|---|---|---|---|---|
+| test_accesos_tiempo | 0 | 22 | OK | 0 | sí |
+| test_accesos | 0 | 4 | OK | 0 | sí |
+| test_audio | 0 | 13 | OK | 0 | sí |
+| test_bloque_b | 0 | 28 | OK | 0 | sí |
+| test_bloque_c | 0 | 19 | OK | 0 | sí |
+| test_breakers | 0 | 3 | OK | 0 | sí |
+| test_escaleras | 0 | 90 | OK | 0 | no |
+| test_fantasma | 0 | 72 | OK | 0 | sí |
+| test_full_run | 0 | 9 | OK | 0 | sí |
+| test_furniture | 0 | 8 | OK | 0 | no |
+| test_interfaz | 0 | 0 | OK | 0 | no |
+| test_misiones_1_4 | 0 | 13 | OK | 0 | sí |
+| test_misiones_5_8 | 0 | 2 | OK | 0 | sí |
+| test_modelos | 0 | 6 | OK | 0 | sí |
+| test_mundo | 0 | 27 | OK | 0 | sí |
+| test_narrativa | 0 | 15 | OK | 0 | no |
+| test_opcionales_pistas | 0 | 36 | OK | 0 | no |
+| test_opcionales | 0 | 9 | OK | 0 | sí |
+| test_opciones | 0 | 5 | OK | 0 | no |
+| test_pause | 0 | 9 | OK | 0 | sí |
+| test_phone_view | 0 | 1 | OK | 0 | no |
+| test_rules | 0 | 1 | OK | 0 | sí |
+| test_smoke | 0 | 10 | OK | 0 | sí |
+| test_telefono | 0 | 12 | OK | 0 | no |
+| test_texturas | 0 | 0 | OK | 0 | no |
+
+- Antes del cambio de duración (primera corrida de T8): las 27 también `RESULTADO: OK`, exit 0, 0 `SCRIPT ERROR`.
+- `main.tscn --quit-after 300`: exit 0, 0 `SCRIPT ERROR`, 0 `ERROR`.
+- `--editor --quit`: exit 0, 0 `SCRIPT ERROR`, 0 `ERROR`.
+- `test_narrativa` y `test_opcionales_pistas` (paso 3) también `RESULTADO: OK` en la última corrida.
+
+## 3. Duración (T8, paso 2)
+
+**Qué fija el código:** `Game._process` avanza `game_minutes += delta / REAL_SECONDS_PER_GAME_MINUTE`. El reloj no depende del preset: los multiplicadores de §6.12 (drenaje, velocidad, detección, director) no cambian el tiempo de la noche.
+
+**Fórmula:** `T_noche (min) = (NIGHT_LENGTH_MIN − L) × s / 60`, con `NIGHT_LENGTH_MIN` = 300, `s` = `REAL_SECONDS_PER_GAME_MINUTE` y `L` = muertes × minutos perdidos por preset (Novato 15, Normal 30, Pesadilla 45, §6.12).
+
+| Muertes | Novato | Normal | Pesadilla |
 |---|---|---|---|
-| A1 partida completa | hecha | `test_full_run`: RESULTADO: OK | `scripts/tests/test_full_run.gd`, `scenes/tests/test_full_run.tscn` |
-| A2 alcanzabilidad | hecha | `test_smoke`: 18/18 destinos alcanzables, RESULTADO: OK | `scripts/main.gd`, `scripts/tests/test_smoke.gd` |
-| A3 muebles no bloquean | hecha | `test_furniture`: RESULTADO: OK; 0 solapes en 975 muestras | `scripts/world/furniture.gd`, `scripts/tests/test_furniture.gd` |
-| A4 ruta cambia de nivel | hecha | `test_full_run`: 6 cambios de nivel (criterio pide ≥4) | `juego/README.md` (tabla de ruta) |
-| B1 música frena al fantasma | hecha | `test_bloque_b`: RESULTADO: OK | `scripts/ghost/ghost.gd` |
-| B2 escondites | hecha | `test_bloque_b`: 12 escondites (2 por sala) | `scripts/world/hide_spot.gd`, `scripts/player/student.gd` |
-| B3 pérdida a los 5 s | hecha | `test_bloque_b` | `scripts/ghost/ghost.gd` |
-| B4 aprendizaje de escondites | hecha | `test_bloque_b` | `scripts/ghost/ghost.gd` |
-| B5 relojes con campanada | hecha | `test_bloque_b`: 5 relojes, uno por nivel | `scripts/main.gd` (relojes colgados de la pared más cercana a su punto) |
-| B6 muerte con coste de tiempo | hecha | `test_bloque_b`; fundido en `main.gd` | `scripts/main.gd`, `scripts/game/game.gd` |
-| C1 sonidos | hecha | `test_bloque_c`: RESULTADO: OK; 7 disparadores, 8 archivos | `assets_externos/sonido/*.ogg` |
-| C2 fantasma legible | hecha | `test_bloque_c` (silueta y flotar: sin RED previo, ver L13) | `scripts/ghost/ghost.gd` |
-| C3 iluminación | hecha | `test_bloque_c`: 4 luces de pasillo + 3 rojas, 0 con sombra | `scripts/main.gd` |
-| C4 feedback | hecha | `test_bloque_c` | `scripts/hud/hud.gd` |
-| D1 pausa | hecha | `test_pause`: RESULTADO: OK | `scripts/ui/pause_menu.gd` (nuevo), `scripts/main.gd` |
-| D2 pizarras y muebles | hecha | `test_furniture`: ≥4 muebles por sala de la ruta; pizarras en sala de estudio y aula de planta baja | `scripts/world/furniture.gd`, `scripts/tests/test_furniture.gd` |
-| D3 opciones | hecha | `test_opciones`: RESULTADO: OK | `scripts/ui/options_store.gd` (nuevo), `scripts/ui/menu.gd`, `scripts/game/game.gd` |
-| D4 limpieza PoliMap | hecha (con límites) | Editor `--headless --editor --quit`: 0 ERROR; las 9 pruebas OK tras el cambio | Borrados 3 `.tmp`; movidos a `../_respaldo_polimap/`: `scenes/Character`, `scenes/NavigationTest`, `scenes/world.tscn`, `scripts/player/rogue.gd`, `scenes/Menus/MobileGameMenu`, `scenes/Menus/TestScene` |
-| D5 capturas | hecha | 10 capturas en `juego/capturas/` (`capture_views`, DISPLAY=:1) | `scripts/tests/capture_views.gd` |
-| D6 dificultad con personas | no hecha | Requiere 2–3 jugadores | — |
-| T6 verificación e informe | hecha con pendientes | Este archivo | `juego/INFORME_DEMO.md` |
+| 0 | **40.0** | **40.0** | **40.0** |
+| 1 | 38.0 | 36.0 | 34.0 |
+| 2 | 36.0 | 32.0 | 28.0 |
 
-Pruebas de regresión: `test_rules`, `test_smoke`, `test_phone_view` también dan RESULTADO: OK.
+Con `s` = 9 (antes): 45.0 sin muertes; 42.8 / 40.5 / 38.2 con una muerte. Valores comprobados por `test_rules` (`_test_night_length`).
 
-## 3. Ruta final
+**Cambio hecho:** `s` = 8.0. Motivo: la noche de 45 min queda fuera de 20–40 y §6.12 no fija `s`. 8 min por hora es el extremo de la propuesta de §13 (8–10), así que el cambio no contradice el GDD.
 
-Ver la tabla completa en `juego/README.md`, sección "Ruta final de la demo (A4)". Resumen:
+**Efectos del cambio (no hay otro ajuste):**
+- Tramos del fantasma en tiempo real: 11:00 p. m. a los 8 min (antes 9); 1:00 a. m. a los 24 (antes 27); 2:00 a. m. a los 32 (antes 36).
+- Batería: el drenaje se define por minuto de juego, así que no cambia por minuto de juego; en tiempo real gasta 12,5 % más (9/8). `phone.gd` usa el mismo valor.
 
-Orden de salas (log L4): PPGEC → Lab. Física C4 → CAEC → Lab. Sistemas → planta baja → depósito (subsuelo) → PPGEC → puerta principal.
+**Ruta completa (estimación, no medida):**
+- Distancia en planta entre los 8 pasos en orden (el paso 1 es el punto de inicio): 11,2 + 17,2 + 8,1 + 17,5 + 12,1 + 28,4 + 20,6 = **115,0 m** (cálculo con `awk` sobre las coordenadas de `README.md`, tabla de la ruta).
+- Con un factor de 1,5–2,0 por pasillos, escaleras y rodeos (supuesto, no medido): 173–230 m. A 2,2 m/s (andar, `student.gd`): 78–105 s; a 3,6 m/s (correr): 48–64 s.
+- Tiempos fijos de las misiones: búsqueda con 1,5 s por punto (paso 1: 4 puntos = 6 s; paso 6: hasta 4 cajas = 6 s); panel de breakers: ventana de 45 s por intento.
+- Suma mecánica: unos 2–3 min. El resto del tiempo es humano (leer notas, deducir el código y el patrón de breakers, resolver el circuito, escribir el programa, esquivar al fantasma) y el código no lo mide.
+- Con ese tiempo humano, los 20–25 min que el GDD §8.2 espera para la ruta son plausibles, pero **no comprobados**. El tope de 40 min deja margen para ese ritmo y para una muerte (36 min con una muerte en Normal).
 
-Niveles medidos en la malla: 0.03 m (piso 1), 2.94 m (piso 2), 6.74 m (piso 3), 21.90 m (piso 4) y −1.89 m (subsuelo). No son las etiquetas de PoliMap.
+**Conflicto a decidir:** no hay conflicto con §6.12 ni con §18. La duración final depende de playtest; si el playtest da otro ritmo, el cambio es una sola constante (`game.gd`) con su aserción en `test_rules.gd`.
 
-Misión por `step_id` (`scripts/main.gd:408-437`; sala y posición de cada `step_id` en la tabla de `juego/README.md`):
+## 4. Cambios de esta etapa (T8, sin commit)
 
-| `step_id` | Misión |
-|---|---|
-| `p3_sala_estudio_llave` | Búsqueda (`SearchMission`) |
-| `p3_laboratorio_herramienta` | Puzzle (`PuzzleMission`) |
-| `p4_secretaria_herramienta` | Sigilo (`SneakMission`) |
-| `p2_coordinacion_herramienta` | Interruptores (`SwitchMission`, ancla en Lab. C4) |
-| `p1_aula_herramienta` | Pizarra (`WhiteboardMission`) |
-| `subsuelo_almacen_herramienta` | Búsqueda (`SearchMission`) |
+- `juego/scripts/game/game.gd`: `REAL_SECONDS_PER_GAME_MINUTE` 9.0 → 8.0, con comentario sobre la noche y la batería.
+- `juego/scripts/tests/test_rules.gd`: `_test_night_length()`: para cada preset, la noche sin muertes y con una muerte deben estar entre 20 y 40 min. **RED** (antes del cambio): 5 fallos (45.0, 42.8, 45.0, 40.5, 45.0). **GREEN** (después): 6 de 6.
+- `juego/scripts/tests/capture_views.gd`: cuatro vistas nuevas (`tablero_breakers`, `circuito_logica`, `opcional_examen`, `puerta_servicio`) con `_object_view` y `_frame_view`. La vista de la puerta de servicio da la llave final y fija el reloj a 00:00 (las dos cosas solo en esa vista, que corre al final).
+- `juego/capturas/`: 10 PNG regenerados y 4 nuevos (sección 7).
+- `juego/README.md` y este informe.
 
-## 4. Valores cambiados
+**No hecho: borrar `DIARY_PAGES`** (`narrative_data.gd`). El juego no lo usa (no hay ningún `"page"` en `scripts/`), pero `juego/scripts/tests/test_opcionales.gd` tiene una función `_pages()` que lo lee (`get_script_constant_map`); nunca se llama. Borrar la constante exige quitar también `_pages()`, y ese archivo está fuera de las superficies de esta tarea. Decisión del padre.
 
-Todas las constantes son nuevas; no había valor anterior.
+## 5. §13 "Versión inicial completa" → evidencia
 
-| Constante | Anterior | Nuevo | Motivo |
+| Ítem de §13 | Evidencia | Estado |
+|---|---|---|
+| Los 4 pisos y el subsuelo, con sus misiones | `test_smoke` (pisos de la ruta alcanzables), `test_misiones_1_4`, `test_misiones_5_8`, `test_breakers`, `test_full_run` (8 pasos en orden) | Cubierto por simulación |
+| Red de accesos completa | `test_accesos` (llaves, código, dos salidas), `test_accesos_tiempo`, `test_full_run` | Cubierto por simulación |
+| Puerta principal del piso 1 como salida | `test_full_run` (victoria), `test_accesos_tiempo` (la principal abre con la llave a cualquier hora) | Cubierto por simulación |
+| Tramos horarios completos 10:00 p. m. – 3:00 a. m. | `test_rules` (tramos y relojes), `test_fantasma` (tramos por reloj), `test_mundo` (relojes), `test_accesos_tiempo` (puerta de servicio 12:00–2:00 a. m.) | Cubierto |
+| Niveles de dificultad (§6.12) | `test_rules` (presets, duración por preset), `test_accesos_tiempo` (red completable en los tres presets con muertes) | Cubierto; valores de §6.12 en `game.gd` |
+| Dirección artística | `test_texturas`, `test_modelos`, `test_interfaz`, capturas | Parcial: sin revisión de arte por personas |
+| Audio integrado | `test_audio`, `test_bloque_c` (disparadores), 8 archivos CC0 en `assets_externos/` | Disparadores comprobados; el sonido real no se escuchó (headless) |
+| Pantallas de menú | `test_narrativa` (intro, finales, muerte), `test_opciones` (D3), `test_pause` (D1), `test_interfaz` | Cubierto |
+
+## 6. §18 fase 5 → evidencia
+
+| Criterio de §18 | Evidencia | Estado |
+|---|---|---|
+| Partida completa de 20–40 min sin errores bloqueantes | Tope de la noche 40 min (`test_rules`); `test_full_run` OK; 0 `SCRIPT ERROR` en 27 suites, `main` y editor. Duración humana: sección 3 | **Parcial**: la duración real no se midió con personas |
+| Red de accesos completable en todos los niveles; puerta principal alcanzable | `test_accesos_tiempo` (tres presets con muertes), `test_smoke` (alcanzabilidad), `test_full_run` | **Cubierto por simulación**; no jugado. La travesía M3 (sigilo, paso 3) no se jugó a mano (L18 del odd) |
+| La derrota a las 3:00 a. m. es clara | `test_narrativa` (pantalla de derrota), `test_rules` (hora del reloj) | **No verificado**: "clara" es un juicio con personas |
+| El edificio es reconocible para alguien que conoce el campus | Ninguna prueba | **No verificado**. El piso de cada sala se asigna por altura medida (README); la etiqueta del Laboratorio C4 queda a 3,4 m del punto (README) |
+
+## 7. Capturas (T8, paso 4)
+
+Se corrió `DISPLAY=:1 godot --path juego res://scenes/tests/capture_views.tscn` (ventana real; el display `:1` respondió). Salida en `user://capturas/` y copia a `juego/capturas/`. Las 14 PNG de la carpeta: `sala_estudio`, `lab_fisica_c4`, `caec`, `lab_sistemas`, `planta_baja`, `deposito`, `pasillo`, `fantasma_8m_oscuridad`, `deposito_con_linterna`, `telefono_subido` (regeneradas) y `tablero_breakers`, `circuito_logica`, `opcional_examen`, `puerta_servicio` (nuevas). `menu.png` no la genera `capture_views` y no se tocó.
+
+Lo que muestra cada captura nueva, según la revisión visual (parcial):
+- `tablero_breakers`: el muro del data center con la pantalla de pista. **El panel de breakers casi no se distingue en la penumbra.** Riesgo visual de juego, no corregido.
+- `circuito_logica`: pizarra con la fórmula del circuito en el Aula 01. La letra es pequeña a 1280×720.
+- `opcional_examen`: pared y pizarra del aula. No se puede afirmar que la marca de la opcional se vea.
+- `puerta_servicio`: la vista da la llave final y fija las 12:00 a. m. El HUD lo confirma. No se comprobó que el encuadre sea la puerta de servicio y no la principal, ni el giro de la hoja.
+
+Sin medir: FPS (no se midió en T8) y el sprite `menu.png`. Los 4 PNG nuevos no tienen su `.import` hasta que el editor los importe.
+
+## 8. Commits y cambios
+
+| Commit | Qué | Criterio |
+|---|---|---|
+| `d7b96b9` | Tramos del fantasma por reloj | §6.9, S8 |
+| `3cd091b` | Panel de breakers en el data center (0110, 45 s) | S9, §8.2 |
+| `13ba353` | Mobiliario: escondites reservados y opcionales alcanzables | §6.6, §8.1 |
+| `4152420` | Misiones 5–8: circuito lógico, búsqueda con linterna, código por deducción; sin ajedrez | S7, §8.2 |
+| `a945fa4` | `test_furniture` por densidad del área libre | S10 |
+| `5ec03fd` | Misiones 1–4: búsqueda con post-it, programa, sigilo | §8.2 |
+| `93b75b7` | Opcionales O1–O8 con pistas de la ruta | §6.8 |
+| `7e09821` | Acceso por tiempo en la puerta de servicio; llave final en las dos salidas | §6.11, S11 |
+| sin commit (T8) | Sección 4 | §3 de este informe |
+
+## 9. Lo no verificado (honesto)
+
+- **Con personas:** duración real de una partida, dificultad (D6), claridad de la derrota, reconocimiento del edificio, si se entiende la pista de la llave.
+- **Travesía M3:** el sigilo del paso 3 no se jugó a mano. "Siempre se puede cruzar" está probado solo por simulación.
+- **Tiempo humano de la ruta:** no se mide en código (sección 3).
+- **Sonido real:** headless no reproduce audio; los disparos se comprueban por metadato.
+- **FPS:** la última medida (153–202 FPS) es de etapas anteriores; no se midió en la sala más cargada.
+- **`test_bloque_c` intermitente:** la versión anterior de este informe registró un fallo de 1 en 17 corridas. En T8 dio OK en dos corridas; no hay una prueba de 17 corridas.
+- **Capturas:** revisión visual parcial (sección 7).
+
+## 10. Decisiones del usuario (S7–S11, feature `odd/tasks/gdd-version-completa.md`)
+
+| # | Decisión del usuario | Aplicada en | Estado |
 |---|---|---|---|
-| `MUSIC_REPEL_M` | — | 6.0 m | GDD 6.4 (propuesta) |
-| `HIDDEN_LOST_S` | — | 5.0 s | GDD 6.6 (decidido) |
-| `HIDDEN_SEARCH_FACTOR` | — | 0.5 | El GDD no fija la velocidad de búsqueda |
-| `SPOT_REACH_M` | — | 1.5 m | GDD 9.3 |
-| `FADE_S` | — | 1.0 s | GDD 6.10 y B6 |
-| Escondites | 0 | 12 (2 por sala) | B2 |
-| Relojes | 0 | 5 (uno por nivel) | B5 |
-| Muebles en la ruta | 7 de 40 quedaban tras limpieza (L5) | ≥4 por sala de la ruta | D2 (corrige la limpieza excesiva) |
-| `ghost_tier_multiplier()` | `game_minutes` | `game_minutes + lost_minutes` | Sincroniza tramos del fantasma con los relojes tras una muerte |
+| S7 | "Mantener mi decisión: sin ajedrez". El subsuelo usa otro reto (búsqueda con linterna) | `4152420` (se borró `chess_mission.gd`) | Aplicada |
+| S8 | "Por reloj, como el GDD": tramos del fantasma por la hora del reloj, cada cambio suena en todos los relojes | `d7b96b9` | Aplicada. Con 8 s/min, el tramo 3 empieza a los 32 min reales |
+| S9 | "Rediseñar la misión (panel de breakers)": un panel en la pared, dos escondites | `3cd091b` | Aplicada |
+| S10 | "Ajustar las cifras al tamaño real": densidad del área libre en `test_furniture` | `a945fa4` | Aplicada. Las cifras son requisitos derivados del área, no cifras del GDD |
+| S11 | "Llave obligatoria en las dos salidas": la de servicio además abre solo de 12:00 a 2:00 a. m. | `7e09821` | Aplicada |
 
-## 5. Decisiones donde el GDD no decía nada
+**Pendiente de decisión del usuario:** si `REAL_SECONDS_PER_GAME_MINUTE` = 8 se mantiene tras un playtest (cambio de una constante, con su aserción). Y si `DIARY_PAGES` se borra (requiere quitar `_pages()` de `test_opcionales.gd`).
 
-- **Reubicación tras morir (L8):** el fantasma reaparece en el punto más lejano de la zona de reaparición, aunque sea otro piso. Se trata como reaparición, no como desplazamiento, para no romper la regla "solo por la escalera".
-- **Voz del fantasma (C1):** no existe en CC0 un susurro "vuelvo en 5 minutos". Se usa una respiración genérica como sustituto.
-- **Velocidad de búsqueda** tras perder al estudiante: 0.5 del normal.
-- **Misiones de la ruta:** los pasos 2 y 4 intercambiaron sala para seguir el orden del GDD 8.2.
+## 11. Riesgos y archivos fuera de superficie
 
-## 6. Riesgos y pendientes
+- `juego/scripts/tests/test_accesos_tiempo.gd.uid` y `juego/scripts/tests/test_opcionales_pistas.gd.uid`: sin versionar, generados por Godot al correr esas pruebas. No se borraron (fuera de superficie). Decidir si se versionan o se borran.
+- `juego/scripts/game/phone.gd` (líneas 56–57): comentario obsoleto "1 min de juego = 9 s reales". Fuera de superficie.
+- Escenas de prueba: los logs de esta sesión están en `$TMPDIR` (`reg/`, `reg2/`, `rules_*.log`, `capture*.log`). Las capturas de Godot están en `~/.local/share/godot/app_userdata/El Último Estudiante/capturas/` (fuera del repositorio). No se borró nada.
+- Aviso `ERROR: NO GRAB` en la corrida con ventana (captura del ratón): no es un error de script.
 
-**Verificado con pruebas (headless):**
-- Las 9 suites con RESULTADO: OK, exit 0, 0 `SCRIPT ERROR`.
-- `main.tscn` sin líneas `ERROR`.
-- Alcanzabilidad, ruta por niveles, solapes de muebles, mínimo de muebles por sala.
-- Disparadores de sonido (`sfx_plays`, no `playing`, que no es fiable en headless).
+## 12. Cómo correr
 
-**Verificado con capturas (`juego/capturas/`, con ventana):**
-- `sala_estudio`, `lab_fisica_c4`, `caec`, `lab_sistemas`, `planta_baja`, `deposito`, `pasillo`, `fantasma_8m_oscuridad`, `deposito_con_linterna`, `telefono_subido`.
-- Pendiente: revisar a ojo que el fantasma se distingue en la oscuridad (criterio 12). Las capturas existen pero no las evalué visualmente.
-
-**Verificado jugando:** nada. No hay sesión de juego con personas.
-
-**No verificado:**
-- **60 FPS** en la sala más cargada (criterio 14): solo hay una muestra global de 191 FPS en `capture_views`. Falta medir en la sala más cargada con el monitor de Godot.
-- **`test_bloque_c` intermitente:** 1 fallo en 17 corridas (`RESULTADO: FALLO (1)`), no reproducido después; la línea `FAIL -` no quedó capturada. Probable dependencia de tiempo (ventanas de 2 s del HUD). Correrla varias veces antes de confiar en un solo resultado.
-- **20–25 min en Normal** (criterio 15, D6): requiere 2–3 jugadores.
-- **Sonido real:** headless no reproduce audio. Los disparos se comprueban por metadato, no por escucha.
-- **Lab. C4:** el punto queda a 3.4 m de la etiqueta de PoliMap y el jugador podría no leerlo como laboratorio (L6). Revisar jugando.
-
-**Pendientes:**
-- **D4, lo que quedó a propósito:** el mapa del juego (`scenes/mapa/poli_bloco_c.tscn`) usa `scripts/actionables/`, que dependen por tipo de `scripts/Controllers/` y de `GameUI` (`scenes/Menus/game_ui.gd`); el `PauseMenu` viejo usa `PlayerController` (`scripts/player/player_3d.gd`). Por eso `Controllers`, el resto de `scenes/Menus`, `player_3d.gd`, `scenes/Scenary` y `data/maps` no se tocaron. `scenes/Menus/MainMenu/main_menu.gd` aún nombra `res://scenes/world.tscn` como texto; solo fallaría si alguien abriera ese menú viejo, que el juego no usa. Para revertir: mover de vuelta desde `../_respaldo_polimap/`.
-- **`sonido/ambient_horror.ogg`:** tiene licencia anotada pero no aparece en la tabla de C1. Revisar si se usa.
-- **Criterio 16 (licencias):** cubierto por `assets_externos/FUENTES_Y_LICENCIAS.md`, con 12 filas de sonido y modelos. Revisar que `chess/` y `ping-pong-table.glb` se usen; si no, sobran.
-
-## 7. Assets nuevos
-
-Todos CC0. Detalle y URL en `juego/assets_externos/FUENTES_Y_LICENCIAS.md`:
-
-- **Sonido:** `ambient_horror.ogg` (OpenGameArt, techiew); `pasos_concreto.ogg`, `acierto.ogg`, `error.ogg` (Kenney, Impact Sounds e Interface Sounds); `susurro_sustituto.ogg` (OpenGameArt, 80 CC0 creature SFX, sustituto); `grito_fantasma.ogg` (OpenGameArt, female scream 1); `latido.ogg` (OpenGameArt, heartbeat sounds); `musica_telefono.ogg` (OpenGameArt, horror loop); `campanada.ogg` (OpenGameArt, bell ding).
-- **Modelos:** `furniture/*.glb` (Kenney Furniture Kit, CC0); `chess/` (Free Game Assets, CC0-1.0); `ping-pong-table.glb` (Grab3D, CC0).
-
-## 8. Cómo correr
-
-Ver `juego/README.md`, sección "Cómo correr". Resumen:
-
-```bash
-cd juego
-godot --path . res://scenes/main.tscn                       # juego
-godot --headless --path . res://scenes/tests/test_full_run.tscn   # partida completa
-# Resto de pruebas: scenes/tests/test_*.tscn, todas con --headless
-godot --path . res://scenes/tests/capture_views.tscn        # capturas (requiere pantalla)
-```
-
-Controles: WASD o flechas, Shift correr, E interactuar, Q música del teléfono, F linterna, C esconderse, Esc pausa y libera el ratón.
-
-Las capturas de `capture_views` se escriben en `user://capturas/`; se copiaron a `juego/capturas/`.
-
-## Anexo: escala coherente y assets reales (odd/tasks/escala-y-assets-reales.md)
-
-- **Escala:** los muebles Kenney se usaban sin escalar, a ~×0.5 de su tamaño real. Ahora cada modelo tiene un tamaño objetivo: pupitre y mesa de 0.75 m de alto, silla con asiento a 0.45 y respaldo a 0.88, estante de 1.9 m y ping-pong de 2.74×1.525×0.76. El ajedrez está sobre una mesa y el fantasma mide 1.80 m. La colisión se calcula después de escalar.
-- **Assets CC0 descargados:** texturas ambientCG (paredes, pisos, techos); fuente Kenney Future Narrow y tema propio en `assets_externos/ui/tema.tres`; modelos Kenney del fantasma (Graveyard), la puerta y la llave (Platformer), la silla, la lámpara, el armario-escondite y las carpetas (Furniture) y el martillo (Survival). Todos tienen su fila en `assets_externos/FUENTES_Y_LICENCIAS.md`.
-- **Pruebas:** 12 suites con `RESULTADO: OK` y 0 `SCRIPT ERROR`; las nuevas son `test_texturas`, `test_interfaz` y `test_modelos`. `main.tscn` y el editor, con 0 ERROR. 153 FPS en `capture_views`.
-- **Sin modelo real todavía:** reloj de pared y cuerpo del teléfono (no hay versión CC0 de Kenney); Quaternius quedó excluido porque su licencia actual no es CC0. Riesgos visuales: la lámpara del pasillo flota sin cable; el piso se ve como mármol oscuro; las texturas son fotográficas, no estilizadas.
-
-## Anexo: GDD completo y escaleras (odd/tasks/gdd-completo.md, odd/tasks/escaleras-rampa.md)
-
-- **Escaleras:** rampas de colisión invisibles sobre los 7 tramos (`scripts/world/stair_ramps.gd`); el estudiante sube y baja caminando (`test_escaleras`). Las barricadas quedan a 3 m o más de cualquier tramo.
-- **Narrativa (GDD 7):** intro, leyenda "Falta un dato" en 5 notas legibles, pantallas narrativas de victoria, derrota y muerte; salas con los nombres del GDD (Aula 01, Sala de investigación, Data center, Secretaría, Sótano).
-- **Fantasma (GDD 5, 9):** tramos escalonados por herramientas (decisión del usuario), casa en la sala de investigación, susto a menos de 3 m, latido al mirarlo, búsqueda por escondites, voz que crece por tramo y campanada en cada cambio.
-- **Retos y accesos (GDD 6.8, 6.11):** ajedrez de mate en una en el sótano, 5 herramientas con nombre, llave del decano que abre el data center, llave final en un sitio al azar por partida, dos salidas.
-- **Mundo (GDD 6.5, 6.9, 6.10):** una zona segura por piso 1-4 (ninguna en el sótano), con puerta y oculta hasta descubrirla; relojes junto a la escalera; barricadas que cambian al morir; ascensor fuera de servicio.
-- **Teléfono (GDD 6.1, 6.12, 6.13, 11):** temblor y distorsión con batería baja, registro de misiones (Tab), resistencia al correr; pistas según la dificultad: Novato en el teléfono, Normal en el monitor del data center, Pesadilla solo en una nota.
-- **Opcionales (GDD 6.8):** 8 misiones, 2 por piso 1-4, con recompensas (batería, diario, pista).
-- **Audio (GDD 12):** capas de ambiente, puertas y pasos lejanos según el tramo, ajedrez y ping-pong, capa de tensión que sigue al fantasma. HVAC, zumbido, viento y tensión son sustitutos CC0 de Kenney (OpenGameArt está bloqueado por un proxy de esta red).
-- **Física:** el estudiante ahora choca con los muebles (antes los atravesaba).
-- **Verificación:** 20 suites `RESULTADO: OK`, 0 `SCRIPT ERROR`; editor y `main.tscn` con 0 ERROR; 202 FPS en `capture_views`.
-- **Desvíos y pendientes:** no hay una sala separada para la oficina del decano; el sótano no tiene misiones opcionales (tiene el ajedrez); no hay accesos por tiempo; la duración sigue en 45 min (decisión del usuario); hubo intermitencias aisladas en test_bloque_c (barra de 45 s) y test_smoke (azar del fantasma); falta el playtest con personas (D6).
+Ver `juego/README.md`, sección "Cómo correr": comandos, criterio de éxito (código 0 y `RESULTADO: OK`), lista de las 27 suites y las comprobaciones de arranque.

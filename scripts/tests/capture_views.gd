@@ -48,6 +48,10 @@ func _ready() -> void:
 	await _corridor_view()
 	await _ghost_dark_view()
 	await _phone_view()
+	await _object_view("tablero_breakers", "p2_coordinacion_herramienta_panel", false)
+	await _object_view("circuito_logica", "CircuitoPizarra", false)
+	await _object_view("opcional_examen", "Opcional_opc_p1_examen_hall", true)
+	await _door_view()
 
 	print("CAPTURAS guardadas: %s" % ", ".join(_saved))
 	get_tree().quit(0)
@@ -177,6 +181,42 @@ func _phone_view() -> void:
 	print("TELEFONO subido: %s (raised %s)" % [str(_student.phone_view.position), str(_student.phone_view.is_raised())])
 	await _shot("telefono_subido")
 	_student.phone_view.set_raised(false)
+
+
+## Vista de un objeto de la escena por su nombre (panel de breakers, circuito lógico, opcional): cámara a 3 o 4.5 m con línea de visión libre.
+func _object_view(file_name: String, node_name: String, anchor_of_node: bool) -> void:
+	var node := _main.find_child(node_name, true, false) as Node3D
+	if node == null:
+		print("AVISO - no existe el nodo %s para la captura %s" % [node_name, file_name])
+		return
+	var origin := node.global_position
+	if anchor_of_node: # una misión opcional está en el origen; su pieza E es el punto que se mira
+		var pts := node.find_children("*", "Interactable", true, false)
+		if pts.is_empty():
+			print("AVISO - la misión %s no tiene pieza para la captura %s" % [node_name, file_name])
+			return
+		origin = (pts[0] as Node3D).global_position
+	await _frame_view(file_name, origin + Vector3(0.0, 0.9, 0.0)) ## a la altura del pecho: un panel, una pizarra o una puerta
+
+
+## Encuadra `target` desde un punto caminable cercano a él, a 3 o 4.5 m, con línea de visión libre; guarda la foto.
+func _frame_view(file_name: String, target: Vector3) -> void:
+	var center: Vector3 = _main._walkable(target)
+	var cam := _room_camera(center, target)
+	print("CAPTURA %s: objetivo %s, camara %s, distancia %.2f m" % [file_name, str(target), str(cam), _flat(cam, target)])
+	await _pose(cam, target - cam)
+	await _shot(file_name)
+
+
+## Puerta de servicio abierta (GDD 6.11): con la llave final y dentro de su tramo (12:00 a. m.); la hoja gira y el aviso dice la hora.
+func _door_view() -> void:
+	var door := _main.find_child("PuertaServicio", true, false) as Node3D
+	if door == null:
+		print("AVISO - no existe la puerta de servicio para la captura")
+		return
+	Game.give_key(Game.FINAL_KEY)
+	Game.game_minutes = 120.0
+	await _frame_view("puerta_servicio", door.global_position + Vector3(0.0, 1.0, 0.0))
 
 
 ## Pone al estudiante en `walk` (punto caminable) mirando en la dirección `look`, a la altura de ojos.
