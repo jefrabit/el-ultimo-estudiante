@@ -1,13 +1,15 @@
 extends RefCounted
-## Muros de un nivel (port de construirMuros, docs/edificio/visor/plantilla.html:1131), sin la parte de escaleras.
+## Muros de un nivel (port de construirMuros, docs/edificio/visor/plantilla.html:1131).
 ## 1) Cada arista de recinto es un segmento; dos aristas gemelas (paralelas <= 8° y puntos medios a <= 0.3 m) son una sola
 ##    pared (un muro compartido se construye una vez).
-## 2) Cada puerta abre un vano de su ancho en el segmento más cercano (si está a <= MURO_PUERTA_MAX).
-## 3) Los tramos entre vanos son muros de altura ALTURA_MURO_M; en las esquinas se alarga medio espesor para cerrar juntas.
-## Espesor: exterior o interior de niveles[nivel].espesor_muro_m (centrado en la arista, como el visor).
-## Diferencias deliberadas con el visor (ver docs de T1 en el informe): las puertas EXTERIOR también abren vano
-## (CORTAR_PUERTAS_EXTERIORES); la altura es 3.50 - 0.25 = 3.25 m (14 §4.6), no 2.70 m; no se construyen las reglas de
-## escalera (caja/descanso sin muro, lados abiertos, baranda, bajada a media planta): son de T2.
+## 2) Cada puerta abre un vano de su ancho en TODO segmento que cruce su hueco (no sólo en el más cercano): el hueco es el
+##    rectángulo de ancho w + 2 x TOL_VANO_M a lo largo de la pared de la puerta y ± ESPESOR_VANO_M a cada lado. Así un muro
+##    que atraviesa el vano (T) o una pared gemela no bloquea la puerta (defectos SS-P07 y N2-P14 de puertas, L5).
+## 3) Reglas de escalera (reglas.sin_muro, reglas.baja, reglas.abiertos): ver building_stairs.gd. Entre la caja y su
+##    descanso no hay muro; los muros de la caja y del descanso bajan media planta (base negativa); los lados abiertos
+##    hacia la circulación se cortan, y se devuelven como "aberturas" para las barandas.
+## 4) Los tramos entre vanos son muros de altura `altura` sobre el piso (más lo que bajan); en las esquinas se alarga
+##    medio espesor para cerrar juntas. Espesor: exterior o interior de niveles[nivel].espesor_muro_m (centrado en la arista).
 
 const Geo := preload("res://scripts/world/building/building_geometry.gd")
 
@@ -15,6 +17,11 @@ const MURO_PUERTA_MAX := 0.5   ## centro de puerta a muro para abrir el vano (el
 const CORTAR_PUERTAS_EXTERIORES := true
 const SOLAPE_MIN_M := 0.2      ## solape colineal mínimo para tratar dos segmentos como una misma pared
 const EXTERIOR := "EXTERIOR"
+const TOL_VANO_M := 0.05       ## el vano se abre esto más a cada lado del ancho de la puerta
+const MITAD_VANO_M := 0.5      ## semiancho del hueco perpendicular a la pared de la puerta (muros gemelos y paralelos)
+const PASILLO_M := 1.0         ## profundidad del paso de una puerta con defecto de dato en T (VANOS_CON_PASILLO)
+const VANOS_CON_PASILLO := ["SS-P07"]  ## vanos cuyo muro en T bloquea el paso (SS-P07, defecto de dato; decisión del padre)
+const FACHADA_M := 0.35        ## ambos extremos a esta distancia del contorno del nivel: es fachada (no se abre)
 
 
 ## Dos segmentos sobre la misma línea: paralelos (<= 0.6°) y ambos extremos de t a <= 0.05 m de la línea de s.
@@ -27,9 +34,44 @@ static func _colineal(s: Dictionary, t: Dictionary) -> bool:
 	return absf((t["a"] - s["a"]).dot(n)) <= 0.05 and absf((t["b"] - s["a"]).dot(n)) <= 0.05
 
 
-## Devuelve las piezas de muro del nivel: [{a, b, eje_a, eje_b, centro, largo, espesor, altura, angulo, interior, salas}],
-## en metros de plano (x Este, y Norte). a/b: caja del muro (con extensión de esquina); eje_a/eje_b: tramo del eje.
-static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altura: float) -> Array:
+## Intervalo [lo, hi] (metros desde a, sobre a-b) de los puntos del segmento a-b que caen en el hueco de la puerta:
+## |(p - c)·u| <= semi_u y |(p - c)·n| <= semi_n. null si no hay intersección.
+static func _cruce_con_vano(a: Vector2, b: Vector2, c: Vector2, u: Vector2, n: Vector2, semi_u: float, semi_n: float) -> Variant:
+	var d := b - a
+	var L := d.length()
+	if L < 1e-9:
+		return null
+	var t0 := 0.0
+	var t1 := 1.0
+	for par in [[(a - c).dot(u), d.dot(u), semi_u], [(a - c).dot(n), d.dot(n), semi_n]]:
+		var g0: float = par[0]
+		var g1: float = par[1]
+		var s: float = par[2]
+		if absf(g1) < 1e-12:
+			if absf(g0) > s:
+				return null
+			continue
+		var ta := (-s - g0) / g1
+		var tb := (s - g0) / g1
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+	if t1 - t0 <= 1e-9:
+		return null
+	return [t0 * L, t1 * L]
+
+
+## Fachada: los dos extremos están a FACHADA_M o menos del contorno del nivel (visor: enFachada).
+static func _fachada(contorno: Array, p: Vector2, q: Vector2) -> bool:
+	if contorno.is_empty():
+		return false
+	return Geo.dist_borde(contorno, p) <= FACHADA_M and Geo.dist_borde(contorno, q) <= FACHADA_M
+
+
+## Devuelve {piezas: Array, aberturas: Array, sin_puerta: Array}.
+## piezas: [{a, b, eje_a, eje_b, centro, largo, espesor, altura, base, angulo, interior, salas}], en metros de plano
+## (x Este, y Norte). `altura` es el alto total desde `base` (relativo al NPT del nivel); base = -bajo para los muros
+## de caja y descanso. aberturas: [{esc, a, u, lo, hi}] lados abiertos de escalera (para las barandas).
+static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altura: float, reglas: Dictionary = {}) -> Dictionary:
 	var seg: Array = []  # {a, b, interior, salas, rendija}
 	for s in rooms:
 		for e in Geo.aristas(s["vertices"]):
@@ -69,8 +111,38 @@ static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altur
 			var p1: float = (seg[i]["a"] + u_i * lo - seg[j]["a"]).dot(u_j)
 			var p2: float = (seg[i]["a"] + u_i * hi - seg[j]["a"]).dot(u_j)
 			cortes[j].append([minf(p1, p2), maxf(p1, p2)])
-	# Vanos: cada puerta (una vez por id) abre su ancho en el segmento más cercano; en un empate, el que comparten
-	# el recinto y su vecino. El vano se abre en todas las copias colineales de ese muro.
+	# Rectángulos de apertura (reglas.cortes_rect: p. ej. el extremo de la caja de la escalera SS->N1, para que el tramo
+	# llegue al descanso): se corta todo muro que lo atraviese.
+	for rc in reglas.get("cortes_rect", []):
+		for ti in seg.size():
+			var corte: Variant = _cruce_con_vano(seg[ti]["a"], seg[ti]["b"], rc["c"], rc["u"], rc["n"], rc["semi_u"], rc["semi_n"])
+			if corte != null:
+				cortes[ti].append(corte)
+	# Lados abiertos de escalera (reglas.abiertos): sin muro en el tramo común con la circulación. Sólo se cortan muros
+	# cuyos dueños son esa escalera o esa circulación, y nunca uno de fachada.
+	var contorno: Array = reglas.get("contorno", [])
+	var aberturas: Array = []
+	for ab in reglas.get("abiertos", []):
+		for ti in seg.size():
+			var t: Dictionary = seg[ti]
+			var solo_par := true
+			for c in t["salas"]:
+				if c != ab["a"] and c != ab["b"]:
+					solo_par = false
+			if not solo_par or _fachada(contorno, t["a"], t["b"]):
+				continue
+			var tc: Variant = Geo.tramo_comun(t["a"], t["b"], ab["p"], ab["q"])
+			if tc == null:
+				continue
+			var u := Geo.unitario(t["a"], t["b"])
+			var pr1: float = (tc[0] - t["a"]).dot(u)
+			var pr2: float = (tc[1] - t["a"]).dot(u)
+			var lo_ab := minf(pr1, pr2)
+			var hi_ab := maxf(pr1, pr2)
+			cortes[ti].append([lo_ab, hi_ab])
+			aberturas.append({"esc": ab["a"], "a": t["a"], "u": u, "lo": lo_ab, "hi": hi_ab})
+	# Vanos: cada puerta (una vez por id) abre su ancho en todo segmento que cruce su hueco. El muro más cercano define
+	# la dirección del vano; el hueco es de ancho w + 2 x TOL_VANO_M (a lo largo) y ±MITAD_VANO (a través).
 	var vistos := {}
 	var sin_muro: Array = []
 	for s in rooms:
@@ -79,34 +151,55 @@ static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altur
 				continue
 			vistos[p["id"]] = true
 			var dmin := INF
+			var mejor := -1
 			for ti in seg.size():
-				dmin = minf(dmin, Geo.dist_seg(p["centro_m"], seg[ti]["a"], seg[ti]["b"]))
-			if dmin > MURO_PUERTA_MAX:
+				var d := Geo.dist_seg(p["centro_m"], seg[ti]["a"], seg[ti]["b"])
+				if d < dmin:
+					dmin = d
+					mejor = ti
+			if mejor < 0 or dmin > MURO_PUERTA_MAX:
 				sin_muro.append(p["id"])
 				continue
+			# Entre los muros a la distancia mínima, el que comparten el recinto y su vecino (visor).
 			var candidatos: Array = []
 			for ti in seg.size():
 				if Geo.dist_seg(p["centro_m"], seg[ti]["a"], seg[ti]["b"]) <= dmin + 1e-3:
 					candidatos.append(ti)
-			var mejor: int = candidatos[0]
 			for ti in candidatos:
 				var sal: Array = seg[ti]["salas"]
 				if sal.has(s["codigo"]) and (p["hacia"] == EXTERIOR or sal.has(p["hacia"])):
 					mejor = ti
 					break
+			var u_v := Geo.unitario(seg[mejor]["a"], seg[mejor]["b"])
+			var n_v := Vector2(-u_v.y, u_v.x)
+			var semi_u: float = float(p["ancho_m"]) / 2.0 + TOL_VANO_M
 			for ti in seg.size():
-				if ti != mejor and not (_colineal(seg[mejor], seg[ti]) and Geo.dist_seg(p["centro_m"], seg[ti]["a"], seg[ti]["b"]) <= 0.05):
-					continue
-				var t: Dictionary = seg[ti]
-				var u := Geo.unitario(t["a"], t["b"])
-				var c: float = (p["centro_m"] - t["a"]).dot(u)
-				cortes[ti].append([c - p["ancho_m"] / 2.0, c + p["ancho_m"] / 2.0])
+				var du: Vector2 = Geo.unitario(seg[ti]["a"], seg[ti]["b"])
+				# Defecto de dato con T (SS-P07): un tabique transversal que nace cerca del centro del vano recibe el pasillo.
+				# Sólo en esos vanos: un tabique igual dentro de otra sala (N1-SSHH-DISCAP/DAMAS) no se abre.
+				var transversal: bool = String(p["id"]) in VANOS_CON_PASILLO and absf(du.dot(u_v)) < 0.5 and minf(seg[ti]["a"].distance_to(p["centro_m"]), seg[ti]["b"].distance_to(p["centro_m"])) <= 0.85
+				var semi_n := PASILLO_M if transversal else MITAD_VANO_M
+				var cruce: Variant = _cruce_con_vano(seg[ti]["a"], seg[ti]["b"], p["centro_m"], u_v, n_v, semi_u, semi_n)
+				if cruce != null:
+					cortes[ti].append(cruce)
 	# Piezas entre vanos.
+	var sin_muro_pares: Array = reglas.get("sin_muro", [])
+	var baja: Dictionary = reglas.get("baja", {})
 	var out: Array = []
 	for ti in seg.size():
 		var t: Dictionary = seg[ti]
 		if t["rendija"]:
 			continue
+		var omitir := false
+		for par in sin_muro_pares:
+			if t["salas"].has(par[0]) and t["salas"].has(par[1]):
+				omitir = true  # caja <-> descanso: abierto (lámina)
+		if omitir:
+			continue
+		var bajo := 0.0
+		for c in t["salas"]:
+			if baja.has(c):
+				bajo = maxf(bajo, float(baja[c]))
 		var th: float = esp_interior if t["interior"] else esp_exterior
 		var L: float = t["a"].distance_to(t["b"])
 		var u := Geo.unitario(t["a"], t["b"])
@@ -139,9 +232,13 @@ static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altur
 				"centro": t["a"] + u * m,
 				"largo": largo,
 				"espesor": th,
-				"altura": altura,
+				"altura": altura + bajo,
+				"base": -bajo,
 				"angulo": atan2(u.y, u.x),
 				"interior": t["interior"],
 				"salas": t["salas"],
 			})
-	return out
+	var sin_puerta_ok: Array = []
+	for id in sin_muro:
+		sin_puerta_ok.append(id)
+	return {"piezas": out, "aberturas": aberturas, "sin_puerta": sin_puerta_ok}

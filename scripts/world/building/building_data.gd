@@ -7,6 +7,9 @@ const RECINTOS_PATH := "res://data/edificio/recintos.json"
 const PROPUESTA_PATH := "res://data/edificio/puertas_propuesta.json"
 ## Sin ancho en el dato, la puerta mide 1.00 m (docs/edificio/08 C-24; el visor no lo tenía definido).
 const ANCHO_DEFECTO_M := 1.0
+## Mínimo de cada vano en el juego (decisión del padre, edificio-real T2; 1.00 m desde T2 cierre: C-24 pone en duda < 1 m): un vano más estrecho se ensancha alrededor de su
+## centro, a lo largo de su muro. El dato de docs/ y de res://data/edificio no cambia; el ancho original queda en ancho_dato_m.
+const ANCHO_MINIMO_JUEGO_M := 1.0
 
 
 ## Devuelve {"ok": bool, "error": String, "recintos": Array, "niveles": Dictionary}.
@@ -40,9 +43,11 @@ static func cargar() -> Dictionary:
 			var b: Variant = por_codigo.get(String(p["hacia"]))
 			if a == null or b == null:
 				continue
+			var ancho_p := float(p.get("ancho_m", ANCHO_DEFECTO_M))
 			var base := {
 				"id": String(p["id"]),
-				"ancho_m": float(p.get("ancho_m", ANCHO_DEFECTO_M)),
+				"ancho_m": maxf(ancho_p, ANCHO_MINIMO_JUEGO_M),
+				"ancho_dato_m": ancho_p,
 				"tipo": "propuesta",
 				"hojas": 1,
 				"centro_m": _punto(p["centro_m"]),
@@ -85,10 +90,12 @@ static func _leer_json(path: String) -> Variant:
 static func _puerta(p: Dictionary) -> Dictionary:
 	var c := _punto(p.get("centro_m", [0.0, 0.0]))
 	var ancho = p.get("ancho_m")
+	var ancho_dato := float(ancho) if ancho != null else ANCHO_DEFECTO_M
 	return {
 		"id": String(p["id"]),
 		"hacia": String(p["hacia"]),
-		"ancho_m": float(ancho) if ancho != null else ANCHO_DEFECTO_M,
+		"ancho_m": maxf(ancho_dato, ANCHO_MINIMO_JUEGO_M),
+		"ancho_dato_m": ancho_dato,
 		"tipo": String(p.get("tipo", "")),
 		"hojas": int(p.get("hojas", 1)),
 		"centro_m": c,

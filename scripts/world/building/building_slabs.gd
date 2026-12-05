@@ -120,11 +120,14 @@ static func _anadir_pieza(faces: PackedVector3Array, normales: PackedVector3Arra
 			var clave := _clave(a, b)
 			cuenta[clave] = int(cuenta.get(clave, 0)) + 1
 			orient[clave] = [a, b]
+		# _p3 refleja el plano (y -> -z): el orden antihorario del plano es horario visto desde arriba. La cara superior se
+		# escribe en orden (A, C, B) para que su normal de triángulo (regla de la mano derecha) apunte arriba: la navegación
+		# (NavigationServer3D) sólo camina sobre caras con ese orden.
 		var A := _p3(t[0], y_top)
 		var B := _p3(t[1], y_top)
 		var C := _p3(t[2], y_top)
-		_tri(faces, normales, A, B, C, Vector3.UP)
-		_tri(faces, normales, _p3(t[0], y_bot), _p3(t[2], y_bot), _p3(t[1], y_bot), Vector3.DOWN)
+		_tri(faces, normales, A, C, B, Vector3.UP)
+		_tri(faces, normales, _p3(t[0], y_bot), _p3(t[1], y_bot), _p3(t[2], y_bot), Vector3.DOWN)
 	for clave in cuenta:
 		if cuenta[clave] != 1:
 			continue
