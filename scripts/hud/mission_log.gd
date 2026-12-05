@@ -29,6 +29,8 @@ static func text() -> String:
 	for key_id in Game.keys:
 		keys_listed.append(String(Game.KEY_NAMES.get(key_id, key_id)))
 	lines.append("Llaves: " + ("ninguna" if keys_listed.is_empty() else ", ".join(PackedStringArray(keys_listed))))
+	# GDD 6.8, 6.11: la llave final sirve para las dos salidas; la de servicio, además, abre solo en su tramo horario.
+	lines.append("Puerta de servicio (piso 1, patio): con la llave final, abierta de %s a %s" % [Game.clock_text_at(Game.SERVICE_OPEN_MIN), Game.clock_text_at(Game.SERVICE_CLOSE_MIN)])
 	# GDD 6.8: las opcionales se marcan aparte, pendientes o hechas; ninguna es necesaria para salir.
 	lines.append("Opcionales (no son necesarias para salir):")
 	for def: Dictionary in OPTIONAL_MISSIONS.DEFS:

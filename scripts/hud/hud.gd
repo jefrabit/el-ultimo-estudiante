@@ -215,6 +215,7 @@ func _on_battery(value: float) -> void:
 
 func _on_clock(_minutes: float) -> void:
 	_clock.text = Game.clock_text()
+	_refresh_objective() # la puerta de servicio cambia con el reloj (GDD 6.11): el objetivo dice a qué hora abre o cierra
 
 
 func _on_step(step_id: String) -> void:
@@ -251,9 +252,16 @@ func _refresh_objective() -> void:
 	var next := Game.next_step_id()
 	var text: String = STEP_HINTS.get(next, "—")
 	# Sin la llave final, la salida pide la llave. La pista no va aquí: está en el registro del teléfono (GDD 6.12).
-	if next == Game.EXIT_STEP and not Game.has_key(Game.FINAL_KEY):
-		text = "Busca la llave de la puerta principal"
+	if next == Game.EXIT_STEP:
+		text = _exit_objective()
 	_objective.text = "Objetivo: " + text
+
+
+## Objetivo de la salida sin la llave final (GDD 6.8, 6.11): la llave sirve para las dos salidas; la de servicio, además, tiene su tramo.
+func _exit_objective() -> String:
+	if not Game.has_key(Game.FINAL_KEY):
+		return "Busca la llave de la puerta principal; la de servicio también la pide y %s" % Game.service_door_status()
+	return "Sal por la puerta principal del hall o por la de servicio (%s)" % Game.service_door_status()
 
 
 ## Registro de misiones del teléfono: texto visible, o "" si está cerrado.

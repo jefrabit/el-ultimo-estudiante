@@ -115,9 +115,14 @@ func _c1_sound() -> void:
 	hb = _plays(heart)
 	await _frames(90)
 	_check(_plays(heart) == hb, "con el fantasma a 5 m y de espaldas no hay latidos")
+	# El fantasma vaga al azar en vigilia (ghost.gd, _wander con randf_range): para que la mirada sea estable, se recoloca a 5 m y
+	# de cara al estudiante en cada cuadro de la ventana. La regla medida no cambia: al mirarlo, el latido suena.
 	_face_ghost(true)
 	hb = _plays(heart)
-	await _frames(20)
+	for i in 20:
+		_place_ghost_at(5.0)
+		_face_ghost(true)
+		await _frames(1)
 	_check(_plays(heart) > hb, "mirando al fantasma a 5 m el latido suena (%d latidos)" % (_plays(heart) - hb))
 
 	var music = _student.get("phone_music")

@@ -7,6 +7,7 @@ extends Node
 ## ella responde. La llave final aparece tras el código en uno de 4 sitios que elige la semilla de la partida, alcanzable por la
 ## malla; su pista depende del preset (6.12). Dos salidas al piso 1 (principal y de servicio) exigen la llave final y cualquiera
 ## de las dos completa la noche. Las herramientas usan modelos CC0 reales, no primitivas.
+## T7d: la puerta principal sigue pidiendo la llave final; la de servicio ya no la pide y abre solo en su tramo (test_accesos_tiempo).
 ## Las API nuevas se llaman con Game.call/get y guarda de existencia: una API que falta da FAIL, no un error de compilación.
 
 const MAIN := preload("res://scenes/main.tscn")
@@ -150,7 +151,7 @@ func _solve_basement(hud) -> void:
 ## la semilla; la pista de la objetivo depende del preset. Ambas puertas se niegan sin la llave; con ella, la puerta de servicio
 ## completa la noche (la puerta principal la cubre test_full_run).
 func _check_final_key_and_exits() -> void:
-	print("Llave final y dos salidas: el código hace aparecer la llave; ambas puertas la exigen (GDD 6.11, 8.2)")
+	print("Llave final y dos salidas: el código hace aparecer la llave; la principal la exige y la de servicio abre en su tramo (GDD 6.11, 8.2)")
 	var hud = _main.get("hud")
 	var code_point: Interactable = _main._anchor("p3_pizarra_codigo")
 	if code_point != null:
@@ -179,12 +180,15 @@ func _check_final_key_and_exits() -> void:
 	_check(hint != "" and not log_text.contains(hint) and not log_text.contains("Pista"), "en Normal el registro del teléfono no da la pista de la llave final (%s)" % hint)
 	_check_data_center_screen(hint)
 
+	# T7d (GDD 6.8): la llave final es obligatoria en las dos salidas; la de servicio, además, solo abre en su tramo (12:00-2:00 a. m.).
+	Game.game_minutes = 60.0 ## 11:00 p. m.: antes del tramo de la puerta de servicio
+	await _frames(2) # el cambio de tramo se anuncia en el siguiente cuadro; el aviso de la negativa va después
 	exit.interact(_main.student)
 	await _frames(2)
 	_check(_message(hud).contains(FINAL_MESSAGE) and not Game.finished, "la puerta principal se niega sin la llave final (HUD: «%s»)" % _message(hud))
 	alt.interact(_main.student)
 	await _frames(2)
-	_check(_message(hud).contains(FINAL_MESSAGE) and not Game.finished, "la puerta de servicio también se niega sin la llave final")
+	_check(_message(hud).contains(FINAL_MESSAGE) and not Game.finished, "la puerta de servicio se niega sin la llave y el HUD nombra la llave (HUD: «%s»)" % _message(hud))
 
 	key.interact(_main.student)
 	await _frames(2)
@@ -194,7 +198,11 @@ func _check_final_key_and_exits() -> void:
 
 	alt.interact(_main.student)
 	await _frames(2)
-	_check(Game.completed_steps.has(SERVICE_STEP) and Game.finished, "con la llave final, la puerta de servicio completa la noche (victoria)")
+	_check(_message(hud).contains("12:00 a. m.") and not Game.finished, "con la llave, la de servicio fuera de su tramo se niega y dice a qué hora abre (HUD: «%s»)" % _message(hud))
+
+	exit.interact(_main.student)
+	await _frames(2)
+	_check(Game.completed_steps.has(EXIT_STEP) and Game.finished, "con la llave final, la puerta principal completa la noche (victoria)")
 
 
 ## Sitios de la llave final (GDD 6.11): hay al menos 3, la semilla elige uno válido y distintas semillas dan sitios distintos.

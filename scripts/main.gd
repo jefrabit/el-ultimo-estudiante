@@ -134,6 +134,7 @@ const STEP_GLOW := Color(1.0, 0.8, 0.4) ## resplandor cálido de los puntos de l
 ## Segunda salida del piso 1 (GDD 6.11, 13): puerta de servicio en la planta baja, al sur del hall, sobre la malla. Como la principal,
 ## exige la llave final y completa la noche. Va en los puntos de la ruta: [paso, aviso, x, y, z].
 const SERVICE_DOOR := ["p1_puerta_servicio", "Puerta de servicio: sal por el patio", 1.5, 0.0, 7.5]
+const SERVICE_DOOR_OPEN_ANGLE := -PI * 0.5 ## la hoja de la puerta de servicio gira 90 grados al abrir (GDD 6.11, T7d)
 ## Sitios de la llave final alrededor de su sala (desplazamientos): el primero libre, caminable y lejos de piezas y notas gana.
 const FINAL_KEY_OFFSETS := [Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, 1.2), Vector3(1.6, 0, 1.6), Vector3(-1.6, 0, -1.6), Vector3(2.0, 0, 0), Vector3(0, 0, 2.0)]
 const FINAL_KEY_SCRIPT := preload("res://scripts/missions/final_key.gd")
@@ -164,6 +165,8 @@ var _corridor_lights: Array[OmniLight3D] = [] ## luces de pasillo (C3), en el mi
 var _flicker_timers: Array[float] = []
 var _blink_left: Array[float] = []
 var _rng := RandomNumberGenerator.new()
+var _service_open := false ## la puerta de servicio se puede usar (llave y tramo): mueve la hoja y el punto (T7d)
+var _service_window := false ## el tramo horario de la puerta de servicio: lo que anuncia el HUD al cruzar 12:00 o 2:00 a. m. (T7d)
 
 
 func _ready() -> void:
@@ -278,6 +281,11 @@ func start_game() -> void:
 	_on_step_changed()
 	Game.player_died.connect(_on_player_died)
 	Game.night_ended.connect(_on_night_ended)
+	if not Game.clock_changed.is_connected(_on_clock_changed):
+		Game.clock_changed.connect(_on_clock_changed) # GDD 6.11: la puerta de servicio abre y cierra con el reloj
+	_service_open = Game.can_open_service_door()
+	_service_window = Game.service_door_open()
+	_refresh_service_door()
 
 
 func _process(delta: float) -> void:
@@ -447,6 +455,51 @@ func _on_ghost_tier_changed(tier: int) -> void:
 	for node in get_tree().get_nodes_in_group("wall_clocks"):
 		if is_instance_valid(node) and node.is_inside_tree():
 			(node as WallClock).ring(tier)
+
+
+## Puerta de servicio (GDD 6.8, 6.11): la hoja y el punto siguen si se puede usar (llave y tramo); el HUD avisa al cruzar 12:00 o 2:00 a. m.
+func _on_clock_changed(_minutes: float) -> void:
+	var usable := Game.can_open_service_door()
+	if usable != _service_open:
+		_service_open = usable
+		_refresh_service_door()
+		_refresh_points()
+	var window := Game.service_door_open()
+	if window == _service_window:
+		return
+	_service_window = window
+	if hud == null:
+		return
+	if not window:
+		hud.show_message("La puerta de servicio %s" % Game.service_door_status(), 4.0)
+	elif Game.has_key(Game.FINAL_KEY):
+		hud.show_message("La puerta de servicio se abre: sal por el patio, %s" % Game.service_door_status(), 4.0)
+	else:
+		hud.show_message("La puerta de servicio abre a su tramo, pero necesitás la llave de la puerta principal", 4.0)
+
+
+## Hoja y punto de la puerta de servicio según su tramo: abierta, la hoja gira hacia la sala; el punto dice cuándo abre o cierra.
+func _refresh_service_door() -> void:
+	var door: Node3D = null
+	if _world != null:
+		door = _world.get_node_or_null("PuertaServicio") as Node3D
+	var hinge: Node3D = null
+	if door != null:
+		hinge = door.get_node_or_null("Bisagra") as Node3D
+	if hinge != null:
+		hinge.rotation.y = SERVICE_DOOR_OPEN_ANGLE if _service_open else 0.0
+	var point := _anchor(String(SERVICE_DOOR[0]))
+	if point != null:
+		point.prompt = _service_prompt()
+
+
+## Texto del punto de la puerta de servicio ("[E]" lo pone el HUD): qué falta (la llave) y cuándo abre.
+func _service_prompt() -> String:
+	if not Game.has_key(Game.FINAL_KEY):
+		return "Puerta de servicio: necesitás la llave de la puerta principal (%s)" % Game.service_door_status()
+	if _service_open:
+		return "Puerta de servicio: sal por el patio (%s)" % Game.service_door_status()
+	return "Puerta de servicio: %s" % Game.service_door_status()
 
 
 ## Al cambiar de paso: refresca las piezas y muestra las instrucciones de la misión nueva.
@@ -1052,11 +1105,16 @@ func _mount_door(node_name: String, walk: Vector3) -> Node3D:
 	var leaf_mesh := BoxMesh.new()
 	leaf_mesh.size = DOOR_LEAF_SIZE
 	leaf.mesh = leaf_mesh
-	leaf.position = Vector3(0.0, DOOR_LEAF_SIZE.y * 0.5, 0.0)
+	# T7d: la hoja cuelga de una bisagra en su borde; cerrada queda donde estaba, abierta gira hacia la sala (puerta de servicio).
+	var hinge := Node3D.new()
+	hinge.name = "Bisagra"
+	hinge.position = Vector3(-DOOR_LEAF_SIZE.x * 0.5, 0.0, 0.0)
+	door.add_child(hinge)
+	leaf.position = Vector3(DOOR_LEAF_SIZE.x * 0.5, DOOR_LEAF_SIZE.y * 0.5, 0.0)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = DOOR_LEAF_COLOR
 	leaf.material_override = wood
-	door.add_child(leaf)
+	hinge.add_child(leaf)
 	_world.add_child(door)
 	var depth := (frame.get_meta("tamano", Vector3(0.0, 0.0, 0.3)) as Vector3).z
 	var wall: Dictionary = walls[0]

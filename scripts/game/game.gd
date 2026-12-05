@@ -74,6 +74,10 @@ const KEY_GIVEN_BY_STEP := {"p3_sala_estudio_llave": LAB_KEY, "p4_secretaria_her
 const KEY_REQUIRED_BY_STEP := {"p3_laboratorio_herramienta": LAB_KEY, "p2_coordinacion_herramienta": DEAN_KEY}
 const EXIT_STEP := "p1_hall_salida" ## puerta principal del hall (GDD 8.2, paso 8)
 const ALT_EXIT_STEP := "p1_puerta_servicio" ## puerta de servicio del piso 1: segunda salida (GDD 6.11)
+## Acceso por tiempo (GDD 6.11, 6.9): la puerta de servicio abre a las 12:00 a. m. y cierra a las 2:00 a. m. (minutos del reloj de la noche).
+## Es el otro camino a la salida: pide la llave final (GDD 6.8) y, además, su tramo. Ver can_open_service_door().
+const SERVICE_OPEN_MIN := 120.0
+const SERVICE_CLOSE_MIN := 240.0
 ## Sitios candidatos de la llave final (GDD 6.11): cada partida elige uno con su semilla (final_key_seed).
 ## step: punto de la ruta que marca la sala; room y floor: textos de la pista (GDD 6.12).
 const FINAL_KEY_SPOTS := [
@@ -213,7 +217,12 @@ func preset() -> Dictionary:
 
 
 func clock_text() -> String:
-	var total := int(floor(game_minutes + lost_minutes)) + 22 * 60
+	return clock_text_at(game_minutes + lost_minutes)
+
+
+## Hora del reloj de la noche para unos minutos desde las 10:00 p. m. (los relojes de pared y los avisos usan esta misma).
+static func clock_text_at(total_minutes: float) -> String:
+	var total := int(floor(total_minutes)) + 22 * 60
 	var hour := (total / 60) % 24
 	var minute := total % 60
 	var suffix := "p. m." if hour >= 12 else "a. m."
@@ -229,7 +238,7 @@ func complete_step(step_id: String) -> bool:
 		return false
 	if step_refusal(step_id) != "":
 		return false
-	if is_exit_step(step_id) and not can_open_final_door():
+	if is_exit_step(step_id) and not can_open_exit(step_id):
 		return false
 	completed_steps.append(step_id)
 	if step_id.ends_with("_herramienta"):
@@ -278,9 +287,53 @@ func next_step_id() -> String:
 	return DEMO_ROUTE[index] if index < DEMO_ROUTE.size() else ""
 
 
-## Las salidas se abren con las 5 herramientas, el código del paso 7 y la llave final (GDD 6.11, 8.2).
+## Minutos del reloj de la noche que cuentan: los de juego más los perdidos al morir (GDD 6.9, 6.10).
+func clock_minutes() -> float:
+	return game_minutes + lost_minutes
+
+
+## true si la puerta de servicio está en su tramo a esa hora del reloj (GDD 6.11). El cierre (2:00 a. m.) queda fuera.
+static func service_door_open_at(total_minutes: float) -> bool:
+	return total_minutes >= SERVICE_OPEN_MIN and total_minutes < SERVICE_CLOSE_MIN
+
+
+func service_door_open() -> bool:
+	return service_door_open_at(clock_minutes())
+
+
+## Estado de la puerta de servicio para los avisos y el objetivo: "abre a las 12:00 a. m.", "abierta hasta las 2:00 a. m." o "cerró a las 2:00 a. m.".
+func service_door_status() -> String:
+	var total := clock_minutes()
+	if total < SERVICE_OPEN_MIN:
+		return "abre a las " + clock_text_at(SERVICE_OPEN_MIN)
+	if total < SERVICE_CLOSE_MIN:
+		return "abierta hasta las " + clock_text_at(SERVICE_CLOSE_MIN)
+	return "cerró a las " + clock_text_at(SERVICE_CLOSE_MIN)
+
+
+## Las dos salidas comparten la ruta: 5 herramientas y el código del paso 7 (GDD 6.11, 8.2).
+func route_ready_for_exit() -> bool:
+	return tools_collected >= TOOLS_REQUIRED and completed_steps.has("p3_pizarra_codigo")
+
+
+## Puerta principal (GDD 8.2 paso 8, 6.11): la ruta lista y la llave final.
 func can_open_final_door() -> bool:
-	return tools_collected >= TOOLS_REQUIRED and completed_steps.has("p3_pizarra_codigo") and has_key(FINAL_KEY)
+	return route_ready_for_exit() and has_key(FINAL_KEY)
+
+
+## Puerta de servicio (GDD 6.8, 6.11): la ruta lista, la llave final y su tramo horario. La llave vale para las dos salidas;
+## el tramo es lo que la distingue de la principal (siempre abierta a cualquier hora).
+func can_open_service_door() -> bool:
+	return route_ready_for_exit() and has_key(FINAL_KEY) and service_door_open()
+
+
+## Cada salida tiene su propio acceso (GDD 6.11, 18): la principal, la llave; la de servicio, el tramo horario.
+func can_open_exit(step_id: String) -> bool:
+	if step_id == EXIT_STEP:
+		return can_open_final_door()
+	if step_id == ALT_EXIT_STEP:
+		return can_open_service_door()
+	return false
 
 
 func register_safe_position(pos: Vector3) -> void:
@@ -319,8 +372,12 @@ func give_key(key_id: String) -> bool:
 func step_refusal(step_id: String) -> String:
 	if KEY_REQUIRED_BY_STEP.has(step_id) and not has_key(String(KEY_REQUIRED_BY_STEP[step_id])):
 		return "Necesitás la " + String(KEY_NAMES[KEY_REQUIRED_BY_STEP[step_id]])
-	if is_exit_step(step_id) and not has_key(FINAL_KEY):
+	if step_id == EXIT_STEP and not has_key(FINAL_KEY):
 		return "Necesitás la " + String(KEY_NAMES[FINAL_KEY])
+	if step_id == ALT_EXIT_STEP and not has_key(FINAL_KEY):
+		return "Necesitás la " + String(KEY_NAMES[FINAL_KEY])
+	if step_id == ALT_EXIT_STEP and not service_door_open():
+		return "La puerta de servicio " + service_door_status()
 	return ""
 
 
