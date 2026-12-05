@@ -5,9 +5,11 @@ extends Node
 
 const MAIN := preload("res://scenes/main.tscn")
 ## Piso de cada paso de la ruta según el orden de pisos del GDD 8.2 (p3, p3, p4, p2, p1, subsuelo, p3, p1).
-## Alturas de piso medidas en la malla con la regla de main.gd (A4): p1 0.0 m, p2 2.9 m, p3 6.7 m,
-## p4 21.9 m, subsuelo -1.9 m.
-const GDD_ROUTE_FLOORS := [6.7, 6.7, 21.9, 2.9, 0.0, -1.9, 6.7, 0.0]
+## Alturas de piso del edificio real (building_builder.gd, level_y; 03 §5): p1 3.5 m, p2 7.0 m, p3 10.5 m,
+## p4 14.0 m, subsuelo 0.0 m.
+const GDD_ROUTE_FLOORS := [10.5, 10.5, 14.0, 7.0, 3.5, 0.0, 10.5, 3.5]
+## Sotáno (SS, 0.00 m): el único piso bajo el de planta baja; los pisos 1 a 4 están a 3.5 m o más.
+const BASEMENT_MAX_M := 0.5
 const FLOOR_TOL_M := 0.5
 const LEVEL_CHANGE_M := 1.0 ## diferencia de altura que cuenta como cambio de piso
 const MIN_LEVEL_CHANGES := 4
@@ -192,7 +194,7 @@ func _check_route_levels(main: Node) -> int:
 		for zone: SafeZone in main.find_children("*", "SafeZone", true, false):
 			if absf(zone.global_position.y - floor_m) < FLOOR_TOL_M:
 				zone_ok = true
-		if floor_m < 0.0:
+		if floor_m < BASEMENT_MAX_M:
 			if zone_ok:
 				failures += 1
 				print("FAIL - el sótano (%.2f m) tiene zona segura y el GDD 6.5 no la pone" % floor_m)

@@ -1,16 +1,15 @@
 extends Node3D
-## Escena raíz. Muestra el menú y, al jugar, monta el mapa POLI-UPE (PoliMap, bloque C),
+## Escena raíz. Muestra el menú y, al jugar, monta el edificio real de la Facultad (scenes/mapa/edificio_real.tscn),
 ## el estudiante, el fantasma, los pasos de la demo, los props y el HUD.
 ## Todo se crea por código para que el prototipo sea reproducible sin depender de escenas binarias.
 
-const MAP_SCENE := "res://scenes/mapa/poli_bloco_c.tscn"
-const BUILDING_TEXTURES := preload("res://scripts/world/building_textures.gd")
-const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd") ## rampas invisibles sobre las escaleras (T1)
+## Edificio real (T3): building_builder.gd construye muros, losas, escaleras y la malla de navegación desde recintos.json.
+const MAP_SCENE := "res://scenes/mapa/edificio_real.tscn"
 const AMBIENT := "res://assets_externos/sonido/ambient_horror.ogg"
 ## Paso del sótano (GDD 8.2 paso 6; mobiliario-y-misiones S4.6, S7): búsqueda con linterna entre cajas del almacén. Sin ajedrez.
 const BASEMENT_STEP := "subsuelo_almacen_herramienta"
 ## Cajas de la búsqueda del sótano, desde el punto del paso: la misión las proyecta a caminables (build_spots).
-const BASEMENT_BOX_OFFSETS := [Vector3(1.6, 0.0, 0.0), Vector3(-1.6, 0.0, 0.0), Vector3(0.0, 0.0, 1.6), Vector3(0.0, 0.0, -1.6)]
+const BASEMENT_BOX_OFFSETS := [Vector3(0.9, 0.0, 0.0), Vector3(-0.9, 0.0, 0.0), Vector3(0.0, 0.0, 0.9), Vector3(0.0, 0.0, -0.9)]
 ## Circuito de la pizarra del Aula 01 (S4.5): la fórmula va en un panel contra una pared libre; las entradas y la salida, en el piso.
 const CIRCUIT_BOARD_SIZE := Vector3(0.7, 0.5, 0.05)
 const CIRCUIT_RAY_M := 7.0 ## alcance de los rayos que buscan la pared del aula (8 x 9 m): el punto de la ruta puede estar lejos de los muros
@@ -18,28 +17,27 @@ const CIRCUIT_BASE_M := 1.1 ## base del panel sobre el piso: a la altura de la v
 const CIRCUIT_FRONT_M := 1.0 ## las entradas y la salida van a este metro frente a la pared, del lado de la sala
 const CIRCUIT_INPUT_S := [-0.9, 0.0, 0.9] ## posición de las entradas A, B y C a lo largo de la pared
 const CIRCUIT_OUTPUT_S := 1.8 ## posición de la salida a lo largo de la pared
-const SPAWN_FALLBACK := Vector3(0.0, 1.0, 0.0)
-## La demo empieza en la sala de estudio (GDD 8.2, paso 1), junto a su zona segura.
-const SPAWN_ROOM := Vector3(15.5, 7.6, 6.37)
-const GHOST_OFFSET := Vector3(12.0, 0.0, 12.0)
+## La demo empieza en la sala de investigación (GDD 8.2, paso 1; S3), junto a su zona segura. Código de recinto (docs/edificio).
+const SPAWN_ROOM := "N3-SALATRABAJO"
+## El fantasma empieza en el otro laboratorio del piso 3, lejos del estudiante.
+const GHOST_ROOM := "N3-R03"
 const WALKABLE_OFFSET := 1.0 ## _walkable() devuelve el piso más un metro
 const FADE_S := 1.0 ## duración del fundido a negro al morir (GDD 6.10 y prompt B6)
 const WHISPER_SUBTITLE := "(susurro) vuelvo en 5 minutos..." ## subtítulo de la voz del fantasma (D3; el audio es un sustituto, Log L11)
 
-## Pasos de la demo (GDD 8.2) en salas reales de PoliBlocoC. La altura de cada punto es la de su piso
-## medido en la malla (A4; tabla "paso -> sala -> nivel real" en juego/README.md), no la etiqueta de PoliMap:
-## las etiquetas (11.0, 18.07...) caen en rampas o en otros pisos. Orden GDD 8.2: piso 3 -> 4 -> 2 -> 1 -> subsuelo -> 3 -> 1.
-## [step_id, aviso, x, y, z]
-const DEMO_POINTS := [
-	["p3_sala_estudio_llave", "Sala de investigación: busca la tarjeta", 15.5, 7.6, 6.37],
-	["p3_laboratorio_herramienta", "Laboratorio (piso 3): escribe lo que imprime el programa", 10.33, 4.37, -4.09],
-	["p4_secretaria_herramienta", "Secretaría (piso 4): llega a la PC sin ser visto y copia el archivo", 0.09, 21.09, 10.84],
-	["p2_coordinacion_herramienta", "Data center (piso 2): activa los 3 interruptores", 4.3, 4.24, 17.2],
-	["p1_aula_herramienta", "Aula 01: resuelve el circuito de la pizarra", 0.0, 0.0, 0.0],
-	# Subsuelo: franja de piso 2 m bajo la planta baja, entre z -6 y 17 (el sur del bloque, z < -7, no tiene malla).
-	["subsuelo_almacen_herramienta", "Sótano: busca la carpeta con la linterna encendida", -11.0, -2.0, 5.5],
-	["p3_pizarra_codigo", "Sala de investigación: escribe el código", 17.0, 7.6, 10.0],
-	["p1_hall_salida", "Puerta principal: sal antes de las 3:00 a. m.", -1.0, 0.0, -4.6], # F10: 1 m delante del muro sur, donde va la puerta
+## Pasos de la demo (GDD 8.2) en recintos reales del edificio (S3, S5, S6, decisiones de la unidad T3). Cada paso se nombra por
+## código de recinto (docs/edificio/datos/recintos.json) y, si es una salida, por la puerta del recinto (`door`); `offset` va desde
+## el centro del recinto. La posición real la resuelve el constructor (_place_of), no coordenadas fijas. Orden GDD 8.2: piso 3 -> 4 -> 2 -> 1 -> subsuelo -> 3 -> 1.
+## [step_id, aviso, recinto, puerta ("" = centro), desplazamiento (m)]
+const ROUTE_PLACES := [
+	["p3_sala_estudio_llave", "Sala de investigación: busca la tarjeta", "N3-SALATRABAJO", "", Vector3.ZERO],
+	["p3_laboratorio_herramienta", "Laboratorio (piso 3): escribe lo que imprime el programa", "N3-R01", "", Vector3.ZERO],
+	["p4_secretaria_herramienta", "Secretaría (piso 4): llega a la PC sin ser visto y copia el archivo", "N4-SECRETARIA", "", Vector3.ZERO],
+	["p2_coordinacion_herramienta", "Data center (piso 2): activa los 3 interruptores", "N2-DATACENTER", "", Vector3.ZERO],
+	["p1_aula_herramienta", "Aula 01: resuelve el circuito de la pizarra", "N1-AULA01", "", Vector3.ZERO],
+	["subsuelo_almacen_herramienta", "Sótano: busca la carpeta con la linterna encendida", "SS-DEPLIMPIEZA", "", Vector3.ZERO],
+	["p3_pizarra_codigo", "Sala de investigación: escribe el código", "N3-SALATRABAJO", "", Vector3(1.5, 0.0, 1.5)],
+	["p1_hall_salida", "Puerta principal: sal antes de las 3:00 a. m.", "N1-HALL", "N1-P07", Vector3.ZERO],
 ]
 
 ## Escondites (B2, GDD 6.6): [zona, paso de la sala]. Zonas: estudio, lab (laboratorios), aula (aula y CAEC), deposito.
@@ -76,16 +74,17 @@ const ROUTE_ROOM_KINDS := [
 ## piso 1 = Aula A-01 (planta_baja, junto al aula); piso 2 = sala de servidores (laboratorio_sistemas); piso 3 = sala de
 ## investigación (sala_estudio); piso 4 = secretaría / sala de reuniones (caec).
 const SAFE_ZONES := [
-	["planta_baja", 2.5, 0.0, 0.0],
-	["laboratorio_sistemas", 5.8, 4.24, 17.2],
-	["sala_estudio", 15.5, 7.6, 6.37],
-	["caec", 1.6, 21.09, 10.84],
+	["N1-AULA01"],
+	["N2-OFDECANO"],
+	["N3-SALATRABAJO"],
+	["N4-SALAREUNIONES"],
 ]
 const SAFE_LAMP_COLOR := Color(1.0, 0.78, 0.5)
 const SAFE_LAMP_ENERGY := 1.4
 const SAFE_LAMP_RANGE_M := 5.0
 ## Alturas de los pisos de la ruta (medidas en la malla, README): planta baja, 2, 3, 4 y sótano.
-const FLOOR_LEVELS: Array[float] = [0.03, 2.94, 6.74, 21.90, -1.89]
+## Pisos de la ruta y de las zonas, por nivel del edificio (la altura la da el constructor: level_y).
+const FLOOR_LEVEL_CODES := ["N1", "N2", "N3", "N4", "SS"] ## planta baja, 2, 3, 4 y sótano
 const BUILDING_CHANGES := preload("res://scripts/world/building_changes.gd") ## barricadas tras la muerte (GDD 6.10) y ascensor fuera de servicio (GDD 6.11)
 const CLOCK_STAIR_M := 5.0 ## un reloj va a este alcance o menos de un pie o nosing de la escalera de su piso (GDD 6.9)
 
@@ -131,9 +130,10 @@ const MONITOR_RAY_M := 4.0 ## alcance de los rayos que buscan la pared del data 
 const NOTE_GLOW := Color(1.0, 0.95, 0.8) ## luz cálida y suave de las notas
 const NOTE_CLEAR_M := 1.5 ## distancia mínima de una nota a una pieza de la ruta u otra nota
 const STEP_GLOW := Color(1.0, 0.8, 0.4) ## resplandor cálido de los puntos de la ruta (T4)
-## Segunda salida del piso 1 (GDD 6.11, 13): puerta de servicio en la planta baja, al sur del hall, sobre la malla. Como la principal,
-## exige la llave final y completa la noche. Va en los puntos de la ruta: [paso, aviso, x, y, z].
-const SERVICE_DOOR := ["p1_puerta_servicio", "Puerta de servicio: sal por el patio", 1.5, 0.0, 7.5]
+## Segunda salida del piso 1 (GDD 6.11, 13; S11): otra puerta exterior real de la planta baja. Se eligió N1-AULA02 / N1-P04
+## (la única exterior de N1 fuera del Aula 01 y del hall; su vano del dato es de 0.70 m y el juego lo ensancha a 1.00 m). Como la
+## principal, exige la llave final y completa la noche. Mismo formato que ROUTE_PLACES: [paso, aviso, recinto, puerta, desplazamiento].
+const SERVICE_DOOR := ["p1_puerta_servicio", "Puerta de servicio: sal por el patio", "N1-AULA02", "N1-P04", Vector3.ZERO]
 const SERVICE_DOOR_OPEN_ANGLE := -PI * 0.5 ## la hoja de la puerta de servicio gira 90 grados al abrir (GDD 6.11, T7d)
 ## Sitios de la llave final alrededor de su sala (desplazamientos): el primero libre, caminable y lejos de piezas y notas gana.
 const FINAL_KEY_OFFSETS := [Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, 1.2), Vector3(1.6, 0, 1.6), Vector3(-1.6, 0, -1.6), Vector3(2.0, 0, 0), Vector3(0, 0, 2.0)]
@@ -142,6 +142,7 @@ const OPTIONAL_MISSIONS := preload("res://scripts/missions/optional_missions.gd"
 
 var student: Student
 var ghost: Ghost
+var _edificio = null ## edificio real (scenes/mapa/edificio_real.tscn, building_builder.gd): recintos, puertas, pisos y escaleras por código
 var hud: CanvasLayer
 var menu: Menu
 var _pause: PauseMenu ## menú de pausa con Esc (D1)
@@ -216,34 +217,22 @@ func start_game() -> void:
 	_world.name = "World"
 	add_child(_world)
 
-	var map := (load(MAP_SCENE) as PackedScene).instantiate()
-	_world.add_child(map)
-	# La malla de navegación se sincroniza unos cuadros después de entrar al árbol:
-	# esperar a que tenga su primera iteración (máx. ~2 s) antes de colocar nada sobre ella.
-	await get_tree().process_frame
-	var nav_map := get_world_3d().navigation_map
-	for i in 180:
-		# Consultar la malla solo después de su primera sincronización (evita el error del NavigationServer).
-		if NavigationServer3D.map_get_iteration_id(nav_map) > 0 \
-				and NavigationServer3D.map_get_regions(nav_map).size() > 0:
-			var probe := NavigationServer3D.map_get_closest_point(nav_map, SPAWN_ROOM)
-			if probe != Vector3.ZERO and probe.distance_to(SPAWN_ROOM) > 0.01:
-				break
-		await get_tree().physics_frame
+	var map = (load(MAP_SCENE) as PackedScene).instantiate()
+	_world.add_child(map) # el constructor arma el edificio en _ready (muros, losas, escaleras, navegación)
+	_edificio = map
+	# Esperar a que la malla de navegación esté horneada y sincronizada (navigation_ready, T2) antes de colocar nada sobre ella.
+	await map.navigation_ready()
 
-	BUILDING_TEXTURES.apply(map) # T2: texturas CC0 antes de oscurecer el subsuelo
-	STAIR_RAMPS.build(_world) # T1: rampas de colisión invisibles sobre cada tramo (el estudiante sube los escalones)
-	_shade_basement(map)
 	_build_night()
 	_build_fade()
 	student = _build_student()
 	_world.add_child(student)
-	student.global_position = _spawn_position(map)
+	student.global_position = _spawn_position()
 	student.input_locked = _intro_playing()
 
 	ghost = _build_ghost()
 	_world.add_child(ghost)
-	ghost.global_position = _walkable(student.global_position + GHOST_OFFSET)
+	ghost.global_position = _walkable(_edificio.room_center(GHOST_ROOM))
 	await get_tree().physics_frame
 	ghost.setup(student)
 	ghost.whispered.connect(_on_ghost_whisper)
@@ -372,11 +361,9 @@ func _on_night_ended(victory: bool) -> void:
 	menu.show_end(victory)
 
 
-func _spawn_position(map: Node) -> Vector3:
-	var marker := map.find_child("Spawn", true, false)
-	if marker is Node3D:
-		return _snap_to_floor(marker.global_position)
-	return _walkable(SPAWN_ROOM) + Vector3(0, 0.4, 0)
+## Spawn: el centro de la sala de investigación (SPAWN_ROOM), sobre la malla.
+func _spawn_position() -> Vector3:
+	return _walkable(_edificio.room_center(SPAWN_ROOM)) + Vector3(0, 0.4, 0)
 
 
 ## Punto caminable más cercano: lo proyecta sobre la malla de navegación y luego al suelo real.
@@ -414,8 +401,6 @@ func _snap_exclusions() -> Array[RID]:
 		out.append(student.get_rid())
 	if ghost != null:
 		out.append(ghost.get_rid())
-	for ramp in get_tree().get_nodes_in_group(STAIR_RAMPS.GROUP):
-		out.append((ramp as CollisionObject3D).get_rid())
 	if _world != null:
 		for node in _world.find_children("*", "Interactable", true, false):
 			out.append((node as CollisionObject3D).get_rid())
@@ -423,7 +408,7 @@ func _snap_exclusions() -> Array[RID]:
 
 
 func _place_demo_points() -> void:
-	for entry in DEMO_POINTS:
+	for entry in ROUTE_PLACES:
 		_points.append(_add_route_point(entry))
 	# Segunda salida (GDD 6.11): no es uno de los 8 pasos de GDD 8.2, así que va aparte de _points.
 	_exit_points.append(_add_route_point(SERVICE_DOOR))
@@ -443,8 +428,7 @@ func _add_route_point(entry: Array) -> Interactable:
 	shape.shape = box
 	point.add_child(shape)
 	_world.add_child(point)
-	var target := Vector3(entry[2], entry[3], entry[4])
-	point.global_position = _walkable(target) - Vector3(0, 0.4, 0)
+	point.global_position = _walkable(_demo_pos(entry[0])) - Vector3(0, 0.4, 0)
 	point.used.connect(_on_step_used)
 	point.code_requested.connect(_on_code_requested)
 	return point
@@ -545,12 +529,31 @@ func _anchor(step_id: String) -> Interactable:
 	return null
 
 
-## Posición cruda (DEMO_POINTS) de un paso.
+## Posición (sin proyectar) de un paso de la ruta o de la puerta de servicio: centro del recinto o puerta del recinto, desde el edificio real.
 func _demo_pos(step_id: String) -> Vector3:
-	for entry in DEMO_POINTS + [SERVICE_DOOR]:
+	for entry in ROUTE_PLACES + [SERVICE_DOOR]:
 		if entry[0] == step_id:
-			return Vector3(entry[2], entry[3], entry[4])
+			return _place_of(entry[2], entry[3], entry[4])
 	return Vector3.ZERO
+
+
+## Lugar real de un recinto (y puerta opcional, por id) con su desplazamiento, en metros de mundo (API de building_builder.gd).
+func _place_of(room: String, door: String, offset: Vector3) -> Vector3:
+	if door == "":
+		return _edificio.room_center(room) + offset
+	for d in _edificio.doors_of(room):
+		if String(d["id"]) == door:
+			return (d["centro"] as Vector3) + offset
+	push_error("el recinto %s no tiene la puerta %s" % [room, door])
+	return _edificio.room_center(room)
+
+
+## Altura del piso de cada nivel de la ruta (N1, N2, N3, N4 y SS), desde el constructor (level_y).
+func _floor_levels() -> Array[float]:
+	var out: Array[float] = []
+	for level in FLOOR_LEVEL_CODES:
+		out.append(float(_edificio.level_y(level)))
+	return out
 
 
 ## Mobiliario (T2, D2, scripts/world/furniture.gd): se llama solo si el script existe. Las piezas de misión,
@@ -564,7 +567,7 @@ func _place_furniture() -> void:
 	var rooms: Array = []
 	for entry in ROUTE_ROOM_KINDS:
 		rooms.append([entry[1], _demo_pos(entry[0])])
-	rooms.append(["hall", _demo_pos("p1_hall_salida")]) # F14: sillas de espera del hall, contra sus muros
+	rooms.append(["hall", _edificio.room_center("N1-HALL")]) # F14: sillas de espera del hall, contra sus muros
 	var keep := _keep_clear_points()
 	# Sitios de la llave (GDD 6.11, todos los candidatos): van a SOFT_CLEAR_M y reservan camino desde el estudiante, para que
 	# ninguna partida deje la llave tapada. Las piezas opcionales van a SOFT_CLEAR_M pero SIN camino: su camino corta la sala de
@@ -617,8 +620,8 @@ func _keep_clear_points() -> Array[Vector3]:
 		out.append((node as Node3D).global_position)
 	for zone: SafeZone in find_children("*", "SafeZone", true, false):
 		out.append(zone.global_position)
-	for entry in DEMO_POINTS:
-		out.append(_walkable(Vector3(entry[2], entry[3], entry[4])))
+	for entry in ROUTE_PLACES:
+		out.append(_walkable(_demo_pos(entry[0])))
 	if student != null:
 		out.append(student.global_position)
 	return out
@@ -636,7 +639,7 @@ func _build_missions() -> void:
 	var search_study := SearchMission.new()
 	search_study.empty_message = "Nada aquí."
 	_add_mission(search_study, "p3_sala_estudio_llave", study, walk)
-	search_study.build_spots(_offsets(_demo_pos("p3_sala_estudio_llave"), [Vector3(0, 0, 4.5), Vector3(0, 0, -4.5), Vector3(2.5, 0, 4.5), Vector3(2.5, 0, -4.5)]), false, "[E] Revisar este punto")
+	search_study.build_spots(_offsets(_demo_pos("p3_sala_estudio_llave"), [Vector3(1.4, 0, 1.2), Vector3(-1.4, 0, -1.2), Vector3(1.4, 0, -1.2), Vector3(-1.4, 0, 1.2)]), false, "[E] Revisar este punto")
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	search_study.enable_terminal(study, MissionRules.make_pin(rng))
@@ -975,40 +978,9 @@ func _place_safe_zones() -> void:
 		var zone := SafeZone.new()
 		zone.setup(entry[0], SAFE_LAMP_COLOR, SAFE_LAMP_ENERGY, SAFE_LAMP_RANGE_M)
 		_world.add_child(zone)
-		zone.global_position = _walkable(Vector3(entry[1], entry[2], entry[3])) - Vector3(0, 1.0, 0)
+		zone.global_position = _walkable(_edificio.room_center(entry[0])) - Vector3(0, 1.0, 0)
 		zone.place_door()
 		zone.refresh_marker()
-
-
-## El subsuelo del mapa (PoliMap) trae mallas con emisión (energía 1.12 sobre albedo blanco): su piso sale blanco
-## aunque no haya luz, y el depósito del paso 6 no se ve a oscuras (C3, D5). Esas mallas, cuyo centro está bajo
-## BASEMENT_Y_M (el piso de planta baja es 0), pierden la emisión y se oscurecen.
-const BASEMENT_Y_M := -1.0
-const BASEMENT_ALBEDO := 0.5
-
-
-func _shade_basement(map: Node) -> int:
-	var changed := 0
-	for node in map.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		if (mi.global_transform * mi.get_aabb()).get_center().y > BASEMENT_Y_M:
-			continue
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s) as StandardMaterial3D
-			if mat == null or not mat.emission_enabled:
-				continue
-			var dup := mat.duplicate() as StandardMaterial3D
-			dup.emission_enabled = false
-			dup.albedo_color = Color(mat.albedo_color.r * BASEMENT_ALBEDO, mat.albedo_color.g * BASEMENT_ALBEDO, mat.albedo_color.b * BASEMENT_ALBEDO, mat.albedo_color.a)
-			# Un material_override de la escena tapa los de superficie: se cambia el que se usa de verdad.
-			if mi.material_override != null:
-				mi.material_override = dup
-			else:
-				mi.set_surface_override_material(s, dup)
-			changed += 1
-	return changed
 
 
 ## Noche: cielo oscuro, luz ambiente baja y una luz de luna fría (GDD 10).
@@ -1186,16 +1158,19 @@ const LIGHT_SEED := 2026 ## misma disposición de luces en cada partida
 
 ## Un reloj por piso 1 a 4, junto a la escalera (GDD 6.9): en el muro más cercano a un pie o nosing de la escalera de
 ## su piso. El sótano no tiene escalera en el mapa (StairRamps), así que no lleva reloj.
+const CLOCK_STAIRS := [["N1", "SS"], ["N2", "N1"], ["N3", "N2"], ["N4", "N3"]] ## [piso del reloj, piso de abajo de su escalera]
+
+
 func _place_wall_clocks() -> void:
 	var space := get_world_3d().direct_space_state
 	var placed := 0
-	for floor_y in FLOOR_LEVELS:
-		if floor_y < 0.0:
+	for pair in CLOCK_STAIRS:
+		var floor_y := float(_edificio.level_y(pair[0]))
+		var route: PackedVector3Array = _edificio.stair_route(pair[1])
+		if route.is_empty():
+			print("AVISO - no hay escalera de %s a %s para el reloj" % [pair[1], pair[0]])
 			continue
-		var landing := _stair_landing(floor_y)
-		if landing == Vector3.INF:
-			print("AVISO - no hay escalera en el piso %.2f m para el reloj" % floor_y)
-			continue
+		var landing: Vector3 = route[route.size() - 1] # franja de arriba de la escalera: el piso del reloj
 		var wall := _nearest_wall(space, _walkable(landing), floor_y, CLOCK_STAIR_M)
 		if wall.is_empty():
 			print("AVISO - no hay pared junto a la escalera del piso %.2f m" % floor_y)
@@ -1208,15 +1183,6 @@ func _place_wall_clocks() -> void:
 		clock.global_position = Vector3(hit_pos.x, floor_y + CLOCK_HEIGHT_M, hit_pos.z) + normal * 0.03
 		clock.look_at(clock.global_position - normal, Vector3.UP)
 		placed += 1
-
-
-## Pie o nosing de una escalera (StairRamps.FLIGHTS) que está en el piso dado; Vector3.INF si no hay.
-func _stair_landing(floor_y: float) -> Vector3:
-	for flight in STAIR_RAMPS.FLIGHTS:
-		for end: Vector3 in [flight[1], flight[2]]:
-			if absf(end.y - floor_y) < 0.3:
-				return end
-	return Vector3.INF
 
 
 ## Cambios del edificio (GDD 6.10, 6.12): la red de rutas se calcula una vez con los pasos, las salidas y las zonas; la
@@ -1234,7 +1200,7 @@ func _place_building_changes() -> void:
 	building = BUILDING_CHANGES.new() as Node
 	building.name = "CambiosEdificio"
 	_world.add_child(building)
-	building.setup(_world, get_world_3d().navigation_map, targets, FLOOR_LEVELS, Game.final_key_seed, doorways)
+	building.setup(_world, get_world_3d().navigation_map, targets, _floor_levels(), Game.final_key_seed, doorways)
 	building.start()
 	var hall := _walkable(_demo_pos("p1_hall_salida"))
 	var door := _world.get_node_or_null("PuertaSalida") as Node3D
@@ -1248,7 +1214,7 @@ func _place_building_changes() -> void:
 	if wall.is_empty():
 		print("AVISO - no hay muro para el ascensor del piso 1")
 		return
-	building.build_elevator(wall["p"], wall["n"], FLOOR_LEVELS[0])
+	building.build_elevator(wall["p"], wall["n"], float(_edificio.level_y("N1")))
 	var lift := building.get("elevator") as Node
 	var sign_label := lift.find_child("Aviso", true, false) as Label3D if lift != null else null
 	if sign_label != null:
@@ -1264,8 +1230,8 @@ func _place_corridor_lights() -> void:
 	var zones := _zone_floors()
 	var dark := _dark_points()
 	var route: Array[Vector3] = []
-	for entry in DEMO_POINTS:
-		route.append(_walkable(Vector3(entry[2], entry[3], entry[4])))
+	for entry in ROUTE_PLACES:
+		route.append(_walkable(_demo_pos(entry[0])))
 	for i in range(route.size() - 1):
 		var path := NavigationServer3D.map_get_path(nav_map, route[i], route[i + 1], true)
 		var carry := CORRIDOR_SPACING_M * 0.5
@@ -1376,7 +1342,7 @@ func _free_wall_spot(walk: Vector3, floor_y: float, size: Vector3, ray_m: float 
 ## puntos de la malla del piso del sótano, lo más cerca posible del punto del paso 6 (el almacén), a
 ## BASEMENT_RED_CLEAR_M o más de cada sala de linterna y a BASEMENT_RED_SPACING_M o más de la siguiente luz roja.
 func _place_basement_emergency_lights() -> void:
-	var floor_y: float = FLOOR_LEVELS[FLOOR_LEVELS.size() - 1]
+	var floor_y: float = float(_edificio.level_y("SS"))
 	var nav_map := get_world_3d().navigation_map
 	var anchor := _walkable(_demo_pos(BASEMENT_STEP))
 	var candidates: Array[Vector3] = []
@@ -1457,7 +1423,7 @@ func _dark_points() -> Array[Vector3]:
 func _zone_floors() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for entry in SAFE_ZONES:
-		out.append(_walkable(Vector3(entry[1], entry[2], entry[3])))
+		out.append(_walkable(_edificio.room_center(entry[0])))
 	return out
 
 

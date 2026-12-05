@@ -639,7 +639,8 @@ func _sincronizar_navegacion() -> void:
 	for i in SINCRO_NAV_MAX_CUADROS:
 		await get_tree().physics_frame
 		NavigationServer3D.map_force_update(mapa)
-		if NavigationServer3D.map_get_closest_point(mapa, sonda).distance_to(sonda) < 0.5:
+		# Consultar solo tras la primera sincronización del mapa: antes el servidor registra un ERROR (NavigationServer).
+		if NavigationServer3D.map_get_iteration_id(mapa) > 0 and NavigationServer3D.map_get_closest_point(mapa, sonda).distance_to(sonda) < 0.5:
 			break
 	# Enlaces de escalera: se anclan a la malla ya sincronizada y el mapa se vuelve a sincronizar con ellos.
 	_stats["enlaces_escalera"] = _crear_enlaces_escalera(mapa)
