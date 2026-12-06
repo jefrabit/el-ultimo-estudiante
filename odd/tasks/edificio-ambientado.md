@@ -1,0 +1,31 @@
+# Edificio real ambientado y amueblado
+
+Make the game look like a game inside the real EPIS UNA Puno pavilion: furniture by real room type with real sizes, the pavilion's recognisable look, EPIS texts and cleanup. Supersedes the open tasks T3-T5 of `odd/tasks/edificio-real.md` (cancelled by the user, L1).
+Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
+
+## Specs
+
+- S1 (user, verbatim): "no aprece un juego la verdad por todo eascpecto porquie no se llegan a ver bien los muebles por el tamaño y demas cosas"
+- S2 (user, verbatim): "para el mapa del juego neceisto que sea con el edificio real del pabellon real de la escuela profesional de Ingeneria de SIstemas de la Una Puno". The map stays built from `data/edificio/recintos.json` at runtime; room polygons, levels and doors are not changed.
+- S3 (approved plan item 1, verbatim): "Amueblar todas las salas según su tipo real, con medidas reales y modelos que no se deformen al escalar: aulas con carpetas, laboratorios con mesas y PCs, oficinas, data center con racks. Quitar la pizarra suelta del inicio y completar los escondites."
+- S4 (approved plan item 2, verbatim): "Darle la ambientación del pabellón real: ventanas y fachada, techo con su propio material, luces por sala y los rasgos que lo identifican (escalera roja, lobby, letras doradas)."
+- S5 (approved plan item 3, verbatim): "Pasar los textos a la EPIS UNA Puno: intro, nombres de salas y pistas."
+- S6 (approved plan item 4, verbatim): "Limpiar los restos de la plantilla y de PoliMap."
+- S7 (approved, verbatim): "Cada punto lo verificaría jugando con OREBRON y capturas de antes y después."
+
+## Tasks
+
+| ID | S# | Task | Route | Status | Commit |
+|---|---|---|---|---|---|
+| T1 | S1, S3 | Furniture by room type in every room, real sizes, no free-standing board at spawn, hide spots complete | gentle-ai-worker (W1) | pending | |
+| T2 | S2, S4 | Windows/facade, ceiling material, per-room lights, red stair, lobby, golden letters | gentle-ai-worker (W2) | pending | |
+| T3 | S5 | Intro, room names and clues for EPIS UNA Puno | inline/worker | pending | |
+| T4 | S6 | Remove template and PoliMap leftovers | inline/worker | pending | |
+| T5 | S7 | Before/after captures with OREBRON, full suite | parent | pending | |
+
+## Log
+
+- L1 (user, verbatim): "revisa bien el juego ahoria no aprece un juego la verdad por todo eascpecto porquie no se llegan a ver bien los muebles por el tamaño y demas cosas, cancela todo el plan que estabas hjciuendo y necesito que hagas un revision de como bva el juego revises y eso, pero ten muy en cuenta que para el mapa del juego neceisto que sea con el edificio real del pabellon real de la escuela profesional de Ingeneria de SIstemas de la Una Puno"
+- L2 (review evidence, OREBRON live run): only 40 furniture pieces in ~2200 m2 (5 levels); most rooms empty. Kit models scaled 1.5-2.35x (bookcase 0.89x1.90x0.56, table 1.93x0.75x1.03, chair 0.37 wide, box 0.38). A free_board 1.6x1.7 stands at N3-SALATRABAJO and the player spawns facing it at ~1 m. Hide spots: p3_sala_estudio_llave 1, p2_coordinacion_herramienta 0. No windows/facade; ceiling uses the floor tile texture; uniform dark-blue light; empty door openings. Intro says "POLI-UPE" (narrative_data.gd:18). player_3d.gd (type Rogue) and scenes/Menus/PauseMenu/pause_menu.gd do not compile and are unused. Route rooms: N3-SALATRABAJO 16.7 m2, N3-R01 90.4, N4-SECRETARIA 20.2, N2-DATACENTER 16.4, N1-AULA01 51.6, SS-DEPLIMPIEZA 8.1, N1-HALL 84.7.
+- L3 (user, verbatim): "si esta bien el plan que estas pensando hacer, necesito que lo hagas"
+- L4 (parent): baseline commits `06e1cec` (OREBRON plugin enabled) and `e9d743d` (T3 WIP of edificio-real). Branch already holds ~15.7k authored lines since main; slice boundary recorded here: this feature starts after `e9d743d`.
