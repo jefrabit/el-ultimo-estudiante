@@ -11,6 +11,7 @@ Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
 - S4 (approved plan item 2, verbatim): "Darle la ambientación del pabellón real: ventanas y fachada, techo con su propio material, luces por sala y los rasgos que lo identifican (escalera roja, lobby, letras doradas)."
 - S5 (approved plan item 3, verbatim): "Pasar los textos a la EPIS UNA Puno: intro, nombres de salas y pistas."
 - S6 (approved plan item 4, verbatim): "Limpiar los restos de la plantilla y de PoliMap."
+- S8 (user choice, verbatim): "Realistas con texturas PBR (CC0)" — "Descargo modelos realistas gratis y de uso libre (Poly Haven y similares: sillas, mesas, estantes, PCs) y armo con texturas reales de ambientCG (madera, melamina, metal) lo que falte."
 - S7 (approved, verbatim): "Cada punto lo verificaría jugando con OREBRON y capturas de antes y después."
 
 ## Tasks
@@ -21,6 +22,7 @@ Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
 | T2 | S2, S4 | Windows/facade, ceiling material, per-room lights, red stair, lobby, golden letters | gentle-ai-worker (W2) | pending | |
 | T3 | S5 | Intro, room names and clues for EPIS UNA Puno | inline/worker | pending | |
 | T4 | S6 | Remove template and PoliMap leftovers | inline/worker | pending | |
+| T6 | S3, S8 | Download realistic CC0 PBR furniture models (Poly Haven etc.), import, license record; then swap W1's factory visuals | gentle-ai-worker (W3) then parent | pending | |
 | T5 | S7 | Before/after captures with OREBRON, full suite | parent | pending | |
 
 ## Log
@@ -29,3 +31,5 @@ Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
 - L2 (review evidence, OREBRON live run): only 40 furniture pieces in ~2200 m2 (5 levels); most rooms empty. Kit models scaled 1.5-2.35x (bookcase 0.89x1.90x0.56, table 1.93x0.75x1.03, chair 0.37 wide, box 0.38). A free_board 1.6x1.7 stands at N3-SALATRABAJO and the player spawns facing it at ~1 m. Hide spots: p3_sala_estudio_llave 1, p2_coordinacion_herramienta 0. No windows/facade; ceiling uses the floor tile texture; uniform dark-blue light; empty door openings. Intro says "POLI-UPE" (narrative_data.gd:18). player_3d.gd (type Rogue) and scenes/Menus/PauseMenu/pause_menu.gd do not compile and are unused. Route rooms: N3-SALATRABAJO 16.7 m2, N3-R01 90.4, N4-SECRETARIA 20.2, N2-DATACENTER 16.4, N1-AULA01 51.6, SS-DEPLIMPIEZA 8.1, N1-HALL 84.7.
 - L3 (user, verbatim): "si esta bien el plan que estas pensando hacer, necesito que lo hagas"
 - L4 (parent): baseline commits `06e1cec` (OREBRON plugin enabled) and `e9d743d` (T3 WIP of edificio-real). Branch already holds ~15.7k authored lines since main; slice boundary recorded here: this feature starts after `e9d743d`.
+- L5 (parent): workers could not read the spec outside the repo; spec moved into juego/odd/tasks (commit 8421582) and W1/W2 relaunched. W1 asked to keep visuals behind one factory per type so models can be swapped.
+- L6 (user choice, verbatim): "Realistas con texturas PBR (CC0)" (see S8). Current furniture is Kenney Furniture Kit (low-poly, flat colours).
