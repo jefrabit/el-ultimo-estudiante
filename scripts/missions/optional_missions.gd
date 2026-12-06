@@ -5,8 +5,9 @@ extends RefCounted
 ## tipo de reto distinto del GDD 6.8: búsqueda con linterna, sigilo, binario, programa, ruta de tiempo y búsqueda.
 ## Sin class_name: se carga con preload o load (la caché global puede no tenerla).
 ##
-## kind: search | sneak | whiteboard | algorithm | switch. points: posiciones crudas en el piso del catálogo (main.gd las proyecta a
-## caminables). search y switch usan una posición por punto; sneak, whiteboard y algorithm usan points[0] como anclaje.
+## kind: search | sneak | whiteboard | algorithm | switch. room: código de recinto del edificio real (docs/edificio/datos/recintos.json); offsets:
+## desplazamientos en metros desde su centro (main.gd los resuelve con building_builder y los proyecta a caminables). search y switch
+## usan un punto por desplazamiento; sneak, whiteboard y algorithm usan offsets[0] como anclaje. Dos por piso en salas reales (GDD 6.8).
 ## Las posiciones son las mismas que tenían las opcionales anteriores (mismo conjunto de puntos por piso, así que el mobiliario y
 ## los escondites no cambian). search: light (true = a oscuras no se revisa, hay que encender la linterna); algorithm: program
 ## (código y lo que imprime; fijo para esa opcional).
@@ -22,7 +23,8 @@ const DEFS := [
 		"light": true,
 		"title": "Examen de Algoritmos perdido",
 		"desc": "Un examen de Algoritmos quedó junto al aula, en la planta baja. Revisa sus cuatro puntos con la linterna encendida (F).",
-		"points": [Vector3(-5.29, 0.0, 2.6), Vector3(-5.55, 0.0, 1.48), Vector3(-4.0, 0.0, 2.5), Vector3(-2.0, 0.0, 3.2)],
+		"room": "N1-AULA02",
+		"offsets": [Vector3(-3.0, 0.0, 1.6), Vector3(2.0, 0.0, 1.6), Vector3(2.6, 0.0, 2.6), Vector3(-0.9, 0.0, 3.1)],
 		"reward": {"kind": "hint", "text": "Circuito del Aula 01: con A = 0, B = 0 y C = 1 la salida S vale 1 (S = (A y B) o (C y no A))."},
 	},
 	{
@@ -31,7 +33,8 @@ const DEFS := [
 		"kind": "sneak",
 		"title": "Sigilo por el pasillo de la planta baja",
 		"desc": "Llega a la marca dorada del pasillo sin que el fantasma te vea.",
-		"points": [Vector3(2.8, 0.0, -1.5)],
+		"room": "N1-HALL",
+		"offsets": [Vector3(0.0, 0.0, 3.2)],
 		"reward": {"kind": "hint", "text": "El código se escribe de arriba abajo: piso 3, piso 2, piso 1 y sótano. Cada misión de la ruta deja un dígito."},
 	},
 	{
@@ -40,7 +43,8 @@ const DEFS := [
 		"kind": "whiteboard",
 		"title": "Pizarra del data center: binario",
 		"desc": "Hay un problema de binario escrito en la pizarra del data center. Escribe el resultado.",
-		"points": [Vector3(1.4, 2.94, 14.8)],
+		"room": "N2-R02",
+		"offsets": [Vector3(0.0, 0.0, 2.5)],
 		"reward": {"kind": "hint", "text": "En el panel de breakers, los circuitos de número primo van arriba: 2 y 3 son primos, el 1 no. Por eso el patrón es 0110."},
 	},
 	{
@@ -49,7 +53,8 @@ const DEFS := [
 		"kind": "algorithm",
 		"title": "Script de respaldo del servidor",
 		"desc": "Un script de respaldo del servidor tiene un programa corto. Escribe lo que imprime.",
-		"points": [Vector3(-2.8, 2.94, 14.3)],
+		"room": "N2-R02",
+		"offsets": [Vector3(-2.5, 0.0, -2.0)],
 		"program": {
 			"code": "datos = [2, 7, 4, 9]\ntotal = 0\nfor d in datos:\n    if d % 2 == 0:\n        total += d\nprint(total)",
 			"answer": 6,
@@ -62,7 +67,8 @@ const DEFS := [
 		"kind": "switch",
 		"title": "Circuito de emergencia del pasillo (ruta de tiempo)",
 		"desc": "En el pasillo del piso 3 hay 4 interruptores de emergencia. Enciende los cuatro antes de que venzan 45 s.",
-		"points": [Vector3(17.5, 6.74, -5.5), Vector3(18.5, 6.74, -5.5), Vector3(17.5, 6.74, -3.5), Vector3(18.0, 6.74, -4.5)],
+		"room": "N3-HALL",
+		"offsets": [Vector3(-1.34, 0.0, -0.83), Vector3(1.66, 0.0, -1.33), Vector3(0.16, 0.0, -3.83), Vector3(3.16, 0.0, -2.33)],
 		"reward": {"kind": "hint", "text": "La clave del post-it de la sala de investigación tiene 3 dígitos y cambia en cada partida: el post-it está en uno de los 4 puntos."},
 	},
 	{
@@ -71,7 +77,8 @@ const DEFS := [
 		"kind": "algorithm",
 		"title": "Ejercicio de estadística a medias",
 		"desc": "Un ejercicio de estadística quedó a medias en la pantalla del piso 3. Escribe lo que imprime el programa.",
-		"points": [Vector3(17.5, 6.74, 20.0)],
+		"room": "N3-R03",
+		"offsets": [Vector3(3.0, 0.0, -2.2)],
 		"program": {
 			"code": "notas = [6, 8, 4, 10]\nprint(sum(notas) // len(notas))",
 			"answer": 7,
@@ -85,7 +92,8 @@ const DEFS := [
 		"light": false,
 		"title": "Post-it en el cubículo de docentes",
 		"desc": "En un cubículo de docentes hay un post-it de otro estudiante. Busca en sus cuatro rincones.",
-		"points": [Vector3(-0.5, 21.9, 4.5), Vector3(2.5, 21.9, 4.5), Vector3(2.5, 21.9, 6.5), Vector3(-1.0, 21.9, 6.6)],
+		"room": "N4-HALL",
+		"offsets": [Vector3(-4.12, 0.0, 2.06), Vector3(-4.12, 0.0, -2.44), Vector3(3.38, 0.0, -2.44), Vector3(5.38, 0.0, -1.44)],
 		"reward": {"kind": "hint", "text": "En las salas de la ruta hay escondites: pulsa C junto a una pizarra o una mesa para que el fantasma no te vea."},
 	},
 	{
@@ -94,7 +102,8 @@ const DEFS := [
 		"kind": "sneak",
 		"title": "Sigilo por el pasillo del piso 4",
 		"desc": "Llega a la marca del pasillo del piso 4 sin que el fantasma te vea.",
-		"points": [Vector3(0.0, 21.9, 16.0)],
+		"room": "N4-HALL",
+		"offsets": [Vector3(1.88, 0.0, 4.56)],
 		"reward": {"kind": "hint", "text": "Cada piso tiene un reloj junto a la escalera que suena cuando el fantasma sube de tramo. A las 2:00 a. m. llega a su máxima presión."},
 	},
 ]

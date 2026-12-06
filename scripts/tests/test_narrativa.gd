@@ -10,8 +10,8 @@ const MAIN := preload("res://scenes/main.tscn")
 const SETTLE_FRAMES := 30 ## cuadros de física para que el estudiante caiga sobre el piso tras teletransportarlo
 const WAIT_LIMIT := 900 ## cuadros máximos para esperar un evento (~15 s)
 const NOTE_GROUP := "notas" ## grupo de las notas de la historia (scripts/narrative/note.gd)
-## Alturas de piso de la ruta (GDD 8.2), medidas en la malla como en test_smoke: piso = altura de la nota - 0.6 m.
-const ROUTE_FLOORS := {"piso 3": 6.7, "piso 4": 21.9, "piso 2": 2.9, "piso 1": 0.0, "sótano": -1.9}
+## Alturas de piso de la ruta (GDD 8.2) del edificio real (building_builder level_y, como test_smoke): piso = altura de la nota - 0.6 m.
+const ROUTE_FLOORS := {"piso 3": 10.5, "piso 4": 14.0, "piso 2": 7.0, "piso 1": 3.5, "sótano": 0.0}
 const FLOOR_TOL_M := 0.5
 
 var _failures := 0

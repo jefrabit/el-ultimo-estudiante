@@ -6,7 +6,6 @@ extends Node3D
 ## jugable (GDD 6.11): queda fuera de servicio.
 
 const FURNITURE := preload("res://scripts/world/furniture.gd")
-const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd")
 const BARRICADE_MODEL := "res://assets_externos/modelos/furniture/bookcaseClosed.glb" ## Kenney Furniture Kit, CC0
 const BARRICADE_SIDE_M := 1.2
 const BARRICADE_BOX := Vector3(1.2, 1.5, 1.2) ## colisión de la barricada (la del modelo no se usa para pasar)
@@ -40,14 +39,16 @@ var _adj: Array = [] ## _adj[i]: Array de índices de los nodos unidos al nodo i
 var _target_nodes: Array[int] = []
 var _barricades: Array[StaticBody3D] = []
 var _rng := RandomNumberGenerator.new()
+var _stairs: Array = [] ## escaleras del edificio real: [{bottom, top, polys}] (main.gd _stair_flights)
 
 
 ## Prepara el grafo con la malla de navegación (una vez). floors: altura del piso de cada nivel de la ruta.
-func setup(world: Node3D, nav: RID, targets: Array[Vector3], floors: Array[float], seed_value: int, doorways: Array[Vector3] = []) -> void:
+func setup(world: Node3D, nav: RID, targets: Array[Vector3], floors: Array[float], seed_value: int, doorways: Array[Vector3] = [], stairs: Array = []) -> void:
 	_world = world
 	_nav = nav
 	_targets = targets.duplicate()
 	_doorways = doorways.duplicate()
+	_stairs = stairs
 	_rng.seed = seed_value
 	_build_graph(floors)
 	for t in _targets:
@@ -207,7 +208,10 @@ func _clear_site(point: Vector3, avoid: Array[Vector3]) -> bool:
 	for d in _doorways:
 		if _flat(point, d) < DOORWAY_CLEAR_M:
 			return false
-	if STAIR_RAMPS.nearest_footprint_distance_xz(point) < RAMP_CLEAR_M:
+	var polys: Array = []
+	for s: Dictionary in _stairs:
+		polys.append_array(s["polys"])
+	if FURNITURE.poly_distance_xz(polys, point) < RAMP_CLEAR_M:
 		return false
 	for p in avoid:
 		if _flat(point, p) < SEPARATE_M:
@@ -242,10 +246,10 @@ func _build_graph(floors: Array[float]) -> void:
 				_nodes.append(q)
 				_stair.append(false)
 	var flights: Array[Vector2i] = [] ## (pie, nosing) de cada tramo: índices de sus nodos
-	for flight in STAIR_RAMPS.FLIGHTS:
+	for flight: Dictionary in _stairs:
 		var pair := Vector2i(-1, -1)
 		for e in 2:
-			var end: Vector3 = flight[1 + e]
+			var end: Vector3 = flight["bottom"] if e == 0 else flight["top"]
 			var q := NavigationServer3D.map_get_closest_point(_nav, end)
 			if _flat(q, end) <= CELL_M:
 				pair[e] = _nodes.size()

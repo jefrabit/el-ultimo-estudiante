@@ -82,6 +82,27 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 - **Excepciones de la prueba:** N1-R01 y N1-R02 no tienen puerta ni en la lámina ni en `puertas_propuesta.json`; la prueba los lista y no los exige.
 - **Salas sin alcance a pie con radio 0.4 m** (pendiente de decisión del padre): N2-S03 (su acceso es una garganta de ~1 m entre dos esquinas, que el agente de 0.4 m no pasa) y N2-GABINETE (radio inscrito 0.41 m, menor que el agente con su margen). Sus enlaces de puerta están puestos.
 
+## Mapa: edificio real en el juego (T3, odd/tasks/edificio-real.md, S3, S5-S7)
+
+El juego corre en `scenes/mapa/edificio_real.tscn` (constructor `scripts/world/building/building_builder.gd`). Ningún punto del juego usa coordenadas de PoliMap: cada lugar se nombra por código de recinto (`docs/edificio/datos/recintos.json`) y el constructor da su posición (`room_center`, `doors_of`, `level_y`, `stair_route`, `stair_polygons`). `main.gd` resuelve los pasos en `ROUTE_PLACES`, las zonas en `SAFE_ZONES` y los pisos con `level_y`.
+
+| Uso | Recinto (puerta) | Nota |
+|---|---|---|
+| Inicio y spawn (P3) | N3-SALATRABAJO | sala de investigación; zona segura |
+| Paso 2, laboratorio (P3) | N3-R01 | S5 |
+| Paso 3, secretaría (P4) | N4-SECRETARIA | sigilo; sin 2 escondites (ver Estado) |
+| Paso 4, data center (P2) | N2-DATACENTER | panel de breakers (S9) |
+| Paso 5, circuito (P1) | N1-AULA01 | |
+| Paso 6, sótano | SS-DEPLIMPIEZA | búsqueda con linterna (S6) |
+| Paso 7, código (P3) | N3-SALATRABAJO | pizarra, desplazada 1.5 m |
+| Salida principal | N1-HALL (N1-P07) | puerta exterior de 1.2 m |
+| Salida de servicio (S11) | N1-AULA02 (N1-P04) | segunda puerta exterior de N1; vano de 0.70 m en el dato, 1.00 m en el juego |
+| Zonas seguras (GDD 6.5) | N1-AULA01, N2-OFDECANO, N3-SALATRABAJO, N4-SALAREUNIONES | sin sótano; cada zona cierra todas sus puertas y su recinto |
+| Relojes (GDD 6.9) | al pie de cada escalera, pisos 1 a 4 | `CLOCK_STAIRS` |
+| Opcionales (2 por piso) | N1-AULA02 y N1-HALL; N2-R02; N3-HALL y N3-R03; N4-HALL | `optional_missions.gd` (`room`, `offsets`) |
+
+Escaleras: la huella y los extremos de cada tramo salen de `stair_polygons` y `stair_route`. Mobiliario, barricadas y luces de pasillo las respetan. `scripts/world/stair_ramps.gd` y `scripts/world/building_textures.gd` son del PoliMap y ya no se usan en el juego; se conservan. El mapa `scenes/mapa/poli_bloco_c.tscn` se conserva sin uso.
+
 ## Cambios sobre PoliMap
 
 - `scenes/mapa/poli_bloco_c.tscn` quita los nodos de puntos de interés y portales, y las texturas de fotos que no están en el repositorio. Así el mapa carga sin errores. La geometría y las colisiones se conservan.

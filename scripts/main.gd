@@ -583,7 +583,7 @@ func _place_furniture() -> void:
 		if point.y < 2.0 and point not in key_sites:
 			ground_opt.append(point)
 	var route: Array = [student.global_position] + keep + key_sites + ground_opt
-	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft)
+	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft, _stair_flights())
 
 
 ## Piezas opcionales (GDD 6.8, S4): sus puntos, para que el mobiliario los deje a SOFT_CLEAR_M y no a KEEP_CLEAR_M.
@@ -789,7 +789,7 @@ func _add_mission(m: Mission, step_id: String, anchor: Interactable, walk: Calla
 func _build_optional_missions() -> void:
 	var walk := Callable(self, "_walkable")
 	for def: Dictionary in OPTIONAL_MISSIONS.DEFS:
-		var pts: Array = def["points"]
+		var pts: Array = _optional_points(def)
 		match String(def["kind"]):
 			"search":
 				var s := SearchMission.new()
@@ -817,6 +817,15 @@ func _build_optional_missions() -> void:
 				_add_optional_anchor(w, pts[0], "[E] Leer la pizarra")
 	if not Game.optional_completed.is_connected(_on_optional_completed):
 		Game.optional_completed.connect(_on_optional_completed)
+
+
+## Puntos de una opcional: centro de su recinto (building_builder) más cada desplazamiento del catálogo (optional_missions.gd).
+func _optional_points(def: Dictionary) -> Array:
+	var out: Array = []
+	var center: Vector3 = _edificio.room_center(String(def["room"]))
+	for o in def["offsets"]:
+		out.append(center + (o as Vector3))
+	return out
 
 
 ## Alta común de una opcional: nombre, nodo, estado opcional (antes de crear sus piezas) y registro en _optional_missions.
@@ -979,7 +988,11 @@ func _place_safe_zones() -> void:
 		zone.setup(entry[0], SAFE_LAMP_COLOR, SAFE_LAMP_ENERGY, SAFE_LAMP_RANGE_M)
 		_world.add_child(zone)
 		zone.global_position = _walkable(_edificio.room_center(entry[0])) - Vector3(0, 1.0, 0)
-		zone.place_door()
+		var openings: Array = []
+		for d in _edificio.doors_of(entry[0]):
+			openings.append(d["centro"]) # cada vano real del recinto (GDD 6.5: la zona se cierra por todas sus puertas)
+		zone.place_doors(openings)
+		zone.set_footprint(_mundo_xz(_edificio.room_polygon(entry[0])))
 		zone.refresh_marker()
 
 
@@ -1200,7 +1213,7 @@ func _place_building_changes() -> void:
 	building = BUILDING_CHANGES.new() as Node
 	building.name = "CambiosEdificio"
 	_world.add_child(building)
-	building.setup(_world, get_world_3d().navigation_map, targets, _floor_levels(), Game.final_key_seed, doorways)
+	building.setup(_world, get_world_3d().navigation_map, targets, _floor_levels(), Game.final_key_seed, doorways, _stair_flights())
 	building.start()
 	var hall := _walkable(_demo_pos("p1_hall_salida"))
 	var door := _world.get_node_or_null("PuertaSalida") as Node3D
@@ -1402,6 +1415,9 @@ func _place_emergency_lights() -> void:
 ## Un punto sirve para una luz si tiene una zona segura de su mismo piso a ZONE_LIGHT_RADIUS_M o menos,
 ## y no está en una sala de las que necesitan linterna.
 func _light_spot_ok(walk: Vector3, dark: Array[Vector3], zones: Array[Vector3]) -> bool:
+	# Sin luz en el hueco de una escalera: no hay techo encima (la losa tiene hueco; test_modelos).
+	if _near_stairs(walk):
+		return false
 	for d in dark:
 		if _flat_distance(walk, d) < DARK_RADIUS_M and absf(walk.y - d.y) < 1.5:
 			return false
@@ -1409,6 +1425,42 @@ func _light_spot_ok(walk: Vector3, dark: Array[Vector3], zones: Array[Vector3]) 
 		if _flat_distance(walk, z) <= ZONE_LIGHT_RADIUS_M and absf(walk.y - z.y) < 0.6:
 			return true
 	return false
+
+
+## Escaleras del edificio real (building_builder: stair_route y stair_polygons) para el mobiliario, las barricadas y las luces.
+## Cada una: {bottom, top, polys}, con las huellas xz de sus recintos de escalera en metros de mundo (plano (x, y) -> (x, -y)).
+const UPPER_LEVEL := {"SS": "N1", "N1": "N2", "N2": "N3", "N3": "N4"} ## piso de arriba de cada escalera
+const STAIR_LIGHT_CLEAR_M := 1.0 ## ninguna luz de pasillo ni de emergencia a menos de esto del hueco de una escalera
+
+
+func _stair_flights() -> Array:
+	var out: Array = []
+	for lower in UPPER_LEVEL:
+		var ruta: PackedVector3Array = _edificio.stair_route(lower)
+		if ruta.size() < 2:
+			continue
+		var polys: Array = []
+		for nivel in [lower, UPPER_LEVEL[lower]]:
+			for poly_v in _edificio.stair_polygons(nivel):
+				polys.append(_mundo_xz(poly_v))
+		out.append({"bottom": ruta[0], "top": ruta[ruta.size() - 1], "polys": polys})
+	return out
+
+
+## Polígono de plano (x, y) en metros pasado a xz de mundo (x, -y).
+func _mundo_xz(poly: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for v in poly:
+		out.append(Vector2(v.x, -v.y))
+	return out
+
+
+## true si el punto está en el hueco o a menos de STAIR_LIGHT_CLEAR_M de una escalera.
+func _near_stairs(walk: Vector3) -> bool:
+	var polys: Array = []
+	for s: Dictionary in _stair_flights():
+		polys.append_array(s["polys"])
+	return FURNITURE_SCRIPT.poly_distance_xz(polys, walk) < STAIR_LIGHT_CLEAR_M
 
 
 ## Posiciones caminables de las salas de DARK_STEPS.

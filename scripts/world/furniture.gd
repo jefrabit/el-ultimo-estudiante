@@ -64,8 +64,9 @@ const KEEP_CLEAR_M := 1.0 ## ningún mueble a menos de esto de una pieza de misi
 const SOFT_CLEAR_M := 0.6 ## puntos de 0.8 m (carpetas opcionales, sitios de la llave): el mueble no los tapa; su camino, si lo tiene, va en `route`
 const PLACED_FLOOR_M := 1.0 ## dos muebles en pisos separados por más de esto no se solapan (el solape de test_furniture es en 3D)
 const FLOOR_MATCH_M := 0.3 ## el piso bajo la pieza debe estar a esta altura del piso de la sala (no escalón ni rampa)
-const STAIR_CLEAR_M := 3.0 ## ningún mueble a menos de esto de una escalera (footprint xz de StairRamps; S3)
-const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd")
+const STAIR_CLEAR_M := 3.0 ## ningún mueble a menos de esto de una escalera (huella xz de building_builder: S3)
+## Escaleras del edificio real (main.gd _stair_flights): [{bottom, top, polys}] en metros de mundo; ver populate()
+static var _stairs: Array = []
 const WALL_RAYS := 24 ## rayos horizontales que buscan los muros de una sala
 const WALL_MAX_M := 12.0 ## alcance de esos rayos
 const WALL_GAP_M := 0.03 ## hueco entre la cara trasera de una pieza de pared y su muro
@@ -178,9 +179,12 @@ static var _half_cache: Dictionary = {} ## media huella (x, z) de cada modelo ya
 ## `route` (T1, A3): route[0] es el punto de inicio del estudiante y el resto, los destinos; ninguna pieza se pone a
 ## menos de CORRIDOR_CLEAR_M de un camino de inicio a destino, porque el navmesh no conoce el mobiliario.
 ## `soft_clear` (puntos de 0.8 m): el mueble se aparta SOFT_CLEAR_M de ellos. No reserva camino: eso lo decide `route`.
-static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clear: Array = [], route: Array = [], soft_clear: Array = []) -> int:
+## `stairs` = escaleras del edificio real: [{bottom, top, polys}] (huellas xz de sus recintos de escalera). Sin ellas no hay
+## franja de escalera que respetar.
+static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clear: Array = [], route: Array = [], soft_clear: Array = [], stairs: Array = []) -> int:
 	if parent == null or not parent.is_inside_tree():
 		return 0
+	_stairs = stairs
 	var space: PhysicsDirectSpaceState3D = parent.get_world_3d().direct_space_state
 	var exclude := _character_rids(parent)
 	_measure_halves(parent)
@@ -613,14 +617,32 @@ static func _commit_single(ctx: Dictionary, key: String, pos: Vector3, yaw: floa
 ## Escaleras (S3, "stairs clear"): una escalera bloquea solo en los pisos que sirve, es decir, cuando su pie o su nosing
 ## están a la altura del piso de la pieza (±0.6 m). Un tramo que pasa por encima de otra planta no le quita sitio ahí.
 static func _stairs_clear(pos: Vector3, floor_y: float) -> bool:
-	for flight in STAIR_RAMPS.FLIGHTS:
-		var bottom: Vector3 = flight[1]
-		var top: Vector3 = flight[2]
+	for flight: Dictionary in _stairs:
+		var bottom: Vector3 = flight["bottom"]
+		var top: Vector3 = flight["top"]
 		if absf(bottom.y - floor_y) > 0.6 and absf(top.y - floor_y) > 0.6:
 			continue
-		if STAIR_RAMPS.footprint_distance_xz(flight, pos) < STAIR_CLEAR_M:
+		if poly_distance_xz(flight["polys"], pos) < STAIR_CLEAR_M:
 			return false
 	return true
+
+
+## Distancia horizontal (xz) de p a un conjunto de polígonos (0 si p está dentro de alguno). Se usa para las escaleras y para
+## las huellas de los recintos de escalera.
+static func poly_distance_xz(polys: Array, p: Vector3) -> float:
+	var q := Vector2(p.x, p.z)
+	var best := INF
+	for poly_v in polys:
+		var poly: PackedVector2Array = poly_v
+		if poly.size() < 3:
+			continue
+		if Geometry2D.is_point_in_polygon(q, poly):
+			return 0.0
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			best = minf(best, Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q))
+	return best
 
 
 ## Un sitio sirve para una pieza si: está en el piso de la sala, lejos de cada punto a conservar, fuera de las escaleras,
@@ -786,9 +808,6 @@ static func _character_rids(parent: Node3D) -> Array[RID]:
 		out.append((node as CollisionObject3D).get_rid())
 	for node in parent.find_children("*", "Interactable", true, false):
 		out.append((node as CollisionObject3D).get_rid())
-	if parent.is_inside_tree():
-		for ramp in parent.get_tree().get_nodes_in_group(STAIR_RAMPS.GROUP):
-			out.append((ramp as CollisionObject3D).get_rid())
 	return out
 
 

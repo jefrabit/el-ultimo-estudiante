@@ -5,8 +5,8 @@ extends Node
 ## Ejecutar desde juego/:  timeout 300 godot --headless --path . res://scenes/tests/test_mundo.tscn
 
 const MAIN := preload("res://scenes/main.tscn")
-const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd")
-const FLOORS := [0.03, 2.94, 6.74, 21.90] ## pisos 1 a 4 medidos en la malla (README, tabla de pasos)
+const FURNITURE := preload("res://scripts/world/furniture.gd")
+const FLOORS := [3.5, 7.0, 10.5, 14.0] ## pisos 1 a 4 del edificio real (building_builder level_y; 03 §5)
 const FLOOR_TOL_M := 0.5
 const CLOCK_NEXT_TO_STAIR_M := 5.0 ## un reloj junto a la escalera: a 5 m o menos de un pie o nosing de su piso
 const ZONE_SIDE_M := 2.0 ## la zona mide 4 m de lado: la mitad está a 2 m del centro
@@ -83,6 +83,10 @@ func _test_zones_per_floor() -> void:
 			if absf((z as Node3D).global_position.y - f) < FLOOR_TOL_M:
 				count += 1
 		_check(count == 1, "el piso %.2f m tiene exactamente una zona segura (%d)" % [f, count])
+	for z in zones:
+		var edificio = _main.get("_edificio")
+		var doorways: int = edificio.doors_of(str((z as SafeZone).zone_id)).size()
+		_check((z as SafeZone).doors.size() == doorways and doorways >= 1, "la zona %s tiene una puerta por cada vano del recinto (%d de %d)" % [(z as SafeZone).zone_id, (z as SafeZone).doors.size(), doorways])
 
 
 func _zone_on_floor(f: float) -> SafeZone:
@@ -94,7 +98,7 @@ func _zone_on_floor(f: float) -> SafeZone:
 
 func _test_discovery() -> void:
 	## La partida nace en la sala de investigación (piso 3), que ya cuenta como descubierta: se mide la del piso 2.
-	var zone := _zone_on_floor(2.94)
+	var zone := _zone_on_floor(7.0)
 	if zone == null:
 		_check(false, "hay zona segura en el piso 2")
 		return
@@ -108,7 +112,7 @@ func _test_discovery() -> void:
 	_check(zone.is_marked() and zone.lamp.visible, "descubierta, la zona se marca y su luz se ve")
 	_check(Game.has_last_safe and Game.last_safe_position.distance_to(zone.global_position) < 0.5, "la zona descubierta es el punto de reaparición")
 	Game.difficulty = Game.Difficulty.NOVATO
-	var other := _zone_on_floor(21.90)
+	var other := _zone_on_floor(14.0)
 	other.refresh_marker()
 	_check(other.is_marked() and other.lamp.visible and not other.discovered, "Novato: todas las zonas se ven desde el inicio sin descubrirlas")
 	Game.difficulty = Game.Difficulty.NORMAL
@@ -117,7 +121,7 @@ func _test_discovery() -> void:
 
 
 func _test_door_blocks_ghost() -> void:
-	var zone := _zone_on_floor(6.74)
+	var zone := _zone_on_floor(10.5) # piso 3: sala de investigación, con 5 vanos (N3-SALATRABAJO)
 	if zone == null or zone.door == null:
 		_check(false, "la zona del piso 3 tiene puerta")
 		return
@@ -126,7 +130,7 @@ func _test_door_blocks_ghost() -> void:
 		await get_tree().physics_frame
 	_check(_student.in_safe_zone, "el estudiante está dentro de la zona")
 	zone.door.interact(_student)
-	_check(zone.locked, "E desde dentro cierra la puerta")
+	_check(zone.locked and _doors_closed(zone), "E desde dentro cierra todas las puertas de la zona (%d)" % zone.doors.size())
 	var main_ghost: Ghost = _main.get("ghost") as Ghost
 	var outside: Vector3 = _main._walkable(zone.global_position + Vector3(ZONE_SIDE_M + 2.0, 0.0, 0.0))
 	var inside: Vector3 = _main._walkable(zone.global_position + Vector3(0.5, 0.0, 0.0))
@@ -140,8 +144,14 @@ func _test_door_blocks_ghost() -> void:
 			entered = true
 		await get_tree().physics_frame
 	_check(not entered, "el fantasma con la puerta cerrada espera fuera y no entra a la zona")
+	for d in zone.doors:
+		var door := d as SafeZone.Door
+		var dir := Vector3(door.global_position.x - zone.global_position.x, 0.0, door.global_position.z - zone.global_position.z).normalized()
+		var out_door: Vector3 = _main._walkable(door.global_position + dir * 1.0)
+		var in_door: Vector3 = _main._walkable(door.global_position - dir * 1.0)
+		_check(SafeZone.blocks_entry(out_door, in_door), "la puerta en %s cierra el paso al fantasma (cruce de vano)" % str(door.global_position))
 	zone.door.interact(_student)
-	_check(not zone.locked, "E desde dentro abre la puerta otra vez")
+	_check(not zone.locked and _doors_closed(zone), "E desde dentro abre todas las puertas otra vez")
 	main_ghost.global_position = outside
 	main_ghost.agent.target_position = inside
 	var reached := false
@@ -165,8 +175,8 @@ func _test_clocks_next_to_stairs() -> void:
 			var clock := c as Node3D
 			if absf(clock.global_position.y - (f + 1.7)) > 1.0:
 				continue
-			for flight in STAIR_RAMPS.FLIGHTS:
-				for end: Vector3 in [flight[1], flight[2]]:
+			for flight: Dictionary in _main.call("_stair_flights"):
+				for end: Vector3 in [flight["bottom"], flight["top"]]:
 					if absf(end.y - f) > 0.3:
 						continue
 					best = minf(best, Vector2(clock.global_position.x - end.x, clock.global_position.z - end.z).length())
@@ -230,7 +240,7 @@ func _test_barricades_clear_of_stairs() -> void:
 			missing += 1
 			continue
 		var p: Vector3 = spots[0]
-		var stair_d := STAIR_RAMPS.nearest_footprint_distance_xz(p)
+		var stair_d := _stair_dist(p)
 		closest_stair = minf(closest_stair, stair_d)
 		if stair_d < RAMP_CLEAR_M:
 			near_stairs += 1
@@ -251,9 +261,26 @@ func _test_barricades_clear_of_stairs() -> void:
 func _box_touches_ramp(p: Vector3) -> bool:
 	for dx in [-BARRICADE_HALF_M, -BARRICADE_HALF_M * 0.5, 0.0, BARRICADE_HALF_M * 0.5, BARRICADE_HALF_M]:
 		for dz in [-BARRICADE_HALF_M, -BARRICADE_HALF_M * 0.5, 0.0, BARRICADE_HALF_M * 0.5, BARRICADE_HALF_M]:
-			if STAIR_RAMPS.nearest_footprint_distance_xz(p + Vector3(dx, 0.0, dz)) < RAMP_MARGIN_M:
+			if _stair_dist(p + Vector3(dx, 0.0, dz)) < RAMP_MARGIN_M:
 				return true
 	return false
+
+
+## Distancia horizontal de p a la huella de las escaleras del edificio real (building_builder: recintos de escalera).
+func _stair_dist(p: Vector3) -> float:
+	var polys: Array = []
+	for s: Dictionary in _main.call("_stair_flights"):
+		polys.append_array(s["polys"])
+	return FURNITURE.poly_distance_xz(polys, p)
+
+
+## true si todas las puertas de la zona tienen su hoja cerrada (visible) o todas abiertas, igual que zone.locked.
+func _doors_closed(zone: SafeZone) -> bool:
+	for d in zone.doors:
+		var leaf := (d as Node).get("_leaf") as MeshInstance3D
+		if leaf == null or leaf.visible != zone.locked:
+			return false
+	return true
 
 
 ## true si p está a menos de DOOR_CLEAR_M de una zona segura o de una salida (puertas).

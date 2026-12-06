@@ -263,7 +263,7 @@ func _floor_ok(m: Mission, floor_n: int) -> bool:
 
 
 func _level(floor_n: int) -> float:
-	return {0: -1.89, 1: 0.03, 2: 2.94, 3: 6.74, 4: 21.90}[floor_n]
+	return {0: 0.0, 1: 3.5, 2: 7.0, 3: 10.5, 4: 14.0}[floor_n]
 
 
 func _reward_is_hint(id: String) -> bool:

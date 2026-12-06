@@ -14,7 +14,9 @@ const HINGE_SIZE := Vector3(0.08, 2.1, 0.08) ## poste que queda al abrirla: la p
 @export var discovered := false ## se descubre al entrar por primera vez
 var locked := false ## puerta cerrada por dentro: el fantasma no entra
 var lamp: OmniLight3D ## luz cálida de la zona; visible solo si la zona está marcada
-var door: Door
+var door: Door ## primera puerta de la zona (compatibilidad); la lista completa es `doors`
+var footprint := PackedVector2Array() ## contorno xz del recinto (vacío = caja de BOX)
+var doors: Array = [] ## una puerta por cada vano real del recinto (GDD 6.5): E cierra o abre todas a la vez
 
 
 func _ready() -> void:
@@ -69,6 +71,24 @@ func place_door() -> void:
 	door.rotation.y = atan2(dir.x, dir.z)
 
 
+## Puertas en los vanos reales del recinto (building_builder.doors_of): `openings` son los centros de cada vano sobre el piso.
+## La zona queda cerrada por dentro solo si TODAS sus puertas se cierran: una puerta cierra la zona entera (GDD 6.5).
+func place_doors(openings: Array) -> void:
+	doors.clear()
+	var c := global_position
+	for p in openings:
+		var at: Vector3 = p
+		var d := Door.new()
+		d.setup(self)
+		add_child(d)
+		d.global_position = Vector3(at.x, c.y, at.z)
+		var dir := Vector3(at.x - c.x, 0.0, at.z - c.z).normalized()
+		d.rotation.y = atan2(dir.x, dir.z) # la hoja queda en el vano, perpendicular a la dirección de la sala
+		doors.append(d)
+	door = doors[0] if not doors.is_empty() else null
+	refresh_marker()
+
+
 ## Marca de la zona: la luz se ve si está descubierta o si la partida es Novato (GDD 6.12).
 func is_marked() -> bool:
 	return discovered or Game.difficulty == Game.Difficulty.NOVATO
@@ -77,20 +97,30 @@ func is_marked() -> bool:
 func refresh_marker() -> void:
 	if lamp != null:
 		lamp.visible = is_marked()
-	if door != null:
-		door.refresh_prompt()
+	for d in doors:
+		(d as Door).refresh_prompt()
 
 
 func set_locked(on: bool) -> void:
 	locked = on
-	if door != null:
-		door.refresh_shape()
+	for d in doors:
+		(d as Door).refresh_shape()
 
 
 ## true si el punto está dentro de la caja de la zona (su volumen, no el suelo).
 func contains(point: Vector3) -> bool:
 	var c := global_position + Vector3(0.0, 1.0, 0.0)
-	return absf(point.x - c.x) <= BOX.x * 0.5 and absf(point.z - c.z) <= BOX.z * 0.5 and absf(point.y - c.y) <= BOX.y * 0.5
+	if absf(point.y - c.y) > BOX.y * 0.5:
+		return false
+	if footprint.size() >= 3:
+		return Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), footprint)
+	return absf(point.x - c.x) <= BOX.x * 0.5 and absf(point.z - c.z) <= BOX.z * 0.5
+
+
+## Contorno del recinto en xz de mundo (building_builder): la zona ocupa el recinto entero, no solo su caja, para que
+## las puertas de cualquier vano cierren el paso al fantasma (GDD 6.5, cierre desde dentro).
+func set_footprint(poly: PackedVector2Array) -> void:
+	footprint = poly
 
 
 ## true si alguna zona con la puerta cerrada impide pasar de `from` a `to` (el fantasma no entra en una zona cerrada).

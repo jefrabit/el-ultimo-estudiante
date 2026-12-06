@@ -21,7 +21,7 @@ const PIECE_HALF_M := 0.4 ## media arista de la caja de una pieza (0.8 m): la pi
 const PHONE_START := 40.0 ## batería fijada antes de cada recompensa para ver cuánto sube
 const BATTERY_TOLERANCE := 2.0 ## la batería baja un poco con el tiempo de la prueba
 ## Nivel de cada piso según la altura del punto (punto = piso + 0.6 m). 0 = sótano (GDD 8: 4 pisos y un subsuelo).
-const FLOOR_LEVELS := {0: -1.89, 1: 0.03, 2: 2.94, 3: 6.74, 4: 21.90}
+const FLOOR_LEVELS := {0: 0.0, 1: 3.5, 2: 7.0, 3: 10.5, 4: 14.0} ## SS, N1..N4 del edificio real (building_builder level_y)
 const PESADILLA := 2 ## Game.Difficulty.PESADILLA
 
 var _failures := 0
