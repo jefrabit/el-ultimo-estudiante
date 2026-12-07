@@ -109,7 +109,7 @@ const WALL_STEP_M := 0.5 ## distancia del punto del paso al muro (m; el navmesh 
 const WALL_STEP_DOOR_M := 1.5 ## el muro del punto no tiene un vano a menos de esto
 var _wall_steps := {} ## paso → {p, n}: punto contra el muro y normal hacia la sala (ver _wall_step)
 var _wall_rooms := {} ## recinto → {p, n} (ver _wall_point_of_room)
-const WALL_SAFE_ROOMS := ["N1-AULA01"] ## zonas seguras que van contra el muro (su centro bloquea las filas del aula, ronda 3)
+const WALL_SAFE_ROOMS := ["N1-AULA01", "N3-SALATRABAJO"] ## zonas seguras que van contra el muro (su centro bloquea las filas del aula, ronda 3)
 const KEY_MODEL := "res://assets_externos/modelos/kenney_platformer/key.glb"
 const KEY_SCALE := 0.25 ## el modelo mide 0.38 m de largo: queda 9.5 cm
 const KEY_OFFSET := Vector3(1.0, 0.0, 1.0) ## la llave queda en el piso, junto al punto de revisión de la sala de estudio
@@ -630,11 +630,11 @@ func _place_furniture() -> void:
 	for entry in ROUTE_ROOM_KINDS:
 		var code := _recinto_of(str(entry[0]))
 		route_codes.append(code)
-		rooms.append([entry[1], _room_pos(entry[0]), code, true])
+		rooms.append([entry[1], _room_pos(entry[0]), code, true, _area_of(code)])
 	rooms.append(["hall", _edificio.room_center("N1-HALL"), "N1-HALL", false]) # F14: sillas de espera del hall, contra sus muros
 	route_codes.append("N1-HALL")
 	for planned in FURNITURE_ROOMS.plan(route_codes):
-		rooms.append([planned[0], _edificio.room_center(planned[1]), planned[1], false])
+		rooms.append([planned[0], _edificio.room_center(planned[1]), planned[1], false, _area_of(planned[1])])
 	var keep := _keep_clear_points()
 	# Sitios de la llave (GDD 6.11, todos los candidatos): van a SOFT_CLEAR_M y reservan camino desde el estudiante, para que
 	# ninguna partida deje la llave tapada. Las piezas opcionales van a SOFT_CLEAR_M pero SIN camino: su camino corta la sala de
@@ -1108,6 +1108,14 @@ func _place_final_key() -> void:
 ## Lectura de una nota (GDD 7): su título y su texto aparecen en el panel de lectura del HUD.
 func _on_note_read(note: Node) -> void:
 	hud.show_reading(str(note.get("note_title")), str(note.get("note_body")))
+
+
+## Superficie (m²) de un recinto, de recintos.json: el mobiliario usa las salas pequeñas de forma distinta (ronda 5).
+func _area_of(code: String) -> float:
+	for r in FURNITURE_ROOMS.room_list():
+		if str(r["codigo"]) == code:
+			return float(r["area_m2"])
+	return 99.0
 
 
 ## Punto caminable de una zona segura: su centro, o un punto contra el muro si el recinto está en WALL_SAFE_ROOMS (ronda 4).
@@ -1751,7 +1759,7 @@ func _place_hide_spots() -> void:
 	var key_sites := _final_key_candidates() # la llave cae en uno de estos: el escondite se aparta de todos (la semilla no cambia el resultado)
 	for entry: Array in HIDE_ROOMS:
 		var room := _route_room_index(str(entry[1]))
-		var center := _walkable(_demo_pos(entry[1])) # el punto del paso (ronda 4): los escondites quedan a 4.5 m de él, como mide test_bloque_b
+		var center := _walkable(_room_pos(entry[1])) # centro de la sala: los escondites quedan a 4.5 m del centro (ronda 5, la aula tiene el punto en el muro)
 		var sites: Array = [] ## [distancia al punto de la sala, punto del piso, tipo de apoyo]
 		for piece_v in pieces:
 			var piece := piece_v as StaticBody3D

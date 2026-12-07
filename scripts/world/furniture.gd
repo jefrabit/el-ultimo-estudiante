@@ -132,6 +132,17 @@ const OFFICE_SMALL := [
 	["laptop", Vector2(-0.12, 0), Vector2(1, 0), true],
 	["chair", Vector2(0.7, 0), Vector2(-1, 0), false],
 ]
+## Sin silla delante: la silla va a un lado del escritorio (ronda 5, salas pequeñas); o sin silla si ni eso cabe.
+const OFFICE_SIDE := [
+	["desk_small", Vector2(0, 0), Vector2(1, 0), false],
+	["laptop", Vector2(-0.12, 0), Vector2(1, 0), true],
+	["chair", Vector2(0.45, 0.75), Vector2(0, -1), false],
+]
+const OFFICE_BARE := [
+	["desk_small", Vector2(0, 0), Vector2(1, 0), false],
+	["laptop", Vector2(-0.12, 0), Vector2(1, 0), true],
+]
+const SMALL_ROOM_M2 := 10.0 ## T (ronda 5): sala de menos de esta superficie: primero el escritorio pequeño
 ## Cubículo: escritorio contra el muro, silla delante y un panel a 0.9 m a un lado (el siguiente cubículo empieza tras él).
 const CUBICLE := [
 	["desk", Vector2(0, 0), Vector2(1, 0), false],
@@ -195,7 +206,7 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 			"parent": parent, "space": space, "origin": origins[room_index], "index": room_index,
 			"floor_y": origins[room_index].y - WALKABLE_OFFSET, "kind": str(entry[0]), "keep": keep_clear,
 			"exclude": exclude, "blocked": blocked, "placed": placed, "walkable": walkable, "soft": soft_clear,
-			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0, "doors": doors,
+			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0, "doors": doors, "area": float(entry[4]) if entry.size() > 4 else 99.0,
 			"code": str(entry[2]) if entry.size() > 2 else "", "cover": entry.size() > 3 and bool(entry[3]),
 			"others": _other_origins(origins, room_index),
 		}
@@ -263,7 +274,7 @@ static func _room_classroom(ctx: Dictionary, study: bool) -> void:
 	_place_flush_board(ctx) # pizarra móvil contra el muro del fondo (T1)
 	if not study:
 		# Mesa del profesor (T1): frente a la pizarra; si no cabe (mobiliario de misión en el frente), a un lado o más atrás.
-		_place_group_search(ctx, TEACHER_DESK, [Vector2(float(ext["fp"]) - 1.2, 0), Vector2(float(ext["fp"]) - 1.8, 0), Vector2(float(ext["fp"]) - 1.2, 1.8), Vector2(float(ext["fp"]) - 1.2, -1.8), Vector2(float(ext["fp"]) - 2.6, 0), Vector2(float(ext["fp"]) - 2.6, 2.2), Vector2(float(ext["fp"]) - 2.6, -2.2)])
+		_place_group_search(ctx, TEACHER_DESK, [Vector2(float(ext["fp"]) - 1.2, 0), Vector2(float(ext["fp"]) - 1.8, 0), Vector2(float(ext["fp"]) - 1.2, 2.2), Vector2(float(ext["fp"]) - 1.2, -2.2), Vector2(float(ext["fp"]) - 1.2, 2.8), Vector2(float(ext["fp"]) - 1.2, -2.8), Vector2(float(ext["fp"]) - 2.6, 0), Vector2(float(ext["fp"]) - 2.6, 2.2), Vector2(float(ext["fp"]) - 2.6, -2.2)])
 	var seat: Array = WORK_SEAT if study else CLASS_SEAT
 	var pitch_a := 2.17 if study else SEAT_ROW_M
 	_place_rows(ctx, seat, pitch_a, float(ext["fp"]) - (STUDY_FRONT_M if study else SEAT_FRONT_M), 8 if study else SEATS_MAX)
@@ -323,8 +334,11 @@ static func _room_hall(ctx: Dictionary) -> void:
 ## Oficina (T1): escritorio con silla contra el muro, archivadores y una estantería contra los muros libres.
 static func _room_office(ctx: Dictionary) -> void:
 	_setup_frame(ctx, false)
-	if _place_wall_group(ctx, "desk", OFFICE_DESK, 1) == 0:
-		_place_wall_group(ctx, "desk_small", OFFICE_SMALL, 1) # sala pequeña: escritorio de 1.20 × 0.60 m
+	var small := float(ctx["area"]) < SMALL_ROOM_M2
+	var options := [OFFICE_SMALL, OFFICE_SIDE, OFFICE_BARE, OFFICE_DESK] if small else [OFFICE_DESK, OFFICE_SMALL, OFFICE_SIDE, OFFICE_BARE]
+	for option in options: # el escritorio más grande que quepa contra un muro
+		if _place_wall_group(ctx, str(option[0][0]), option, 1) > 0:
+			break
 	_place_against_walls(ctx, "archivador", 2)
 	_place_against_walls(ctx, "bookcase", 1)
 

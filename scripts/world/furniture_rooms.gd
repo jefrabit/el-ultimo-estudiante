@@ -36,6 +36,17 @@ static func kind_of(tipo: String, nombre: String) -> String:
 	return ""
 
 
+## Todos los recintos de recintos.json (diccionarios con codigo y area_m2); vacío si no se puede leer.
+static func room_list() -> Array:
+	var f := FileAccess.open(RECINTOS, FileAccess.READ)
+	if f == null:
+		return []
+	var data = JSON.parse_string(f.get_as_text())
+	if not (data is Dictionary) or not data.has("recintos"):
+		return []
+	return data["recintos"]
+
+
 ## Recintos del edificio con su tipo de sala, en el orden de recintos.json: [[tipo_de_sala, código], ...].
 ## Se saltan los códigos de `exclude` (los pasos de la ruta, que tienen su propio tipo en main.gd).
 static func plan(exclude: Array) -> Array:
