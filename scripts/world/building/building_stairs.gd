@@ -134,11 +134,14 @@ static func geometria(plan: Dictionary) -> Dictionary:
 		var a := deca(F, fr, 0.0)
 		var b := deca(F, W - 0.7, 0.0)
 		out["muros"].append(_pieza_muro(a, b, GAP_M, ALTURA_MURO_M, 0.0, nivel, "central " + nivel))
-		if nivel == "N4" and not plan["vuelos"].has("N4"):
-			# Sin azotea (fuera de la ruta): el carril sur de N4 queda vacío (hueco de la losa). Un piso aquí quedaría a
-			# 1.5 m sobre la rampa N3->N4 y el cuerpo no cabría bajo él. Una pared en el borde de la franja evita caer al hueco.
-			out["muros"].append(_pieza_muro(deca(F, fr, -H / 2.0), deca(F, fr, -GAP_M / 2.0), 0.1,
-				ALTURA_MURO_M, 0.0, nivel, "barrera del carril sur N4 (sin azotea)"))
+		if nivel == "N4" and not plan["vuelos"].has("N4") and plan["vuelos"].has("N3"):
+			# S9: carril sur de N4 (sin vuelo hacia arriba). Su piso llega hasta donde la rampa N3->N4 (que sube por debajo) deja
+			# 1.8 m de cabeza; más allá, un muro a lo ancho del carril impide bajar al hueco que queda sobre el último tramo.
+			var s_cap := _s_carril_sur_n4(plan)
+			if s_cap > fr:
+				out["suelos"].append(_llano(F, fr, s_cap, -H / 2.0, -GAP_M / 2.0, nN, "Carril sur N4"))
+			out["muros"].append(_pieza_muro(deca(F, s_cap, -H / 2.0), deca(F, s_cap, -GAP_M / 2.0), 0.1,
+				ALTURA_MURO_M, 0.0, nivel, "barrera del carril sur N4"))
 	for L in LEVELS:
 		if not plan["vuelos"].has(L):
 			continue
@@ -169,6 +172,20 @@ static func geometria(plan: Dictionary) -> Dictionary:
 		out["suelos"].append(_llano(fu, fr_u, fr_u + LLANO_M, GAP_M / 2.0, Hu / 2.0, nL + rise, "Llano %s-TRAMO-2" % L))
 		out["rampas"].append(_tramo(fu, fr_u + LLANO_M, Wu, GAP_M / 2.0, Hu / 2.0, nL, rise, h2, "%s-TRAMO-2" % L))
 	return out
+
+
+## Hasta dónde llega el piso del carril sur de N4 (s desde el borde oeste de su caja): la altura libre bajo él sobre la
+## rampa N3->N4 (tramo 1, en la caja de N3) no baja de 1.8 m. La rampa sube linealmente de la franja (FR) a W - LLANO_M.
+static func _s_carril_sur_n4(plan: Dictionary) -> float:
+	var V3: Dictionary = plan["vuelos"]["N3"]
+	var F3: Dictionary = V3["fl"]
+	var s_ini: float = F3["FR"]
+	var s_fin: float = float(F3["W"]) - LLANO_M
+	var h2: float = V3["h2"]
+	var h_max := 1.45  # piso a 14.00 con 0.10 m de espesor (13.90) menos 1.8 m de cabeza y 0.15 m de margen sobre la rampa a 10.50
+	if h2 <= 0.0:
+		return s_ini
+	return clampf(s_ini + (h_max / h2) * (s_fin - s_ini), s_ini, s_fin)
 
 
 ## Barandas (0.95 m) y pasamanos en los lados abiertos de un nivel: sólo donde del lado de la escalera hay desnivel.
@@ -543,6 +560,11 @@ static func _pieza_muro(a: Vector2, b: Vector2, grosor: float, alto: float, base
 	var u := (b - a) / maxf(L, 1e-9)
 	return {"a": a, "b": b, "eje_a": a, "eje_b": b, "centro": (a + b) / 2.0, "largo": L, "espesor": grosor,
 		"altura": alto, "base": base, "angulo": atan2(u.y, u.x), "interior": true, "salas": [], "nivel": nivel, "tipo": tipo}
+
+
+## Pieza de pared (baranda o pasamanos) entre a y b, para otros constructores (building_builder.gd).
+static func pared(a: Vector2, b: Vector2, grosor: float, alto: float, base: float, nivel: String, nombre: String, tipo: String) -> Dictionary:
+	return _pieza_pared(a, b, grosor, alto, base, nivel, nombre, tipo)
 
 
 static func _pieza_pared(a: Vector2, b: Vector2, grosor: float, alto: float, base: float, nivel: String, nombre: String, tipo: String) -> Dictionary:

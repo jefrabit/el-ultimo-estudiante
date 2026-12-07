@@ -254,12 +254,14 @@ func _test_puertas_cruzables() -> void:
 			var n := _normal_saliente(borde[0], borde[1])
 			var y: float = b.level_y(nivel) + ALTO_RAYO_M
 			var hit := _rayo(_mundo(p - n * CRUCE_M, y), _mundo(p + n * CRUCE_M, y))
-			if hit.is_empty():
+			# S9: las salidas a fachada de N2..N4 se cierran con cristal (no se sale al vacío); las de planta baja son el acceso.
+			var cerrada := String(pu["hacia"]) == "EXTERIOR" and not (nivel in ["SS", "N1"])
+			if hit.is_empty() != cerrada:
 				pasan += 1
 			else:
 				bloqueados.append("%s %s (%s)" % [codigo, pu["id"], str(p)])
 	_check(total > 0, "hay puertas que probar (%d)" % total)
-	_check(bloqueados.is_empty(), "todos los vanos dejan pasar el rayo, SS-P07 y N2-P14 incluidos (%d de %d pasan); bloqueados: %s" % [pasan, total, ", ".join(bloqueados)])
+	_check(bloqueados.is_empty(), "vanos: pasa el rayo, SS-P07 y N2-P14 incluidos; las salidas a fachada de N2..N4 cierran con cristal (%d de %d bien; mal: %s)" % [pasan, total, ", ".join(bloqueados)])
 
 
 func _test_ancho_minimo() -> void:
