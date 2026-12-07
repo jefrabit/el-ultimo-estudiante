@@ -5,8 +5,6 @@ Todos los archivos de esta carpeta se descargaron en esta sesión y su licencia 
 | Archivo | Origen | Licencia (verificada en la página) |
 |---|---|---|
 | `sonido/ambient_horror.ogg` | OpenGameArt, "Ambient horror" (techiew), https://opengameart.org/content/ambient-horror | CC0 |
-| `modelos/ping-pong-table.glb` | Grab3D, "Ping Pong Table", https://grab3d.com/models/sports/ping-pong-table/ | CC0 |
-| `modelos/chess/` (kit de piezas y tablero, GLB + ZIP) | Free Game Assets, "Chess Set", https://www.freegameassets.com/stylized-casual-3d-models/stylized-casual-chess-set | CC0-1.0 |
 | `modelos/furniture/*.glb` (desk, chairDesk, table, computerScreen, computerKeyboard, bookcaseClosed, bookcaseOpenLow, cardboardBoxClosed, cardboardBoxOpen) | Kenney, "Furniture Kit" (2.0, creado 20-10-2018), https://kenney.nl/assets/furniture-kit (archivo de la carpeta `Models/GLTF format/`) | CC0 ("Creative Commons Zero", texto en `modelos/furniture/LICENSE_Kenney_CC0.txt`; la página del asset indica "CC0 licensed") |
 | `sonido/pasos_concreto.ogg` (C1, pasos del estudiante) | Kenney, "Impact Sounds" (1.0, creado 19-12-2019), archivo `Audio/footstep_concrete_000.ogg`, https://kenney.nl/assets/impact-sounds | CC0 (página: "CC0 licensed"; `License.txt` del paquete: Creative Commons Zero) |
 | `sonido/susurro_sustituto.ogg` (C1, voz del fantasma; **sustituto**) | OpenGameArt, "80 CC0 creature SFX", archivo `breath.ogg` (paquete `80-CC0-creature-SFX_0.zip`), https://opengameart.org/content/80-cc0-creature-sfx | CC0 (página de OpenGameArt: CC0). No se encontró un susurro CC0 de "vuelvo en 5 minutos"; se usa una respiración genérica. |

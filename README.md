@@ -142,7 +142,7 @@ Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 
 Pendiente de revisar jugando (no se puede validar sin verlo):
 - **Correspondencia sala-piso:** los pisos son alturas medidas en la malla (ver tabla abajo). Que correspondan a los pisos 1–4 del GDD es una decisión: el GDD da el orden, no las alturas.
-- **Props:** la mesa de ping pong y el ajedrez salieron de la escena (S2, S7). Sus modelos y sonidos (`starting-position.glb`, `pieza_ajedrez.ogg`, `pingpong_rebote.ogg`) quedan en `assets_externos/` sin uso.
+- **Props:** la mesa de ping pong y el ajedrez salieron de la escena (S2, S7) y sus modelos se borraron del repositorio (edificio-ambientado T4). Sus modelos y sonidos (`starting-position.glb`, `pieza_ajedrez.ogg`, `pingpong_rebote.ogg`) quedan en `assets_externos/` sin uso.
 - **Valores:** dificultad, susto y drenaje son propuestas del GDD; ajustarlos jugando.
 - **Arte:** personaje y fantasma son formas simples; no hay modelos finales ni sonidos de pasos o latido.
 
