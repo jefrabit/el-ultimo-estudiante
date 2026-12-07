@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 	if raised:
 		_log_label.text = MISSION_LOG.text()
 	var f := student.focused
-	_hint.text = "[E] " + f.prompt if f != null and not f.done else ""
+	_hint.text = ("" if f.prompt.begins_with("[E]") else "[E] ") + f.prompt if f != null and not f.done else ""
 
 
 ## Línea de herramientas (GDD 6.8): nombres conseguidos, en orden, y el contador. Sin herramientas: "ninguna".

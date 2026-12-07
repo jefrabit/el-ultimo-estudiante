@@ -24,7 +24,7 @@ func setup(p_id: String, p_floor: String, p_title: String, p_body: String) -> vo
 		note_body += "\n\n" + clue
 	name = "Nota_%s" % p_id
 	prompt = "[E] Leer nota"
-	collision_layer = 1
+	collision_layer = 8 ## capa 4: el rayo de interacción la ve, pero el estudiante (máscara 1|2) y el fantasma la atraviesan; una nota en el suelo no bloquea una puerta
 	add_to_group(GROUP)
 
 
