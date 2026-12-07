@@ -46,6 +46,8 @@ Todos los archivos de esta carpeta se descargaron en esta sesión y su licencia 
 | `texturas/muebles/Metal029/` (ambientCG "Metal 029" 1K-JPG: metal negro en polvo) | ambientCG, "Metal 029", https://ambientcg.com/view?id=Metal029 | CC0 (página de ambientCG; `texturas/muebles/LICENSE_ambientCG_CC0.txt`) |
 | `texturas/muebles/Plastic006/` (ambientCG "Plastic 006" 1K-JPG: plástico negro brillante) | ambientCG, "Plastic 006", https://ambientcg.com/view?id=Plastic006 | CC0 (página de ambientCG; `texturas/muebles/LICENSE_ambientCG_CC0.txt`) |
 | `texturas/muebles/Plastic010/` (ambientCG "Plastic 010" 1K-JPG: plástico blanco) | ambientCG, "Plastic 010", https://ambientcg.com/view?id=Plastic010 | CC0 (página de ambientCG; `texturas/muebles/LICENSE_ambientCG_CC0.txt`) |
+| `scripts/fx/screamer_post.gdshader` + render en tiempo de ejecución de `modelos/kenney_graveyard/character-ghost.glb` (T1, screamer) | Sin descarga: imagen **procedural**. El fantasma ya listado (Kenney Graveyard Kit, CC0) se renderiza muy cerca en un SubViewport y se post-procesa con el shader propio del proyecto (no es un asset externo). No hay `assets_externos/screamer/` porque no se descargó nada. | Hereda la licencia del modelo (CC0, fila del fantasma) |
+| `sonido/grito_fantasma.ogg` (screamer, grito), `sonido/puerta_cierre.ogg` (portazo N3-R01), `sonido/error.ogg` (chasquido del teléfono), `sonido/pasos_concreto.ogg` y `sonido/susurro_sustituto.ogg` (escalera N3→N4) (T1, sustos programados) | Reutilizados, sin descarga nueva; ver las filas de cada archivo arriba | CC0 (ver filas correspondientes) |
 
 Pendientes (no descargados todavía):
 - `table tennis.blend` (OpenGameArt, CC0): solo en formato .blend; hay que convertirlo a GLB con Blender.

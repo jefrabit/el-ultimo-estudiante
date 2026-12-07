@@ -10,6 +10,11 @@ signal ghost_tier_changed(tier: int) ## el fantasma cambia de tramo al cruzar un
 signal refused(reason: String) ## una puerta o un paso se niega por una llave que falta; el HUD lo muestra (GDD 6.2, 6.11)
 signal key_taken(key_id: String) ## el estudiante consigue una llave (GDD 6.2)
 signal optional_completed(optional_id: String, reward: Dictionary) ## una misión opcional se hace y cobra su recompensa (GDD 6.8)
+signal caught_by_ghost ## el fantasma atrapa al estudiante: el screamer ya suena; luego va la consecuencia (minutos, muerte)
+
+const SCREAMER := preload("res://scripts/fx/screamer.gd") ## screamer de captura (S4, T1)
+const CATCH_SCREAMER_S := 0.8 ## duración del screamer al atrapar al estudiante
+var _screamer = null ## screamer compartido, creado por screamer()
 
 enum Difficulty { NOVATO, NORMAL, PESADILLA }
 
@@ -350,10 +355,23 @@ func add_lost_minutes(minutes: float) -> void:
 	refresh_ghost_tier()
 
 
+## Captura (S4, T1): el screamer a pantalla completa suena ANTES de la consecuencia; la consecuencia no cambia.
 func on_player_died() -> void:
+	screamer().play(CATCH_SCREAMER_S)
+	caught_by_ghost.emit()
 	lost_minutes += preset()["lost_minutes_on_death"]
 	refresh_ghost_tier() # 6.10: los minutos perdidos pueden cruzar una hora y cambiar el tramo
 	player_died.emit()
+
+
+## Screamer compartido (scripts/fx/screamer.gd): se crea la primera vez y vive en la raíz, así sobrevive a los cambios de escena.
+func screamer():
+	if _screamer == null or not is_instance_valid(_screamer):
+		_screamer = SCREAMER.new()
+		_screamer.name = "Screamer"
+	if not _screamer.is_inside_tree():
+		get_tree().root.add_child(_screamer)
+	return _screamer
 
 
 ## true si el estudiante tiene la llave.
