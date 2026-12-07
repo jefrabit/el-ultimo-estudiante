@@ -376,7 +376,7 @@ func _spawn_position() -> Vector3:
 
 
 ## Punto caminable más cercano: lo proyecta sobre la malla de navegación y luego al suelo real.
-## Las alturas de PoliMap son de etiquetas flotantes, no del piso; esto garantiza que el jugador
+## Las alturas de las etiquetas flotantes no son el piso; esto garantiza que el jugador
 ## y el fantasma puedan llegar a cada punto.
 func _walkable(point: Vector3) -> Vector3:
 	var nav_map := get_world_3d().navigation_map
@@ -403,7 +403,7 @@ func _snap_to_floor(point: Vector3) -> Vector3:
 
 
 ## Cuerpos que el rayo de `_snap_to_floor` debe ignorar: estudiante, fantasma, piezas interactivas y rampas de escalera
-## (StairRamps: son superficies para caminar, no el piso real; el piso lo dan la malla y las plantas).
+## (Las rampas de escalera son superficies para caminar, no el piso real; el piso lo dan la malla y las plantas).
 func _snap_exclusions() -> Array[RID]:
 	var out: Array[RID] = []
 	if student != null:
@@ -1332,7 +1332,7 @@ const LIGHT_SEED := 2026 ## misma disposición de luces en cada partida
 
 
 ## Un reloj por piso 1 a 4, junto a la escalera (GDD 6.9): en el muro más cercano a un pie o nosing de la escalera de
-## su piso. El sótano no tiene escalera en el mapa (StairRamps), así que no lleva reloj.
+## su piso. El sótano no tiene escalera en el mapa, así que no lleva reloj.
 const CLOCK_STAIRS := [["N1", "SS"], ["N2", "N1"], ["N3", "N2"], ["N4", "N3"]] ## [piso del reloj, piso de abajo de su escalera]
 
 

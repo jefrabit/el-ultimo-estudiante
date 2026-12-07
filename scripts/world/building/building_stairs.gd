@@ -8,7 +8,7 @@ extends RefCounted
 ## la lámina del nivel de arriba; N1-R03 para SS), tramo 2 en el carril norte de la caja del nivel de arriba. Entre los dos
 ## carriles hay un muro central; en la cota del nivel hay una franja de piso (FRANJA_M) que une los tramos con el hall.
 ##
-## Colisión: una rampa invisible por tramo (cuerpo convexo, como scripts/world/stair_ramps.gd) y los escalones visibles como
+## Colisión: una rampa invisible por tramo (cuerpo convexo) y los escalones visibles como
 ## mallas sin colisión. Planta: metros (x Este, y Norte); la conversión a Godot está en building_builder.gd.
 
 const Geo := preload("res://scripts/world/building/building_geometry.gd")

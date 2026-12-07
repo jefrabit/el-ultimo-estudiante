@@ -1,8 +1,8 @@
 extends Node
-## Diagnóstico: suelo bajo cada punto de la ruta y zonas seguras, y alcance de la malla de navegación.
+## Diagnóstico: suelo bajo cada punto de la ruta y zonas seguras, y alcance de la malla de navegación (edificio real).
 
 func _ready() -> void:
-	var map := (load("res://scenes/mapa/poli_bloco_c.tscn") as PackedScene).instantiate()
+	var map := (load("res://scenes/mapa/edificio_real.tscn") as PackedScene).instantiate()
 	add_child(map)
 	for i in 30:
 		await get_tree().physics_frame

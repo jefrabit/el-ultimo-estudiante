@@ -12,7 +12,7 @@ const WAIT_LIMIT := 2400
 const ST_BUSQUEDA := 4 ## Ghost.State.BUSQUEDA (9.3): búsqueda sistemática tras perder al jugador
 ## Minuto de inicio de cada tramo del reloj (GDD 5): 10 p. m. ausente; 11 p. m. apariciones; 1 a. m. frecuentes; 2 a. m. máximo.
 const TIER_START_MIN := [0.0, 60.0, 180.0, 240.0]
-const RESEARCH_ZONE := "N3-SALATRABAJO" ## sala de estudio del piso 3 = sala de investigación del GDD original (9.2, 9.3); id = código del recinto (PoliMap "sala_estudio" ya no existe)
+const RESEARCH_ZONE := "N3-SALATRABAJO" ## sala de estudio del piso 3 = sala de investigación del GDD original (9.2, 9.3); id = código del recinto
 
 var _failures := 0
 var G: Node

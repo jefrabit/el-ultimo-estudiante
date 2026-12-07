@@ -1,7 +1,7 @@
 # El Último Estudiante — proyecto Godot (EPIS, Universidad Nacional del Altiplano, Puno)
 
 Diseño de referencia: [`../docs/gdd/GDD_poliupe.md`](../docs/gdd/GDD_poliupe.md).
-Motor: Godot 4.7.2. Mapa: el pabellón nuevo de la EPIS (`scenes/mapa/edificio_real.tscn`). Los restos de PoliMap (MIT) se listan en «Cambios sobre PoliMap».
+Motor: Godot 4.7.2. Mapa: el pabellón nuevo de la EPIS (`scenes/mapa/edificio_real.tscn`).
 
 ## Cómo correr
 
@@ -58,11 +58,8 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 | `scripts/world/building/` | Constructor del edificio real (T1): datos, regularización, muros, losas y API por recinto |
 | `data/edificio/` | Copias de `docs/edificio/datos/recintos.json` y `puertas_propuesta.json` (ver abajo) |
 | `scenes/mapa/edificio_real.tscn` | Edificio real de la Facultad, construido al arrancar (no es la escena principal todavía) |
-| `scenes/mapa/poli_bloco_c.tscn` | Resto de PoliMap (copia de PoliBlocoC sin puntos de interés ni portales). El juego no la carga; la usan `test_texturas`, `test_furniture` y `diag_points` |
 | `assets_externos/` | Sonido y modelos CC0, con `FUENTES_Y_LICENCIAS.md` |
 | `data/edificio/` | Edificio real (copias de `docs/edificio/datos/`) |
-| `data/maps`, `data/pois`, `data/portals`, `data/example` | Restos de PoliMap sin uso en el juego; pendientes de retirar (T4) |
-| `assets/`… | Recursos de PoliMap (MIT, ver `LICENSE`) |
 
 ## Edificio real (T1, odd/tasks/edificio-real.md, S1, S2, S4)
 
@@ -88,7 +85,7 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 
 ## Mapa: edificio real en el juego (T3, odd/tasks/edificio-real.md, S3, S5-S7)
 
-El juego corre en `scenes/mapa/edificio_real.tscn` (constructor `scripts/world/building/building_builder.gd`). Ningún punto del juego usa coordenadas de PoliMap: cada lugar se nombra por código de recinto (`docs/edificio/datos/recintos.json`) y el constructor da su posición (`room_center`, `doors_of`, `level_y`, `stair_route`, `stair_polygons`). `main.gd` resuelve los pasos en `ROUTE_PLACES`, las zonas en `SAFE_ZONES` y los pisos con `level_y`.
+El juego corre en `scenes/mapa/edificio_real.tscn` (constructor `scripts/world/building/building_builder.gd`). Cada lugar se nombra por código de recinto (`docs/edificio/datos/recintos.json`) y el constructor da su posición (`room_center`, `doors_of`, `level_y`, `stair_route`, `stair_polygons`). `main.gd` resuelve los pasos en `ROUTE_PLACES`, las zonas en `SAFE_ZONES` y los pisos con `level_y`.
 
 | Uso | Recinto (puerta) | Nota |
 |---|---|---|
@@ -105,12 +102,7 @@ El juego corre en `scenes/mapa/edificio_real.tscn` (constructor `scripts/world/b
 | Relojes (GDD 6.9) | al pie de cada escalera, pisos 1 a 4 | `CLOCK_STAIRS` |
 | Opcionales (2 por piso) | N1-AULA02 y N1-HALL; N2-R02; N3-HALL y N3-R03; N4-HALL | `optional_missions.gd` (`room`, `offsets`) |
 
-Escaleras: la huella y los extremos de cada tramo salen de `stair_polygons` y `stair_route`. Mobiliario, barricadas y luces de pasillo las respetan. `scripts/world/stair_ramps.gd` lo usa `furniture.gd` para la huella de cada tramo (se conserva). `scripts/world/building_textures.gd` es del PoliMap: solo lo carga `test_texturas`. El mapa `scenes/mapa/poli_bloco_c.tscn` solo lo usan pruebas.
-
-## Cambios sobre PoliMap
-
-- `scenes/mapa/poli_bloco_c.tscn` quita los nodos de puntos de interés y portales, y las texturas de fotos que no están en el repositorio. Así el mapa carga sin errores. La geometría y las colisiones se conservan.
-- Se quitó el complemento `virtual_joystick` y el tema personalizado, que faltaban en el repositorio.
+Escaleras: la huella y los extremos de cada tramo salen de `stair_polygons` y `stair_route`. Mobiliario, barricadas y luces de pasillo las respetan.
 
 ## Estado
 
@@ -118,7 +110,7 @@ Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, pa
 
 Duración: una noche completa (10:00 p. m. a 3:00 a. m.) dura 40 min reales sin muertes en los tres presets; cada muerte la acorta (15, 30 o 45 min de reloj según el preset). La partida completa de 20–40 min (GDD 18) no está medida con personas; ver `INFORME_DEMO.md`, sección 3.
 
-Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobre la malla de navegación del mapa, porque las alturas de PoliMap son de etiquetas flotantes y no del piso.
+Todos los puntos (pasos, zonas seguras, props, spawn y fantasma) se colocan sobre la malla de navegación del mapa, porque las etiquetas flotantes no son el piso.
 
 Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_rules.tscn`: reglas del GDD y de misiones.
@@ -136,7 +128,7 @@ Pruebas (desde `juego/`, cada una sale con `RESULTADO: OK` y código 0):
 - `godot --headless res://scenes/tests/test_misiones_1_4.tscn`: misiones 1-3 de la ruta (mobiliario-y-misiones T3, S4.1-S4.3): búsqueda con post-it y terminal que entrega la llave del laboratorio, programa del laboratorio con la llave (error = 10 min) y sigilo con fantasma guardia y copia en la PC.
 - `godot --headless res://scenes/tests/test_opcionales.tscn`: opcionales (GDD 6.8): reparto 2 por piso 1 a 4, alcance desde el spawn, escaleras y ruta, sin bloqueo, mobiliario sin tapar, una pista cobrada una vez, registro y Pesadilla.
 - `godot --headless res://scenes/tests/test_opcionales_pistas.tscn`: cada opcional por su mecánica (un intento malo no la completa; el bueno la completa y muestra su pista en el HUD y en el registro) y las pistas citan datos reales del juego.
-- `test_breakers`, `test_audio`, `test_escaleras`, `test_fantasma`, `test_interfaz`, `test_modelos`, `test_opciones`, `test_pause`, `test_telefono` y `test_texturas`: ver la sección "Suites" de arriba (una línea por prueba).
+- `test_breakers`, `test_audio`, `test_fantasma`, `test_interfaz`, `test_modelos`, `test_opciones`, `test_pause`, `test_telefono` y `test_texturas`: ver la sección "Suites" de arriba (una línea por prueba).
 - Arranque: `godot --headless --quit-after 300 res://scenes/main.tscn` sin líneas `SCRIPT ERROR` ni `ERROR` (2026-12: 0 y 0).
 - Diagnóstico de posiciones: `scenes/tests/diag_points.tscn` (informativo).
 
@@ -156,48 +148,29 @@ Pendiente de revisar jugando (no se puede validar sin verlo):
 - **Tramos del fantasma por reloj (S8, GDD 5, 6.9):** el tramo sale de la misma hora que muestran los relojes (`Game.ghost_tier()`, `Game.TIER_STARTS_MIN`): 0 ausente de 10:00 a 11:00 p. m.; 1 apariciones iniciales de 11:00 p. m. a 1:00 a. m.; 2 frecuentes de 1:00 a 2:00 a. m.; 3 máximo de 2:00 a 3:00 a. m. Las herramientas ya no cambian el tramo, y los minutos perdidos al morir sí cuentan. Cada cruce de hora emite `Game.ghost_tier_changed` y suena una vez en cada reloj (`WallClock.ring()` no repite un tramo).
 - **Zonas seguras y puerta (T4, GDD 6.5):** una por piso 1 a 4 (`main.gd`, `SAFE_ZONES`), ninguna en el sótano. Cada una tiene una puerta (E): se cierra solo desde dentro y, cerrada, el fantasma no entra (espera fuera; `SafeZone.blocks_entry` lo usa en `ghost.gd`). La luz y la marca de la zona están ocultas hasta que el estudiante entra; en Novato se ven desde el inicio (GDD 6.12). Salas: piso 1 = Aula 01 (`planta_baja`); piso 2 = sala de servidores (`laboratorio_sistemas`; la oficina de coordinación no tiene sala propia en el mapa); piso 3 = sala de investigación (`sala_estudio`); piso 4 = secretaría y sala de reuniones (`caec`).
 - **Cambios del edificio (T4, GDD 6.10, 6.12):** `building_changes.gd`. Una barricada (mueble CC0 de Kenney, `bookcaseClosed.glb`, con colisión) cierra un acceso; al morir se quita y otra vía se cierra. Antes de colocarla se comprueba sobre un grafo de rutas que los 8 pasos y las dos salidas siguen alcanzables. Al cambiar, el HUD lo anuncia con un subtítulo.
-- **Ascensor (T4, GDD 6.11):** no es jugable. PoliBlocoC no trae ascensor, así que `building_changes.gd` pone uno cerrado con aviso «FUERA DE SERVICIO» junto al hall; usarlo avisa y su cuerpo bloquea el paso.
+- **Ascensor (T4, GDD 6.11):** no es jugable. El edificio real no trae ascensor, así que `building_changes.gd` pone uno cerrado con aviso «FUERA DE SERVICIO» junto al hall; usarlo avisa y su cuerpo bloquea el paso.
 - **Muerte (B6, GDD 6.10):** fundido a negro de 1 s (capa `Fundido`), mensaje con los minutos perdidos (15, 30 o 45 según dificultad), reaparición en la última zona segura con 30 % de batería y el fantasma reubicado en el punto de la ruta o escondite más lejano de esa zona, que pasa a ser su casa.
 
 Capas de colisión: no se agregó ninguna. Escondites y relojes no tienen colisión. Las puertas de zona segura, las barricadas y el ascensor usan la capa 1 (cuerpos estáticos).
 
 ## Ruta final de la demo (A4)
 
-_Tabla histórica: las posiciones se midieron sobre PoliMap antes del edificio real. Los nombres actuales están en la tabla de nombres más abajo y en `ROUTE_PLACES` de `main.gd`._
-
-Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que `main.gd`). Las etiquetas de PoliMap no son pisos: por ejemplo, la sala de estudio tiene la etiqueta a 11.0 m, pero su piso está a 6.74 m.
-
-| # | `step_id` | Sala (PoliMap) | Posición (x, z) | Piso real (m) | Piso GDD 8.2 | Misión | Zona segura del piso |
-|---|---|---|---|---|---|---|---|
-| 1 | `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | (15.5, 6.37) | 6.74 | 3 | Búsqueda con pista (S4.1, GDD 6.8 búsqueda): 4 puntos, 1.5 s cada uno; el post-it da una clave de 3 dígitos y la terminal de la sala la pide; da la llave del laboratorio | `sala_estudio` (6.74) |
-| 2 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | (10.33, -4.09) | 6.74 | 3 | Académico (S4.2, GDD 6.8 académico): escribir lo que imprime un programa corto; error = 10 min; exige la llave del laboratorio | `sala_estudio` (mismo piso) |
-| 3 | `p4_secretaria_herramienta` | Sala del CAEC | (0.09, 10.84) | 21.90 | 4 | Sigilo de ruta (S4.3, GDD 6.8 sigilo): el fantasma patrulla a mitad de camino; hay que esconderse (C) y llegar a la PC; E copia el archivo (llave del decano y disco); error = volver a la entrada | `caec` (21.90) |
-| 4 | `p2_coordinacion_herramienta` | Laboratorio de Sistemas | (4.3, 17.2) | 2.94 | 2 | Panel de breakers (S9): deducir 0110 del esquema, 45 s | `laboratorio_sistemas` (3.33) |
-| 5 | `p1_aula_herramienta` | Planta baja (aula) | (0.0, 0.0) | 0.03 | 1 | Circuito de la pizarra (S4.5): entradas A, B, C con E y salida confirmada; error = 10 min | `planta_baja` (0.03) |
-| 6 | `subsuelo_almacen_herramienta` | Subsuelo (depósito) | (-11.0, 5.5) | -1.89 | subsuelo | Búsqueda con linterna entre 4 cajas (S4.6); a oscuras no se revisa | sin zona segura (GDD 6.5) |
-| 7 | `p3_pizarra_codigo` | Sala de estudio (PPGEC) | (17.0, 10.0) | 6.75 | 3 | Escribir el código | `sala_estudio` |
-| 8 | `p1_hall_salida` | Puerta principal | (-1.95, -0.67) | 0.03 | 1 | Salida | `planta_baja` |
-
-- Cambios de piso entre pasos consecutivos: 6 (los pasos 1 y 2 están en el mismo piso, como en el GDD: piso 3 → piso 3).
-- Decisión: el GDD no da alturas; los pisos 1, 2, 3, 4 y subsuelo se asignan por el orden de altura medido (0.03, 2.94, 6.74, 21.90, -1.89).
-- Medido con `test_smoke.tscn`: todos los pisos usados son alcanzables desde el spawn; los pisos 1 a 4 tienen zona segura y el sótano no (GDD 6.5).
-- Dato: el punto del Laboratorio de Física (C4) queda a 3.4 m de la etiqueta de PoliMap, que está sobre la malla caminable más cercana (medido con `scenes/tests/diag_points.tscn`: distancia 4.56 m desde la etiqueta de la sala). Revisar jugando si el jugador entiende que la pieza es del laboratorio.
-- Dato: al colocar las piezas, `main.gd` ignora al estudiante, al fantasma y las piezas en el rayo que busca el piso (`_snap_exclusions`).
+La ruta de la demo y sus recintos están en «Mapa: edificio real en el juego» (arriba). Las posiciones de la versión anterior se retiraron porque no corresponden al edificio real; los pisos reales se leen con `level_y` y la malla.
 
 ## Nombres de sala (edificio real, EPIS UNA Puno)
 
 Solo cambian los nombres que ve el jugador (objetivo del HUD, registro del teléfono, textos de misión, notas y pistas). Los nombres vienen de los rótulos de `data/edificio/recintos.json` (`nombre_lamina`); los recintos sin rótulo se nombran por su tipo (laboratorio). Los `step_id`, los nombres de nodo y las pruebas siguen con los nombres internos.
 
-| `step_id` | Nombre anterior (PoliMap) | Nombre que se muestra (GDD) | Piso |
-|---|---|---|---|
-| `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | Sala de Trabajo para estudiantes (N3-SALATRABAJO) | 3 |
-| `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | Laboratorio (piso 3) | 3 |
-| `p4_secretaria_herramienta` | Sala del CAEC | Secretaría (N4-SECRETARIA) | 4 |
-| `p2_coordinacion_herramienta` | Laboratorio de Sistemas | Data center (N2-DATACENTER) | 2 |
-| `p1_aula_herramienta` | Planta baja (aula) | Aula 01 | 1 |
-| `subsuelo_almacen_herramienta` | Subsuelo (depósito) | Depósito de limpieza (SS-DEPLIMPIEZA) | semisótano |
-| `p3_pizarra_codigo` | Sala de estudio (PPGEC), pizarra | Sala de Trabajo para estudiantes, pizarra | 3 |
-| `p1_hall_salida` | Puerta principal | Hall de circulación (N1-HALL), puerta principal | 1 |
+| `step_id` | Nombre que se muestra (GDD) | Piso |
+|---|---|---|
+| `p3_sala_estudio_llave` | Sala de Trabajo para estudiantes (N3-SALATRABAJO) | 3 |
+| `p3_laboratorio_herramienta` | Laboratorio (piso 3) | 3 |
+| `p4_secretaria_herramienta` | Secretaría (N4-SECRETARIA) | 4 |
+| `p2_coordinacion_herramienta` | Data center (N2-DATACENTER) | 2 |
+| `p1_aula_herramienta` | Aula 01 | 1 |
+| `subsuelo_almacen_herramienta` | Depósito de limpieza (SS-DEPLIMPIEZA) | semisótano |
+| `p3_pizarra_codigo` | Sala de Trabajo para estudiantes, pizarra | 3 |
+| `p1_hall_salida` | Hall de circulación (N1-HALL), puerta principal | 1 |
 
 Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula Magna, oficina del decano, secretaría del decano, salas de trabajo, cubículos C-01 a C-11 y Dirección de Departamento. Se mencionan solo en las notas (por ejemplo, «un cubículo de docentes» en el piso 4). Se dejan sin mapear a propósito: la ruta de la demo tiene 8 pasos fijos.
 

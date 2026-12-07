@@ -7,7 +7,6 @@ extends Node
 const MAIN := preload("res://scenes/main.tscn")
 const OPT_PATH := "res://scripts/missions/optional_missions.gd"
 const LOG_PATH := "res://scripts/hud/mission_log.gd"
-const STAIR_PATH := "res://scripts/world/stair_ramps.gd"
 const FURNITURE_PATH := "res://scripts/world/furniture.gd"
 const NARRATIVA_PATH := "res://scripts/narrative/narrative_data.gd"
 const SETTLE_FRAMES := 30 ## cuadros de física para que el estudiante caiga sobre el piso tras teletransportarlo
@@ -162,7 +161,8 @@ func _sample_path(path: PackedVector3Array, step: float) -> Array[Vector3]:
 ## en ese piso (de -0.5 m a +1.8 m sobre el piso); un tramo que pasa por otro nivel no ocupa el piso. Pasos de su piso:
 ## los de la misma altura (la puerta de servicio del piso 1 no cuenta para el piso 4).
 func _check_clearance(opt: Array) -> void:
-	var stairs := load(STAIR_PATH) as GDScript
+	var furniture := load(FURNITURE_PATH) as GDScript
+	var flights: Array = _main._stair_flights() # escaleras reales del edificio (huellas de sus recintos)
 	var route_points: Array[Vector3] = []
 	for point in _main._points + _main._exit_points:
 		route_points.append((point as Node3D).global_position)
@@ -180,12 +180,12 @@ func _check_clearance(opt: Array) -> void:
 			var level := float(FLOOR_LEVELS[f]) if f >= 0 else p.y - 0.6
 			var need := MIN_CLEAR_FLOOR2_M if f == 2 else MIN_CLEAR_M
 			var stair_d := INF
-			for flight in stairs.FLIGHTS:
-				var lo := minf(flight[1].y, flight[2].y)
-				var hi := maxf(flight[1].y, flight[2].y)
+			for flight: Dictionary in flights:
+				var lo := minf(flight["bottom"].y, flight["top"].y)
+				var hi := maxf(flight["bottom"].y, flight["top"].y)
 				if hi < level - 0.5 or lo > level + 1.8:
 					continue
-				stair_d = minf(stair_d, stairs.footprint_distance_xz(flight, p))
+				stair_d = minf(stair_d, furniture.poly_distance_xz(flight["polys"], p))
 			if stair_d < need:
 				stair_ok = false
 				print("FAIL - %s a %.2f m de una escalera de su piso (mínimo %.1f)" % [part.name, stair_d, need])
@@ -208,7 +208,7 @@ func _check_clearance(opt: Array) -> void:
 ## la misma consulta que Student._look_target (sin máscara). Y ninguna toca una huella de escalera: las huellas se miran
 ## con su altura, tramos que llegan a la altura del piso, como en _check_clearance.
 func _check_no_blocking(opt: Array) -> void:
-	var stairs := load(STAIR_PATH) as GDScript
+	var flights: Array = _main._stair_flights()
 	var furniture := load(FURNITURE_PATH) as GDScript
 	var block_mask: int = _student.collision_mask | _main.ghost.collision_mask | int(furniture.get_script_constant_map()["FURNITURE_LAYER"])
 	var blocking := 0
@@ -237,14 +237,14 @@ func _check_no_blocking(opt: Array) -> void:
 			var p: Vector3 = part.global_position
 			var f := _floor_of(p.y)
 			var level := float(FLOOR_LEVELS[f]) if f >= 0 else p.y - 0.6
-			for flight in stairs.FLIGHTS:
-				var lo := minf(flight[1].y, flight[2].y)
-				var hi := maxf(flight[1].y, flight[2].y)
+			for flight: Dictionary in flights:
+				var lo := minf(flight["bottom"].y, flight["top"].y)
+				var hi := maxf(flight["bottom"].y, flight["top"].y)
 				if hi < level - 0.5 or lo > level + 1.8:
 					continue
-				if stairs.footprint_distance_xz(flight, p) < PIECE_HALF_M:
+				if furniture.poly_distance_xz(flight["polys"], p) < PIECE_HALF_M:
 					touching += 1
-					print("FAIL - %s toca la huella de la escalera %s" % [part.name, flight[0]])
+					print("FAIL - %s toca la huella de una escalera de su piso" % part.name)
 	_check(total > 0 and blocking == 0, "ninguna pieza opcional está en las máscaras reales de bloqueo (estudiante, fantasma, muebles; %d piezas)" % total)
 	_check(total > 0 and hidden == 0, "el rayo de interacción del estudiante ve todas las piezas opcionales (%d sin ver)" % hidden)
 	_check(total > 0 and touching == 0, "ninguna pieza opcional toca una huella de escalera de su piso")

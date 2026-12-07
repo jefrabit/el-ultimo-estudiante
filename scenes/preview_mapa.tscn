@@ -1,9 +1,0 @@
-[gd_scene load_steps=3 format=3]
-
-[ext_resource type="PackedScene" path="res://scenes/mapa/poli_bloco_c.tscn" id="1_map"]
-[ext_resource type="Script" path="res://scripts/tools/preview_mapa.gd" id="2_prev"]
-
-[node name="PreviewMapa" type="Node3D"]
-script = ExtResource("2_prev")
-
-[node name="PoliMap" parent="." instance=ExtResource("1_map")]

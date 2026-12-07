@@ -52,5 +52,3 @@ Todos los archivos de esta carpeta se descargaron en esta sesión y su licencia 
 Pendientes (no descargados todavía):
 - `table tennis.blend` (OpenGameArt, CC0): solo en formato .blend; hay que convertirlo a GLB con Blender.
 - Pack de sonidos de horror de SFXMint (CC0): la descarga pasa por la página de producto; falta confirmar el enlace directo.
-
-Referencia de motor (no es asset): PoliMap, `vendor/polimap-godot`, licencia MIT (ver `vendor/polimap-godot/LICENSE`).

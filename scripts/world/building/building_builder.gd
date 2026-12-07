@@ -31,7 +31,7 @@ const CAPA_COLISION := 1       ## capa de muros y piso (WALL_MASK en scripts/wor
 const TEX_PARED := "res://assets_externos/texturas/paredes_pintadas/PaintedPlaster017_1K"
 const TEX_CONCRETO := "res://assets_externos/texturas/concreto/Concrete034_1K"
 const TEX_BALDOSA := "res://assets_externos/texturas/pisos_baldosas/Tiles140_1K"
-const SPAN_PARED_M := 2.0      ## metros reales que cubre una imagen 1K (como building_textures.gd)
+const SPAN_PARED_M := 2.0      ## metros reales que cubre una imagen 1K
 const SPAN_CONCRETO_M := 2.0
 const SPAN_BALDOSA_M := 3.3
 ## Ambientación (odd/tasks/edificio-ambientado.md, T2; S2, S4). Alturas sobre el NPT de cada planta.
@@ -538,7 +538,7 @@ func _nodos_muros(nivel: String, piezas: Array, npt: float) -> void:
 
 
 ## Suelos (franja, descanso, puente y carril sur de N4) y tramos de escalera: rampa de colisión invisible y escalones
-## visibles sin colisión (como scripts/world/stair_ramps.gd). Todo en la capa 1.
+## visibles sin colisión. Todo en la capa 1.
 func _nodos_escalera(geo: Dictionary) -> void:
 	for s in geo["suelos"]:
 		var pts: PackedVector3Array = s["puntos"]

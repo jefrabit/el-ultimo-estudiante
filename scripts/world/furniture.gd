@@ -33,7 +33,6 @@ extends RefCounted
 ##
 ## Escondites (GDD 6.6): main.gd busca detrás de estas piezas (pizarra móvil, mesa o cubículo) con lee_points().
 
-const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd") ## huellas de los tramos de escalera (S3)
 const MODELS_SCRIPT := preload("res://scripts/world/furniture_models.gd") ## visual y tamaño real de cada tipo (T1)
 const DOOR_SIDE_M := 0.15 ## T1 (A): el rectángulo de cada vano es su ancho + 0.3 m (0.15 a cada lado)
 const DOOR_DEPTH_M := 1.0 ## y 1.0 m de fondo a cada lado del muro: la hoja y el paso quedan libres
@@ -58,7 +57,7 @@ const FLOOR_TOLERANCE := 0.25
 const WALKABLE_OFFSET := 1.0
 const FURNITURE_LAYER := 2
 const FURNITURE_MASK := 2 ## máscara de la capa de mobiliario (para las consultas de solape)
-const WALL_MASK := 1 ## capa de muros y piso (PoliMap)
+const WALL_MASK := 1 ## capa de muros y piso (edificio real, building_builder.gd CAPA_COLISION)
 
 ## Pizarra (D2): tamaño, altura del centro sobre el piso y búsqueda de la pared con rayos horizontales.
 const BOARD_SIZE := Vector3(2.4, 1.2, 0.05)
@@ -734,14 +733,7 @@ static func _commit_single(ctx: Dictionary, key: String, pos: Vector3, yaw: floa
 ## Escaleras (S3, "stairs clear"): una escalera bloquea solo en los pisos que sirve, es decir, cuando su pie o su nosing
 ## están a la altura del piso de la pieza (±0.6 m). Un tramo que pasa por encima de otra planta no le quita sitio ahí.
 static func _stairs_clear(pos: Vector3, floor_y: float) -> bool:
-	for ramp in STAIR_RAMPS.FLIGHTS: # tramos de stair_ramps (la huella que mide test_furniture): mismo criterio de piso
-		var rb: Vector3 = ramp[1]
-		var rt: Vector3 = ramp[2]
-		if absf(rb.y - floor_y) > 0.6 and absf(rt.y - floor_y) > 0.6:
-			continue
-		if STAIR_RAMPS.footprint_distance_xz(ramp, pos) < STAIR_CLEAR_M:
-			return false
-	for flight: Dictionary in _stairs:
+	for flight: Dictionary in _stairs: # escaleras del edificio real (main.gd _stair_flights): huellas de sus recintos
 		var bottom: Vector3 = flight["bottom"]
 		var top: Vector3 = flight["top"]
 		if absf(bottom.y - floor_y) > 0.6 and absf(top.y - floor_y) > 0.6:

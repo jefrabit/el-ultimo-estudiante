@@ -1,5 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://b4pjerp77bdf0"]
-
-[ext_resource type="PackedScene" uid="uid://cvd8ci44fu87o" path="res://assets/3D/tree_pack_v_0_1/dist/blend/tree-round.blend" id="1_y0pnl"]
-
-[node name="tree-round" instance=ExtResource("1_y0pnl")]

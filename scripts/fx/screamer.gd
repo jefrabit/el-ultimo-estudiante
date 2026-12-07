@@ -54,6 +54,8 @@ func _ready() -> void:
 
 ## Muestra el screamer durante `duration` segundos (el fundido va dentro de esa duración).
 func play(duration: float = 0.8) -> void:
+	if _rect == null: # todavía no entró al árbol (p. ej. una prueba que mata al estudiante sin screamer en escena)
+		return
 	_duration = maxf(duration, 0.1)
 	_t = 0.0
 	playing = true

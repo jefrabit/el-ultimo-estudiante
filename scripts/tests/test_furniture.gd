@@ -6,16 +6,17 @@ extends Node
 ## T1 (S1, L3): en la partida real, el mobiliario y los props tienen tamaño real (medida propia de cada pieza), el
 ## ajedrez descansa sobre una mesa a más de 0.6 m del piso y el tablero no se duplica.
 
-const MAP_SCENE := "res://scenes/mapa/poli_bloco_c.tscn"
+const MAP_SCENE := "res://scenes/mapa/edificio_real.tscn"
 const FURNITURE_SCRIPT := "res://scripts/world/furniture.gd"
-const SPAWN_ROOM := Vector3(15.5, 11.0, 6.37)
-const ROOMS := [
-	["estudio", Vector3(15.5, 7.6, 6.37)],
-	["laboratorio", Vector3(4.3, 4.24, 17.2)],
-	["aula", Vector3(0.0, 0.0, 0.0)],
-	["deposito", Vector3(-6.5, 0.0, -6.3)],
+const FURNITURE := preload("res://scripts/world/furniture.gd")
+## Salas de prueba: tipo de sala (furniture.gd) y código del recinto real (building_builder.gd). El punto de spawn de la prueba es el aula.
+const ROOM_KINDS := [
+	["aula", "N1-AULA01"],
+	["laboratorio", "N3-R01"],
+	["estudio", "N3-SALATRABAJO"],
+	["datacenter", "N2-DATACENTER"],
 ]
-const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd")
+const SPAWN_ROOM_CODE := "N1-AULA01"
 const WALL_LAYER_MASK := 1
 const FURNITURE_LAYER_MASK := 2 ## capa de los muebles (furniture.gd, FURNITURE_LAYER)
 const MAIN_SCENE := "res://scenes/main.tscn"
@@ -66,11 +67,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	for i in 3:
 		await get_tree().physics_frame
+	var spawn_room: Vector3 = map.call("room_center", SPAWN_ROOM_CODE)
+	var rooms: Array = []
+	for entry: Array in ROOM_KINDS:
+		rooms.append([entry[0], map.call("room_center", entry[1]), entry[1]])
 	var nav_map: RID = _world3d().navigation_map
 	for i in 180:
-		var probe := NavigationServer3D.map_get_closest_point(nav_map, SPAWN_ROOM)
+		var probe := NavigationServer3D.map_get_closest_point(nav_map, spawn_room)
 		if NavigationServer3D.map_get_regions(nav_map).size() > 0 and probe != Vector3.ZERO \
-				and probe.distance_to(SPAWN_ROOM) > 0.01:
+				and probe.distance_to(spawn_room) > 0.01:
 			break
 		await get_tree().physics_frame
 	# Dos cuadros de física más para que las formas del mapa estén registradas.
@@ -87,7 +92,7 @@ func _ready() -> void:
 	var holder := Node3D.new()
 	holder.name = "Holder"
 	add_child(holder)
-	var total: int = script_res.call("populate", holder, ROOMS, Callable(self, "_walkable"))
+	var total: int = script_res.call("populate", holder, rooms, Callable(self, "_walkable"))
 	_check(total > 0, "populate devuelve piezas colocadas (%d)" % total)
 
 	var bodies: Array[StaticBody3D] = []
@@ -96,12 +101,12 @@ func _ready() -> void:
 			bodies.append(child)
 	_check(bodies.size() == total, "el número devuelto (%d) coincide con los cuerpos creados (%d)" % [total, bodies.size()])
 
-	for room_index in ROOMS.size():
+	for room_index in rooms.size():
 		var count := 0
 		for body in bodies:
 			if int(body.get_meta("sala", -1)) == room_index:
 				count += 1
-		_check(count >= 3, "sala %d (%s) recibe al menos 3 piezas (%d)" % [room_index, ROOMS[room_index][0], count])
+		_check(count >= 3, "sala %d (%s) recibe al menos 3 piezas (%d)" % [room_index, rooms[room_index][0], count])
 
 	var wall_hits := 0
 	var space: PhysicsDirectSpaceState3D = _world3d().direct_space_state
@@ -264,7 +269,7 @@ func _check_walk_paths() -> void:
 	_check_signatures(main, furniture)
 	_check_entrances(main)
 	_check_hide_spots()
-	_check_stairs(furniture)
+	_check_stairs(furniture, main._stair_flights())
 
 	var nav_map: RID = main.get_world_3d().navigation_map
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
@@ -715,12 +720,13 @@ func _free_floor(main: Node3D, origin: Vector3, others: Array[Vector3]) -> Dicti
 			if not wall_between.is_empty():
 				continue
 			queue.append(n)
+	var flights: Array = main._stair_flights()
 	var usable := {}
 	for c in queue:
 		var p := _cell_point(origin, floor_y, c)
 		if not _nearest_is_origin(p, origin, others):
 			continue
-		if _reserved(p, floor_y, keep, optional, boards):
+		if _reserved(p, floor_y, keep, optional, boards, flights):
 			continue
 		usable[c] = true
 	var measured := usable.size() * DENSITY_GRID_M * DENSITY_GRID_M
@@ -780,15 +786,15 @@ func _desk_footprint_distance(p: Vector3, c: Vector3) -> float:
 	return Vector2(maxf(absf(p.x - c.x) - DESK_HALF.x, 0.0), maxf(absf(p.z - c.z) - DESK_HALF.y, 0.0)).length()
 
 
-## S10: true si el punto cae en una franja reservada: escalera del mismo piso (footprint de StairRamps), radio de una pieza de misión
+## S10: true si el punto cae en una franja reservada: escalera del mismo piso (huella de sus recintos), radio de una pieza de misión
 ## o nota (huella de pupitre < RESERVE_KEEP_M), punto opcional (huella < RESERVE_OPTIONAL_M) o pizarra (radio RESERVE_BOARD_M).
-func _reserved(p: Vector3, floor_y: float, keep: Array[Vector3], optional: Array[Vector3], boards: Array[Vector3]) -> bool:
-	for flight in STAIR_RAMPS.FLIGHTS:
-		var bottom: Vector3 = flight[1]
-		var top: Vector3 = flight[2]
+func _reserved(p: Vector3, floor_y: float, keep: Array[Vector3], optional: Array[Vector3], boards: Array[Vector3], flights: Array) -> bool:
+	for flight: Dictionary in flights:
+		var bottom: Vector3 = flight["bottom"]
+		var top: Vector3 = flight["top"]
 		if absf(bottom.y - floor_y) > 0.6 and absf(top.y - floor_y) > 0.6:
 			continue
-		if STAIR_RAMPS.footprint_distance_xz(flight, p) < RESERVE_STAIR_M:
+		if FURNITURE.poly_distance_xz(flight["polys"], p) < RESERVE_STAIR_M:
 			return true
 	for k in keep:
 		if _desk_footprint_distance(k, p) < RESERVE_KEEP_M:
@@ -833,16 +839,16 @@ func _wall_run_total(usable: Dictionary, side: String, reach: Dictionary, ix0: i
 
 ## S3 ("stairs clear"): ningún mueble a menos de 3 m de la huella de una escalera de su mismo piso (un tramo cuyo pie o
 ## nosing está a la altura del piso de la pieza, ±0.6 m; furniture.gd `_stairs_clear`). Un tramo sobre otra planta no cuenta.
-func _check_stairs(furniture: Array[Node]) -> void:
+func _check_stairs(furniture: Array[Node], flights: Array) -> void:
 	var near := []
 	for f in furniture:
 		var p := (f as Node3D).global_position
-		for flight in STAIR_RAMPS.FLIGHTS:
-			var bottom: Vector3 = flight[1]
-			var top: Vector3 = flight[2]
+		for flight: Dictionary in flights:
+			var bottom: Vector3 = flight["bottom"]
+			var top: Vector3 = flight["top"]
 			if absf(bottom.y - p.y) > 0.6 and absf(top.y - p.y) > 0.6:
 				continue
-			if STAIR_RAMPS.footprint_distance_xz(flight, p) < STAIR_CLEAR_M:
+			if FURNITURE.poly_distance_xz(flight["polys"], p) < STAIR_CLEAR_M:
 				near.append(str(f.name))
 				break
 	_check(near.is_empty(), "ningún mueble está a menos de %.0f m de una escalera (%d: %s)" % [STAIR_CLEAR_M, near.size(), str(near.slice(0, 4))])
