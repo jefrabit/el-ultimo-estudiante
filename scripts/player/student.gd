@@ -281,10 +281,35 @@ func _look_target() -> Object:
 	return hit["collider"]
 
 
+## Minijuego emergente que abre cada paso de misión de los pisos 3 y 4 antes de completarlo (jugabilidad-pisos-3-4).
+const MINIGAME_BY_STEP := {
+	"p3_sala_estudio_llave": "cables",
+	"p3_laboratorio_herramienta": "depurar",
+	"p4_secretaria_herramienta": "terminal",
+	"p3_pizarra_codigo": "binario",
+}
+var _minigames_done := {}
+
+
 func _try_interact() -> void:
 	var target := _look_target()
 	if target != null and target.has_method("interact"):
+		if _needs_minigame(target):
+			var step: String = (target as Interactable).step_id
+			MinigamePopup.open(self, MINIGAME_BY_STEP[step], func():
+				_minigames_done[step] = true
+				if is_instance_valid(target):
+					target.interact(self))
+			return
 		target.interact(self)
+
+
+## Las pruebas headless no abren minijuegos (no hay quien los resuelva); en una partida con ventana, sí.
+func _needs_minigame(target: Object) -> bool:
+	if DisplayServer.get_name() == "headless" or not (target is Interactable):
+		return false
+	var step: String = (target as Interactable).step_id
+	return MINIGAME_BY_STEP.has(step) and not _minigames_done.has(step) and Game.is_next_step(step)
 
 
 func _on_battery_changed(_value: float) -> void:
