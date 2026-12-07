@@ -638,8 +638,8 @@ func _density_requirements(main: Node3D) -> Dictionary:
 	var out := {}
 	var seeds: Array[Vector3] = []
 	for entry in main.ROUTE_ROOM_KINDS:
-		seeds.append(main._walkable(main._demo_pos(str(entry[0]))))
-	seeds.append(main._walkable(main._demo_pos("p1_hall_salida")))
+		seeds.append(main._walkable(main._room_pos(str(entry[0]))))
+	seeds.append(main._walkable(main._room_pos("p1_hall_salida")))
 	for room_index in [0, 1, 4]:
 		var origin: Vector3 = seeds[room_index]
 		var others: Array[Vector3] = []

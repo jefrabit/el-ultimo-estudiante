@@ -37,6 +37,7 @@ const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd") ## huellas de
 const MODELS_SCRIPT := preload("res://scripts/world/furniture_models.gd") ## visual y tamaño real de cada tipo (T1)
 const DOOR_SIDE_M := 0.15 ## T1 (A): el rectángulo de cada vano es su ancho + 0.3 m (0.15 a cada lado)
 const DOOR_DEPTH_M := 1.0 ## y 1.0 m de fondo a cada lado del muro: la hoja y el paso quedan libres
+const RACK_AISLE_M := 1.2 ## T (ronda 3): un rack queda a 1.2 m o más de la hoja del vano (la cámara al entrar no ve solo un rack negro)
 
 const KEEP_CLEAR_M := 1.0 ## ningún mueble a menos de esto de una pieza de misión, escondite, zona segura o punto de la ruta
 const SOFT_CLEAR_M := 0.6 ## puntos de 0.8 m (carpetas opcionales, sitios de la llave): el mueble no los tapa; su camino, si lo tiene, va en `route`
@@ -720,13 +721,13 @@ static func _obb_overlap(a: Vector3, yaw_a: float, half_a: Vector2, b: Vector3, 
 
 ## true si la pieza (centro pos, giro yaw, media huella half) toca el rectángulo de un vano (dict: c centro, e dirección del
 ## muro, hw media anchura). El rectángulo va a lo largo del muro (e) con media anchura hw + DOOR_SIDE_M y DOOR_DEPTH_M a cada lado.
-static func _door_hit(d: Dictionary, pos: Vector3, yaw: float, half: Vector2, floor_y: float) -> bool:
+static func _door_hit(d: Dictionary, pos: Vector3, yaw: float, half: Vector2, floor_y: float, extra_m: float = 0.0) -> bool:
 	var dc: Vector3 = d["c"]
 	if absf(dc.y - floor_y) > PLACED_FLOOR_M:
 		return false
 	var t: Vector2 = d["e"]
 	var n := Vector2(-t.y, t.x)
-	var hd := Vector2(float(d["hw"]) + DOOR_SIDE_M, DOOR_DEPTH_M)
+	var hd := Vector2(float(d["hw"]) + DOOR_SIDE_M, DOOR_DEPTH_M + extra_m)
 	var center := Vector2(pos.x - dc.x, pos.z - dc.z)
 	var u := Vector2(cos(yaw), -sin(yaw))
 	var v := Vector2(sin(yaw), cos(yaw))
@@ -753,7 +754,7 @@ static func _fits_why(ctx: Dictionary, key: String, pos: Vector3, yaw: float) ->
 	if not _stairs_clear(pos, float(ctx["floor_y"])):
 		return "escalera"
 	for d_v in ctx["doors"]: # T1 (A): el rectángulo del vano queda libre, en el mismo piso
-		if _door_hit(d_v, pos, yaw, half, float(ctx["floor_y"])):
+		if _door_hit(d_v, pos, yaw, half, float(ctx["floor_y"]), RACK_AISLE_M if key == "rack" else 0.0):
 			return "puerta"
 	var rect := _rect_of(pos, yaw, half).grow(-0.01)
 	for other_v in ctx["placed"]:
