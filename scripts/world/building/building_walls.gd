@@ -22,6 +22,9 @@ const MITAD_VANO_M := 0.5      ## semiancho del hueco perpendicular a la pared d
 const PASILLO_M := 1.0         ## profundidad del paso de una puerta con defecto de dato en T (VANOS_CON_PASILLO)
 const VANOS_CON_PASILLO := ["SS-P07"]  ## vanos cuyo muro en T bloquea el paso (SS-P07, defecto de dato; decisión del padre)
 const FACHADA_M := 0.35        ## ambos extremos a esta distancia del contorno del nivel: es fachada (no se abre)
+const VENTANA_ANCHO_M := 1.4   ## ancho de cada vano de fachada (S4); el antepecho y el cristal los pone building_builder.gd
+const VENTANA_PASO_M := 2.6    ## paso fijo entre vanos de un mismo tramo de fachada
+const VENTANA_MARGEN_M := 0.6  ## pilar mínimo entre un vano y una puerta, una esquina o un lado abierto
 
 
 ## Dos segmentos sobre la misma línea: paralelos (<= 0.6°) y ambos extremos de t a <= 0.05 m de la línea de s.
@@ -67,7 +70,35 @@ static func _fachada(contorno: Array, p: Vector2, q: Vector2) -> bool:
 	return Geo.dist_borde(contorno, p) <= FACHADA_M and Geo.dist_borde(contorno, q) <= FACHADA_M
 
 
-## Devuelve {piezas: Array, aberturas: Array, sin_puerta: Array}.
+## Huecos libres [lo, hi] de un tramo de longitud L, dados los cortes ocupados (ordenados por lo).
+static func _huecos(ocupado: Array, L: float) -> Array:
+	var out: Array = []
+	var pos := 0.0
+	for par in ocupado:
+		if par[0] > pos:
+			out.append([pos, par[0]])
+		pos = maxf(pos, par[1])
+	if pos < L:
+		out.append([pos, L])
+	return out
+
+
+## Centros de vanos de fachada en un hueco [lo, hi]: a paso fijo y centrados en el hueco, con margen a sus extremos.
+static func _centros_ventana(lo: float, hi: float) -> Array:
+	var out: Array = []
+	var libre := hi - lo - 2.0 * VENTANA_MARGEN_M
+	if libre < VENTANA_ANCHO_M:
+		return out
+	var n := int(floor((libre - VENTANA_ANCHO_M) / VENTANA_PASO_M)) + 1
+	var span := (n - 1) * VENTANA_PASO_M + VENTANA_ANCHO_M
+	var primero := lo + (hi - lo - span) / 2.0 + VENTANA_ANCHO_M / 2.0
+	for k in n:
+		out.append(primero + k * VENTANA_PASO_M)
+	return out
+
+
+## Devuelve {piezas: Array, aberturas: Array, sin_puerta: Array, ventanas: Array}.
+## ventanas (si reglas.ventanas): [{a, b, centro, largo, espesor, angulo, interior, salas}] vanos abiertos en la fachada.
 ## piezas: [{a, b, eje_a, eje_b, centro, largo, espesor, altura, base, angulo, interior, salas}], en metros de plano
 ## (x Este, y Norte). `altura` es el alto total desde `base` (relativo al NPT del nivel); base = -bajo para los muros
 ## de caja y descanso. aberturas: [{esc, a, u, lo, hi}] lados abiertos de escalera (para las barandas).
@@ -182,6 +213,36 @@ static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altur
 				var cruce: Variant = _cruce_con_vano(seg[ti]["a"], seg[ti]["b"], p["centro_m"], u_v, n_v, semi_u, semi_n)
 				if cruce != null:
 					cortes[ti].append(cruce)
+	# Ventanas de fachada (S4): en cada tramo exterior (un solo recinto a cada lado y sobre el contorno del nivel) se abren
+	# vanos de VENTANA_ANCHO_M a paso VENTANA_PASO_M, centrados en cada hueco libre entre puertas, esquinas y lados abiertos.
+	var ventanas: Array = []
+	if reglas.get("ventanas", false):
+		var baja_v: Dictionary = reglas.get("baja", {})
+		for ti in seg.size():
+			var t: Dictionary = seg[ti]
+			if t["interior"] or t["rendija"] or t["salas"].size() != 1 or not _fachada(contorno, t["a"], t["b"]):
+				continue
+			if baja_v.has(t["salas"][0]):
+				continue
+			var L_v: float = t["a"].distance_to(t["b"])
+			var u_v := Geo.unitario(t["a"], t["b"])
+			var ocupado: Array = []
+			for par in cortes[ti]:
+				ocupado.append([clampf(minf(par[0], par[1]), 0.0, L_v), clampf(maxf(par[0], par[1]), 0.0, L_v)])
+			ocupado.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+			for hueco in _huecos(ocupado, L_v):
+				for c in _centros_ventana(hueco[0], hueco[1]):
+					cortes[ti].append([c - VENTANA_ANCHO_M / 2.0, c + VENTANA_ANCHO_M / 2.0])
+					ventanas.append({
+						"a": t["a"] + u_v * (c - VENTANA_ANCHO_M / 2.0),
+						"b": t["a"] + u_v * (c + VENTANA_ANCHO_M / 2.0),
+						"centro": t["a"] + u_v * c,
+						"largo": VENTANA_ANCHO_M,
+						"espesor": esp_exterior,
+						"angulo": atan2(u_v.y, u_v.x),
+						"interior": false,
+						"salas": t["salas"],
+					})
 	# Piezas entre vanos.
 	var sin_muro_pares: Array = reglas.get("sin_muro", [])
 	var baja: Dictionary = reglas.get("baja", {})
@@ -241,4 +302,4 @@ static func piezas(rooms: Array, esp_exterior: float, esp_interior: float, altur
 	var sin_puerta_ok: Array = []
 	for id in sin_muro:
 		sin_puerta_ok.append(id)
-	return {"piezas": out, "aberturas": aberturas, "sin_puerta": sin_puerta_ok}
+	return {"piezas": out, "aberturas": aberturas, "sin_puerta": sin_puerta_ok, "ventanas": ventanas}

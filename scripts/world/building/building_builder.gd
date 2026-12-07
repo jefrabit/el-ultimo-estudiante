@@ -34,6 +34,27 @@ const TEX_BALDOSA := "res://assets_externos/texturas/pisos_baldosas/Tiles140_1K"
 const SPAN_PARED_M := 2.0      ## metros reales que cubre una imagen 1K (como building_textures.gd)
 const SPAN_CONCRETO_M := 2.0
 const SPAN_BALDOSA_M := 3.3
+## Ambientación (odd/tasks/edificio-ambientado.md, T2; S2, S4). Alturas sobre el NPT de cada planta.
+const AZOTEA_M := 17.5          ## cara superior de la cubierta (brief: roof slab at +17.50); la losa baja a 17.25, sobre los muros de N4
+const ALTURA_LIBRE_M := 2.70    ## altura libre de cada planta: placa acústica del techo (brief: 2.70 m)
+const ALTURA_LUMINARIA_M := 2.55  ## luz de techo de sala, justo bajo la placa
+const ALTURA_EMERGENCIA_M := 2.35 ## luz roja de emergencia de pasillo y vestíbulo
+const OFFSET_PISO_M := 0.004    ## acabado del piso sobre la losa (sin z-fighting)
+const ANTEPECHO_M := 0.9        ## alféizar de las ventanas (brief: ~0.90 m)
+const ALTURA_VENTANA_M := 1.5   ## alto del vano acristalado (0.90 -> 2.40 m)
+const DINTEL_M := 2.25          ## alto libre de una puerta interior; encima, un dintel de muro
+const TINTE_FACHADA := Color(0.85, 0.85, 0.97)  ## concreto tintado a violeta grisáceo (#6b6b7a sobre la textura)
+const TINTE_TECHO := Color(0.93, 0.93, 0.91)    ## placa acústica (pintura clara)
+const COLOR_ORO := Color(0.9, 0.72, 0.3)        ## letras doradas del letrero
+const COLUMNA_RADIO_M := 0.2
+const COLUMNAS_MAX := 4
+const PASO_MUESTRA_M := 0.5     ## rejilla con la que se buscan posiciones de luces y columnas
+const VESTIBULO := "N1-HALL"
+const LETRERO := "ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS"
+## Salas de los pasos 2, 4 y 6 (main.gd DARK_STEPS, GDD 10): sin luz propia, ni luz a menos de RADIO_OSCURO_M de su polígono.
+const SALAS_OSCURAS := ["N3-R01", "N2-DATACENTER", "SS-DEPLIMPIEZA"]
+const RADIO_OSCURO_M := 7.0     ## test_bloque_c exige 7 m de oscuridad alrededor de esos puntos
+const TIPOS_AMUEBLABLES := ["aula", "laboratorio", "oficina", "sala", "sshh", "data_center", "deposito", "auditorio", "otro"]
 ## Manual del visor para abrir la sala de trabajo N3 al hall (plantilla.html: SALA_AL_HALL).
 const SALA_AL_HALL := {"N3": {"puerta": "N3-P06", "desde": "N3-R05", "modelo": "N2-P16"}}
 ## Agente de navegación: el fantasma (scripts/main.gd: cápsula de radio 0.4 m y 1.8 m de alto). Decisión del padre: con
@@ -67,7 +88,23 @@ var _mat_muro: StandardMaterial3D
 var _mat_concreto: StandardMaterial3D
 var _mat_baldosa: StandardMaterial3D
 var _mat_vidrio: StandardMaterial3D
-var _mat_pasamanos: StandardMaterial3D
+var _mat_acero_rojo: StandardMaterial3D
+var _mat_fachada: StandardMaterial3D
+var _mat_techo: StandardMaterial3D
+var _mat_piso_porcelana: StandardMaterial3D
+var _mat_piso_vinilo: StandardMaterial3D
+var _mat_piso_sshh: StandardMaterial3D
+var _mat_piso_deposito: StandardMaterial3D
+var _mat_marco: StandardMaterial3D
+var _mat_alfeizar: StandardMaterial3D
+var _mat_columna: StandardMaterial3D
+var _mat_marco_puerta: StandardMaterial3D
+var _mat_luminaria: StandardMaterial3D
+var _mat_luminaria_roja: StandardMaterial3D
+var _ventanas: Dictionary = {}     ## nivel -> vanos de fachada (building_walls.gd)
+var _extras_nivel: Dictionary = {} ## nivel -> recintos fuera del contorno (losa propia)
+var _luces_nivel: Dictionary = {}  ## nivel -> luces de sala y de emergencia creadas
+var _sin_luz := PackedStringArray() ## salas amueblables sin luz: no cabe ninguna posición a RADIO_OSCURO_M de las salas oscuras
 
 
 func _ready() -> void:
@@ -92,6 +129,10 @@ func build() -> void:
 	_orden = PackedStringArray()
 	_por_nivel = {}
 	_muros = {}
+	_ventanas = {}
+	_extras_nivel = {}
+	_luces_nivel = {}
+	_sin_luz = PackedStringArray()
 	_nav_lista = false
 	_informe = {"revertidos": [], "reparados": [], "vestibulos": [], "vestibulos_rechazados": [],
 		"puertas_trasladadas": [], "salas_abiertas": [], "salas_rechazadas": [], "ascensores": [], "entrada_r01": null}
@@ -138,6 +179,7 @@ func build() -> void:
 			if r["nivel"] == nivel:
 				rs_nivel.append(r)
 		var reglas := Esc.reglas(_plan_escalera, nivel)
+		reglas["ventanas"] = true  # vanos de fachada (S4)
 		var muros: Dictionary = Muros.piezas(rs_nivel, nd["espesor_exterior_m"], nd["espesor_interior_m"], ALTURA_MURO_M, reglas)
 		var piezas: Array = muros["piezas"]
 		piezas.append_array(Esc.barandas(_plan_escalera, nivel, muros["aberturas"]))
@@ -145,6 +187,7 @@ func build() -> void:
 			if m["nivel"] == nivel:
 				piezas.append(m)
 		_muros[nivel] = piezas
+		_ventanas[nivel] = muros["ventanas"]
 		total_muros += piezas.size()
 		var hueco := _hueco_losa(nivel)
 		var nucleo := _codigos_nucleo(nivel)
@@ -161,11 +204,33 @@ func build() -> void:
 		var losa: Dictionary = Losas.construir(nd["contorno"], hueco, extras, npt, ESPESOR_LOSA_M)
 		if String(losa["error"]) != "":
 			_errores.append("%s: %s" % [nivel, losa["error"]])
-		_nodos_losa(nivel, losa)
+		_extras_nivel[nivel] = extras
+		_nodos_losa("Losa_" + nivel, losa, _mat_concreto)
 		_nodos_muros(nivel, piezas, npt)
+		_nodos_ventanas(nivel, muros["ventanas"], npt)
+		_nodos_acabados(nivel, rs_nivel, npt, nucleo)
+		_luces_nivel[nivel] = _nodos_luces(nivel, rs_nivel, npt, nucleo)
+	if _niveles_datos.has("N4"):
+		# Azotea (S4): cubierta sobre los muros de N4, cara superior a +17.50 (los muros de N4 terminan en 17.25).
+		var azotea: Dictionary = Losas.construir(_niveles_datos["N4"]["contorno"], [], _extras_nivel.get("N4", []), AZOTEA_M, ESPESOR_LOSA_M)
+		if String(azotea["error"]) != "":
+			_errores.append("azotea: %s" % azotea["error"])
+		_nodos_losa("Azotea", azotea, _mat_fachada)
 	_nodos_escalera(geo)
 	_nodos_recintos()
+	_nodos_puertas(rooms)
+	_nodos_columnas(VESTIBULO)
+	_nodos_letrero(VESTIBULO)
 	_publicar_stats(t0, total_muros)
+	_stats["luces"] = _luces_nivel.duplicate()
+	var luces_total := 0
+	for n in _luces_nivel.values():
+		luces_total += int(n)
+	_stats["luces_total"] = luces_total
+	var cuenta_v := {}
+	for nivel in LEVELS:
+		cuenta_v[nivel] = (_ventanas.get(nivel, []) as Array).size()
+	_stats["ventanas"] = cuenta_v
 	_stats["escaleras"] = geo["rampas"].size()
 	_stats["escalones"] = _contar_escalones(geo)
 	_stats["suelos_escalera"] = geo["suelos"].size()
@@ -341,13 +406,53 @@ func _crear_materiales() -> void:
 	_mat_muro = _material_textura(TEX_PARED, SPAN_PARED_M, false)
 	_mat_concreto = _material_textura(TEX_CONCRETO, SPAN_CONCRETO_M, false)
 	_mat_baldosa = _material_textura(TEX_BALDOSA, SPAN_BALDOSA_M, true)
+	_mat_fachada = _material_tinte(TEX_CONCRETO, SPAN_CONCRETO_M, TINTE_FACHADA, false)
+	_mat_techo = _material_tinte(TEX_PARED, SPAN_PARED_M, TINTE_TECHO, true)
+	_mat_piso_porcelana = _material_tinte(TEX_BALDOSA, SPAN_BALDOSA_M, Color(0.95, 0.95, 0.94), true)
+	_mat_piso_vinilo = _material_tinte(TEX_BALDOSA, SPAN_BALDOSA_M, Color(0.66, 0.58, 0.48), true)
+	_mat_piso_sshh = _material_tinte(TEX_BALDOSA, SPAN_BALDOSA_M, Color(0.58, 0.66, 0.72), true)
+	_mat_piso_deposito = _material_tinte(TEX_CONCRETO, SPAN_CONCRETO_M, Color(0.7, 0.7, 0.7), true)
+	# Cristal de noche: azul apagado con un brillo tenue (cielo y luna en el vidrio; compatible con el renderer Compatibility).
 	_mat_vidrio = StandardMaterial3D.new()
-	_mat_vidrio.albedo_color = Color(0.62, 0.78, 0.85, 0.4)
+	_mat_vidrio.albedo_color = Color(0.3, 0.38, 0.5, 0.45)
 	_mat_vidrio.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat_vidrio.roughness = 0.2
-	_mat_pasamanos = StandardMaterial3D.new()
-	_mat_pasamanos.albedo_color = Color(0.42, 0.44, 0.48)
-	_mat_pasamanos.roughness = 0.4
+	_mat_vidrio.roughness = 0.15
+	_mat_vidrio.emission_enabled = true
+	_mat_vidrio.emission = Color(0.25, 0.32, 0.5)
+	_mat_vidrio.emission_energy_multiplier = 0.6
+	_mat_acero_rojo = _material_pintado(Color(0.62, 0.08, 0.06), 0.3, 0.45)
+	_mat_marco = _material_pintado(Color(0.16, 0.17, 0.19), 0.6, 0.4)
+	_mat_alfeizar = _material_pintado(Color(0.78, 0.6, 0.25), 0.7, 0.35)
+	_mat_columna = _material_pintado(Color(0.94, 0.94, 0.93), 0.0, 0.5)
+	_mat_marco_puerta = _material_pintado(Color(0.34, 0.22, 0.14), 0.0, 0.7)
+	_mat_luminaria = _material_emision(Color(1.0, 0.86, 0.62), 1.5)
+	_mat_luminaria_roja = _material_emision(Color(1.0, 0.28, 0.2), 1.2)
+
+
+## Material de textura CC0 con un tinte de color (multiplica la textura).
+func _material_tinte(base: String, span_m: float, tinte: Color, doble_cara: bool) -> StandardMaterial3D:
+	var m := _material_textura(base, span_m, doble_cara)
+	m.albedo_color = tinte
+	return m
+
+
+## Material liso (sin textura) de color, metal y rugosidad dados.
+func _material_pintado(color: Color, metalico: float, rugosidad: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metalico
+	m.roughness = rugosidad
+	return m
+
+
+## Material que brilla (luminaria): color base blanco con emisión del color dado.
+func _material_emision(color: Color, energia: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.WHITE
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energia
+	return m
 
 
 func _material_textura(base: String, span_m: float, doble_cara: bool) -> StandardMaterial3D:
@@ -368,9 +473,9 @@ func _material_textura(base: String, span_m: float, doble_cara: bool) -> Standar
 	return m
 
 
-func _nodos_losa(nivel: String, losa: Dictionary) -> void:
+func _nodos_losa(nombre: String, losa: Dictionary, material: Material) -> void:
 	var body := StaticBody3D.new()
-	body.name = "Losa_" + nivel
+	body.name = nombre
 	body.collision_layer = CAPA_COLISION
 	var mi := MeshInstance3D.new()
 	var arrays: Array = []
@@ -381,7 +486,7 @@ func _nodos_losa(nivel: String, losa: Dictionary) -> void:
 	if not (losa["faces"] as PackedVector3Array).is_empty():
 		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mi.mesh = malla
-	mi.material_override = _mat_concreto if nivel == "SS" else _mat_baldosa
+	mi.material_override = material
 	var forma := ConcavePolygonShape3D.new()
 	forma.set_faces(losa["faces"])
 	forma.backface_collision = true
@@ -396,7 +501,8 @@ func _nodos_muros(nivel: String, piezas: Array, npt: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Muros_" + nivel
 	body.collision_layer = CAPA_COLISION
-	var mat := _mat_concreto if nivel == "SS" else _mat_muro
+	var interior: StandardMaterial3D = _mat_concreto if nivel == "SS" else _mat_muro
+	var k := 0
 	for p in piezas:
 		var y_centro := npt + float(p["base"]) + float(p["altura"]) / 2.0
 		var xf := Transform3D(Basis(Vector3.UP, float(p["angulo"])),
@@ -412,12 +518,20 @@ func _nodos_muros(nivel: String, piezas: Array, npt: float) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = bm
 		mi.transform = xf
-		mi.material_override = mat
 		var tipo := String(p.get("tipo", ""))
+		var mat: Material = interior
+		var nombre := "Muro_%s_%d" % [nivel, k]
+		if not bool(p.get("interior", true)) and (p.get("salas", []) as Array).size() == 1:
+			mat = _mat_fachada  # muro de fachada: concreto violeta grisáceo
 		if tipo == "baranda":
-			mi.material_override = _mat_vidrio
+			mat = _mat_vidrio
+			nombre = "Baranda_%s_%d" % [nivel, k]
 		elif tipo == "pasamanos":
-			mi.material_override = _mat_pasamanos
+			mat = _mat_acero_rojo  # acero pintado de rojo (identidad de la escalera, S4)
+			nombre = "Pasamanos_%s_%d" % [nivel, k]
+		mi.name = nombre
+		mi.material_override = mat
+		k += 1
 		body.add_child(cs)
 		body.add_child(mi)
 	add_child(body)
@@ -682,3 +796,354 @@ func _publicar_stats(t0: int, muros: int = 0) -> void:
 		"muros": muros,
 		"losas": LEVELS.size(),
 	}
+
+
+# ---- ambientación (S4): acabados, ventanas, luces, columnas, letrero y marcos ----
+
+## Piso y techo de cada recinto amueblable o de circulación (los núcleos de escalera tienen sus propios suelos). El piso
+## es un acabado por tipo (porcelana en el vestíbulo y pasillos, vinilo en las salas, baldosa en los baños, concreto en
+## depósitos); el techo es una placa acústica a la altura libre. Son mallas sin colisión: la losa sigue siendo la que camina.
+func _nodos_acabados(nivel: String, rs_nivel: Array, npt: float, nucleo: Array) -> void:
+	for r in rs_nivel:
+		var codigo := String(r["codigo"])
+		var tipo := String(r["tipo"])
+		if codigo in nucleo or tipo == "nucleo" or (tipo == "exterior" and not _es_interior(nivel, r["vertices"])):
+			continue  # el hueco de la escalera o un patio fuera del contorno (sin acabado propio)
+		var tris: Variant = Losas.triangulos(r["vertices"])
+		if tris == null:
+			_errores.append("no se pudo triangular el acabado de %s (%s)" % [codigo, nivel])
+			continue
+		var piso := MeshInstance3D.new()
+		piso.name = "Piso_" + codigo
+		piso.mesh = _malla_plana(tris, npt + OFFSET_PISO_M, Vector3.UP)
+		piso.material_override = _material_piso(tipo)
+		add_child(piso)
+		var techo := MeshInstance3D.new()
+		techo.name = "Techo_" + codigo
+		techo.mesh = _malla_plana(tris, npt + ALTURA_LIBRE_M, Vector3.DOWN)
+		techo.material_override = _mat_techo
+		add_child(techo)
+
+
+## Material del piso según el tipo de recinto.
+func _material_piso(tipo: String) -> StandardMaterial3D:
+	match tipo:
+		"circulacion", "exterior":
+			return _mat_piso_porcelana  # vestíbulo y pasillos (N1-R01 es el acceso cubierto)
+		"sshh":
+			return _mat_piso_sshh
+		"deposito", "estacionamiento":
+			return _mat_piso_deposito
+		_:
+			return _mat_piso_vinilo
+
+
+## Malla plana de triángulos a la altura y (metros de mundo) con la normal dada. Sin cara trasera (cull disabled en el material).
+static func _malla_plana(tris: Array, y: float, normal: Vector3) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normales := PackedVector3Array()
+	for t in tris:
+		for p in t:
+			verts.append(Vector3(p.x, y, -p.y))
+			normales.append(normal)
+	var malla := ArrayMesh.new()
+	if verts.is_empty():
+		return malla
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normales
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return malla
+
+
+## Ventanas de un nivel: cada vano lleva un cristal con colisión (el estudiante no sale), antepecho y dintel de fachada,
+## alféizar dorado y marco de acero. Cada ventana es un StaticBody3D "Ventana_<nivel>_<k>" en la capa 1.
+func _nodos_ventanas(nivel: String, ventanas: Array, npt: float) -> void:
+	var k := 0
+	for v in ventanas:
+		var c: Vector2 = v["centro"]
+		var w := float(v["largo"])
+		var esp := float(v["espesor"])
+		var yaw := float(v["angulo"])
+		var ex := Vector3(cos(yaw), 0.0, -sin(yaw))  # eje del muro en mundo (como Basis(UP, yaw))
+		var body := StaticBody3D.new()
+		body.name = "Ventana_%s_%d" % [nivel, k]
+		body.collision_layer = CAPA_COLISION
+		body.set_meta("exterior", true)
+		var base := Vector3(c.x, npt, -c.y)
+		_caja(body, base + Vector3(0.0, ANTEPECHO_M + ALTURA_VENTANA_M / 2.0, 0.0), yaw, Vector3(w, ALTURA_VENTANA_M, esp * 0.35), _mat_vidrio, true, "Cristal")
+		_caja(body, base + Vector3(0.0, ANTEPECHO_M / 2.0, 0.0), yaw, Vector3(w, ANTEPECHO_M, esp), _mat_fachada, true, "Antepecho")
+		var alto_dintel := ALTURA_MURO_M - ANTEPECHO_M - ALTURA_VENTANA_M
+		_caja(body, base + Vector3(0.0, ANTEPECHO_M + ALTURA_VENTANA_M + alto_dintel / 2.0, 0.0), yaw, Vector3(w, alto_dintel, esp), _mat_fachada, true, "Dintel")
+		_caja(body, base + Vector3(0.0, ANTEPECHO_M + 0.02, 0.0), yaw, Vector3(w + 0.10, 0.04, esp + 0.06), _mat_alfeizar, false, "Alfeizar")
+		var y_medio := ANTEPECHO_M + ALTURA_VENTANA_M / 2.0
+		_caja(body, base + ex * (-w / 2.0 + 0.025) + Vector3(0.0, y_medio, 0.0), yaw, Vector3(0.05, ALTURA_VENTANA_M, esp * 0.5), _mat_marco, false, "Marco_izq")
+		_caja(body, base + ex * (w / 2.0 - 0.025) + Vector3(0.0, y_medio, 0.0), yaw, Vector3(0.05, ALTURA_VENTANA_M, esp * 0.5), _mat_marco, false, "Marco_der")
+		_caja(body, base + Vector3(0.0, ANTEPECHO_M + ALTURA_VENTANA_M - 0.025, 0.0), yaw, Vector3(w, 0.05, esp * 0.5), _mat_marco, false, "Marco_sup")
+		add_child(body)
+		k += 1
+
+
+## Caja de tamaño tam centrada en centro (rotada con yaw), con colisión opcional. Cuelga de padre.
+func _caja(padre: Node3D, centro: Vector3, yaw: float, tam: Vector3, mat: Material, colision: bool, nombre: String) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, yaw), centro)
+	var bm := BoxMesh.new()
+	bm.size = tam
+	var mi := MeshInstance3D.new()
+	mi.name = nombre
+	mi.mesh = bm
+	mi.transform = xf
+	mi.material_override = mat
+	padre.add_child(mi)
+	if colision:
+		var forma := BoxShape3D.new()
+		forma.size = tam
+		var cs := CollisionShape3D.new()
+		cs.name = nombre + "_col"
+		cs.shape = forma
+		cs.transform = xf
+		padre.add_child(cs)
+
+
+## Luces de techo (S4): en cada sala amueblable, una por cada 30 m² (1 a 3), cálidas y tenues, sin sombra. Los pasillos
+## (circulación) llevan luz roja de emergencia, una por cada 40 m². Las salas oscuras del GDD (SALAS_OSCURAS) no tienen luz
+## propia, y ninguna luz cae a menos de RADIO_OSCURO_M de su polígono. Devuelve cuántas luces se crearon en el nivel.
+func _nodos_luces(nivel: String, rs_nivel: Array, npt: float, nucleo: Array) -> int:
+	var oscuros: Array = []
+	for codigo in SALAS_OSCURAS:
+		if _rooms.has(codigo) and _rooms[codigo]["nivel"] == nivel:
+			oscuros.append(_rooms[codigo]["vertices"])
+	var n := 0
+	for r in rs_nivel:
+		var codigo := String(r["codigo"])
+		var tipo := String(r["tipo"])
+		if codigo in nucleo or tipo == "nucleo" or codigo in SALAS_OSCURAS:
+			continue
+		var poli: Array = r["vertices"]
+		var area := absf(Geo.area_firmada(poli))
+		if tipo in TIPOS_AMUEBLABLES:
+			var creadas := 0
+			for p in _puntos_luz(poli, clampi(roundi(area / 30.0), 1, 3), oscuros):
+				_crear_luz("LuzSala_%s_%d" % [codigo, creadas], codigo, nivel, npt, p, ALTURA_LUMINARIA_M,
+					Color(1.0, 0.84, 0.6), 0.7, clampf(sqrt(area) * 1.3, 4.5, 9.0), _mat_luminaria)
+				creadas += 1
+			n += creadas
+			if creadas == 0 and not (codigo in _sin_luz):
+				_sin_luz.append(codigo)
+		elif tipo == "circulacion" or (tipo == "exterior" and _es_interior(nivel, poli)):
+			var k := 0
+			for p in _puntos_luz(poli, clampi(roundi(area / 40.0), 1, 4), oscuros):
+				_crear_luz("LuzEmergEdif_%s_%d" % [codigo, k], codigo, nivel, npt, p, ALTURA_EMERGENCIA_M,
+					Color(1.0, 0.28, 0.2), 0.35, 5.0, _mat_luminaria_roja)
+				k += 1
+			n += k
+	return n
+
+
+## Salas amueblables que no reciben luz porque cualquier punto de ellas queda a menos de RADIO_OSCURO_M de una sala oscura.
+func salas_sin_luz() -> PackedStringArray:
+	return _sin_luz.duplicate()
+
+
+## true si el polígono (plano) del nivel cae dentro del contorno del edificio (su punto interior).
+func _es_interior(nivel: String, poli: Array) -> bool:
+	return Geo.dentro(_niveles_datos[nivel]["contorno"], _centro_interior(poli))
+
+
+## Crea una luz omni sin sombra en p (plano) a y_luz sobre el piso, con su placa de techo como malla sin colisión.
+func _crear_luz(nombre: String, codigo: String, nivel: String, npt: float, p: Vector2, y_luz: float, color: Color,
+		energia: float, alcance: float, mat_placa: Material) -> void:
+	var luz := OmniLight3D.new()
+	luz.name = nombre
+	luz.light_color = color
+	luz.light_energy = energia
+	luz.omni_range = alcance
+	luz.shadow_enabled = false
+	luz.position = Vector3(p.x, npt + y_luz, -p.y)
+	luz.set_meta("nivel", nivel)
+	luz.set_meta("codigo", codigo)
+	luz.set_meta("piso_y", npt)
+	add_child(luz)
+	_caja(self, Vector3(p.x, npt + ALTURA_LIBRE_M - 0.07, -p.y), 0.0, Vector3(0.5, 0.03, 0.5), mat_placa, false, "Placa_" + nombre)
+
+
+## Hasta n puntos (plano) de luz dentro de poli, a 0.5 m de sus bordes, separados al menos 3 m y a RADIO_OSCURO_M o más
+## de las salas oscuras. Ver _puntos_separados.
+static func _puntos_luz(poli: Array, n: int, oscuros: Array) -> Array:
+	return _puntos_separados(poli, n, oscuros, 0.5, 3.0)
+
+
+## Hasta n puntos (plano) dentro de poli a `margen` o más de sus bordes, a `sep_min` o más entre sí y a RADIO_OSCURO_M o más
+## de los polígonos oscuros. Muestreo en rejilla de PASO_MUESTRA_M; el primero es el más cercano al centro y los siguientes, los
+## más alejados de los ya elegidos. Vacía si no cabe ninguno.
+static func _puntos_separados(poli: Array, n: int, oscuros: Array, margen: float, sep_min: float) -> Array:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in poli:
+		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+	var cands := _candidatos_luz(poli, oscuros, lo, hi, margen)
+	if cands.is_empty():
+		cands = _candidatos_luz(poli, oscuros, lo, hi, minf(margen, 0.1))  # recinto estrecho (ducto): margen menor
+	if cands.is_empty():
+		return []
+	var c := _centro_interior(poli)
+	var primero: Vector2 = cands[0]
+	for p in cands:
+		if (p as Vector2).distance_to(c) < primero.distance_to(c):
+			primero = p
+	var elegidos: Array = [primero]
+	while elegidos.size() < n:
+		var mejor := Vector2.ZERO
+		var mejor_d := -1.0
+		for p in cands:
+			var d := INF
+			for q in elegidos:
+				d = minf(d, (p as Vector2).distance_to(q))
+			if d > mejor_d:
+				mejor_d = d
+				mejor = p
+		if mejor_d < sep_min:
+			break
+		elegidos.append(mejor)
+	return elegidos
+
+
+## Puntos de la rejilla dentro de poli a `margen` o más de sus bordes y RADIO_OSCURO_M o más de las salas oscuras.
+static func _candidatos_luz(poli: Array, oscuros: Array, lo: Vector2, hi: Vector2, margen: float) -> Array:
+	var cands: Array = []
+	var y := lo.y + PASO_MUESTRA_M / 2.0
+	while y < hi.y:
+		var x := lo.x + PASO_MUESTRA_M / 2.0
+		while x < hi.x:
+			var p := Vector2(x, y)
+			if Geo.dentro(poli, p) and Geo.dist_borde(poli, p) >= margen and _dist_oscuro(oscuros, p) >= RADIO_OSCURO_M:
+				cands.append(p)
+			x += PASO_MUESTRA_M
+		y += PASO_MUESTRA_M
+	return cands
+
+
+## Distancia de p a la sala oscura más cercana (0 si cae dentro de una); INF si no hay salas oscuras.
+static func _dist_oscuro(oscuros: Array, p: Vector2) -> float:
+	var d := INF
+	for poli in oscuros:
+		d = minf(d, 0.0 if Geo.dentro(poli, p) else Geo.dist_borde(poli, p))
+	return d
+
+
+## Columnas blancas del vestíbulo: en esquinas convexas, a 0.8 m hacia el centro, de hasta COLUMNAS_MAX, con colisión.
+func _nodos_columnas(codigo: String) -> int:
+	if not _rooms.has(codigo):
+		return 0
+	var poli: Array = _rooms[codigo]["vertices"]
+	var npt := level_y(String(_rooms[codigo]["nivel"]))
+	var puestas: Array = _puntos_separados(poli, COLUMNAS_MAX, [], 1.2, 4.0)
+	for k in puestas.size():
+		var p: Vector2 = puestas[k]
+		var body := StaticBody3D.new()
+		body.name = "Cuerpo_Columna_%s_%d" % [codigo, k]
+		body.collision_layer = CAPA_COLISION
+		var cilindro := CylinderMesh.new()
+		cilindro.top_radius = COLUMNA_RADIO_M
+		cilindro.bottom_radius = COLUMNA_RADIO_M
+		cilindro.height = ALTURA_LIBRE_M
+		var mi := MeshInstance3D.new()
+		mi.name = "Columna_%s_%d" % [codigo, k]
+		mi.mesh = cilindro
+		mi.material_override = _mat_columna
+		mi.position = Vector3(p.x, npt + ALTURA_LIBRE_M / 2.0, -p.y)
+		var forma := CylinderShape3D.new()
+		forma.radius = COLUMNA_RADIO_M
+		forma.height = ALTURA_LIBRE_M
+		var cs := CollisionShape3D.new()
+		cs.shape = forma
+		cs.position = mi.position
+		body.add_child(mi)
+		body.add_child(cs)
+		add_child(body)
+	return puestas.size()
+
+
+## Letrero de letras doradas con el nombre de la EPIS en el muro más largo del recinto, mirando hacia dentro. Label3D
+## (texto exacto, fuente del motor) a 2.30 m sobre el piso.
+func _nodos_letrero(codigo: String) -> void:
+	if not _rooms.has(codigo):
+		return
+	var poli: Array = _rooms[codigo]["vertices"]
+	var npt := level_y(String(_rooms[codigo]["nivel"]))
+	var mejor := -1.0
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	for e in Geo.aristas(poli):
+		var L: float = (e[0] as Vector2).distance_to(e[1])
+		if L > mejor:
+			mejor = L
+			a = e[0]
+			b = e[1]
+	var d := (b - a).normalized()
+	var m := (a + b) * 0.5
+	var nrm := Vector2(-d.y, d.x)
+	if nrm.dot(_centro_interior(poli) - m) < 0.0:
+		nrm = -nrm
+	var p := m + nrm * 0.03
+	var dentro_mundo := Vector3(nrm.x, 0.0, -nrm.y)
+	var letrero := Label3D.new()
+	letrero.name = "Letrero_" + codigo
+	letrero.text = LETRERO
+	letrero.font_size = 48
+	letrero.pixel_size = 0.0045
+	letrero.modulate = COLOR_ORO
+	letrero.outline_modulate = Color(0.28, 0.2, 0.06)
+	letrero.outline_size = 6
+	letrero.shaded = false
+	letrero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	letrero.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Label3D se lee desde +Z: +Z apunta hacia la sala.
+	letrero.transform = Transform3D(Basis.looking_at(-dentro_mundo, Vector3.UP), Vector3(p.x, npt + 2.3, -p.y))
+	add_child(letrero)
+
+
+## Marcos de los vanos interiores: un dintel de muro sobre cada puerta (colisión, a 2.25 m) y dos jambas de madera
+## (sin colisión) a cada lado del paso libre. Una puerta por id; las de salida al exterior no llevan marco.
+func _nodos_puertas(rooms: Array) -> int:
+	var vistos := {}
+	var n := 0
+	for r in rooms:
+		var nivel := String(r["nivel"])
+		var esp := float(_niveles_datos[nivel]["espesor_interior_m"])
+		var npt: float = NPT_M[nivel]
+		for pu in r["puertas"]:
+			var id := String(pu["id"])
+			if String(pu["hacia"]) == "EXTERIOR" or vistos.has(id):
+				continue
+			vistos[id] = true
+			var p: Vector2 = pu["centro_m"]
+			var w := float(pu["ancho_m"])
+			var u := _direccion_pared(r["vertices"], p)
+			var yaw := atan2(u.y, u.x)
+			var ex := Vector3(cos(yaw), 0.0, -sin(yaw))
+			var base := Vector3(p.x, npt, -p.y)
+			var body := StaticBody3D.new()
+			body.name = "Dintel_" + id
+			body.collision_layer = CAPA_COLISION
+			# Solo visual: un dintel con colisión sobre un tramo de escalera (suelo a 1.75 m) estorbaría el paso del estudiante.
+			_caja(body, base + Vector3(0.0, (DINTEL_M + ALTURA_MURO_M) / 2.0, 0.0), yaw, Vector3(w + 0.16, ALTURA_MURO_M - DINTEL_M, esp), _mat_marco_puerta, false, "Dintel_muro_" + id)
+			for s in [-1.0, 1.0]:
+				_caja(self, base + ex * (s * (w / 2.0 + 0.04)) + Vector3(0.0, DINTEL_M / 2.0, 0.0), yaw, Vector3(0.06, DINTEL_M, esp + 0.04), _mat_marco_puerta, false, "Marco_%s_%d" % [id, int(s) + 2])
+			add_child(body)
+			n += 1
+	return n
+
+
+## Dirección unitaria del borde de poli más cercano a p (la pared donde está el vano).
+static func _direccion_pared(verts: Array, p: Vector2) -> Vector2:
+	var mejor := INF
+	var u := Vector2.RIGHT
+	for e in Geo.aristas(verts):
+		var d: float = Geo.dist_seg(p, e[0], e[1])
+		if d < mejor:
+			mejor = d
+			u = (e[1] - e[0]).normalized()
+	return u
