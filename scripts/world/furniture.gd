@@ -37,7 +37,7 @@ const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd") ## huellas de
 const MODELS_SCRIPT := preload("res://scripts/world/furniture_models.gd") ## visual y tamaño real de cada tipo (T1)
 const DOOR_SIDE_M := 0.15 ## T1 (A): el rectángulo de cada vano es su ancho + 0.3 m (0.15 a cada lado)
 const DOOR_DEPTH_M := 1.0 ## y 1.0 m de fondo a cada lado del muro: la hoja y el paso quedan libres
-const RACK_AISLE_M := 1.2 ## T (ronda 3): un rack queda a 1.2 m o más de la hoja del vano (la cámara al entrar no ve solo un rack negro)
+const RACK_AISLE_M := 1.0 ## T (ronda 4, aceptado): un rack queda a 1.0 m o más de la hoja del vano (pasillo real de data center; la cámara al entrar no ve solo un rack)
 
 const KEEP_CLEAR_M := 1.0 ## ningún mueble a menos de esto de una pieza de misión, escondite, zona segura o punto de la ruta
 const SOFT_CLEAR_M := 0.6 ## puntos de 0.8 m (carpetas opcionales, sitios de la llave): el mueble no los tapa; su camino, si lo tiene, va en `route`
@@ -221,7 +221,8 @@ const DATACENTER_COVER_OFFSETS := [Vector2(-1.2, -4.2), Vector2(-2.2, -4.2), Vec
 static func _place_cover(ctx: Dictionary) -> void:
 	_place_flush_board(ctx)
 	_place_group_search(ctx, COVER_TABLE, COVER_OFFSETS)
-	_place_against_walls(ctx, "archivador", 1) # T1 (C): un armario cerrado contra el muro más cercano, a la distancia de un escondite
+	if str(ctx["kind"]) != "sigilo": # T1 (C): un armario cerrado contra el muro más cercano (no en la secretaría de ruta: ahí está la PC del sigilo)
+		_place_against_walls(ctx, "archivador", 1)
 
 
 ## Pizarra móvil pegada a un muro de la sala (T1: nunca suelta). Va contra el primer muro libre en el que quepa.
@@ -261,7 +262,8 @@ static func _room_classroom(ctx: Dictionary, study: bool) -> void:
 	var ext: Dictionary = ctx["ext"]
 	_place_flush_board(ctx) # pizarra móvil contra el muro del fondo (T1)
 	if not study:
-		_place_group(ctx, _ground(ctx, origin + f * (float(ext["fp"]) - 1.2)), f, r, TEACHER_DESK)
+		# Mesa del profesor (T1): frente a la pizarra; si no cabe (mobiliario de misión en el frente), a un lado o más atrás.
+		_place_group_search(ctx, TEACHER_DESK, [Vector2(float(ext["fp"]) - 1.2, 0), Vector2(float(ext["fp"]) - 1.8, 0), Vector2(float(ext["fp"]) - 1.2, 1.8), Vector2(float(ext["fp"]) - 1.2, -1.8), Vector2(float(ext["fp"]) - 2.6, 0), Vector2(float(ext["fp"]) - 2.6, 2.2), Vector2(float(ext["fp"]) - 2.6, -2.2)])
 	var seat: Array = WORK_SEAT if study else CLASS_SEAT
 	var pitch_a := 2.17 if study else SEAT_ROW_M
 	_place_rows(ctx, seat, pitch_a, float(ext["fp"]) - (STUDY_FRONT_M if study else SEAT_FRONT_M), 8 if study else SEATS_MAX)

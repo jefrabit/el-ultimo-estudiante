@@ -14,9 +14,9 @@ const BASEMENT_BOX_OFFSETS := [Vector3(0.9, 0.0, 0.0), Vector3(-0.9, 0.0, 0.0), 
 const CIRCUIT_BOARD_SIZE := Vector3(0.7, 0.5, 0.05)
 const CIRCUIT_RAY_M := 7.0 ## alcance de los rayos que buscan la pared del aula (8 x 9 m): el punto de la ruta puede estar lejos de los muros
 const CIRCUIT_BASE_M := 1.1 ## base del panel sobre el piso: a la altura de la vista, como el panel de breakers
-const CIRCUIT_FRONT_M := 1.0 ## las entradas y la salida van a este metro frente a la pared, del lado de la sala
-const CIRCUIT_INPUT_S := [-0.9, 0.0, 0.9] ## posición de las entradas A, B y C a lo largo de la pared
-const CIRCUIT_OUTPUT_S := 1.8 ## posición de la salida a lo largo de la pared
+const CIRCUIT_FRONT_M := 0.6 ## las entradas y la salida van a este metro frente a la pared (ronda 4: pegadas al muro, para que los caminos converjan en una franja)
+const CIRCUIT_INPUT_S := [0.6, 1.2, 1.8] ## posición de las entradas A, B y C a lo largo de la pared, desde el punto de la pizarra: un extremo del muro (ronda 4)
+const CIRCUIT_OUTPUT_S := 2.4 ## posición de la salida a lo largo de la pared, junto a las entradas
 ## La demo empieza en la sala de investigación (GDD 8.2, paso 1; S3), junto a su zona segura. Código de recinto (docs/edificio).
 const SPAWN_ROOM := "N3-SALATRABAJO"
 ## El fantasma empieza en el otro laboratorio del piso 3, lejos del estudiante.
@@ -572,7 +572,11 @@ func _wall_point_of_room(code: String) -> Dictionary:
 		for d in _edificio.doors_of(code):
 			doors.append(d["centro"])
 	var best := {"p": center, "n": Vector3.ZERO}
-	for wall in _wall_hits(center, 12.0):
+	var walls: Array = _wall_hits(center, 12.0)
+	if not doors.is_empty(): # ronda 4: el muro del vano de entrada, para que los caminos al punto sean cortos
+		walls.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return _flat_distance(a["p"], doors[0]) < _flat_distance(b["p"], doors[0]))
+	for wall in walls:
 		var p: Vector3 = wall["p"]
 		var n: Vector3 = wall["n"]
 		if _near_board(p) or _flat_distance(p, center) > 9.0:
@@ -652,7 +656,7 @@ func _place_furniture() -> void:
 		if OPTIONAL_MISSIONS.find(point.step_id).is_empty():
 			route.append(point.global_position)
 	for entry in SAFE_ZONES:
-		route.append(_walkable(_edificio.room_center(entry[0])))
+		route.append(_safe_zone_point(entry[0]))
 	route.append_array(key_sites)
 	route.append_array(ground_opt)
 	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft, _stair_flights(), _all_doors())
@@ -707,10 +711,22 @@ func _optional_part_points() -> Array[Vector3]:
 func _final_key_candidates() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for spot in Game.FINAL_KEY_SPOTS:
-		var center := _walkable(_room_pos(str(spot["step"])))
-		for offset in FINAL_KEY_OFFSETS:
-			out.append(_walkable(center + offset))
+		var frame := _key_frame(str(spot["step"]))
+		for offset in frame[1]:
+			out.append(_walkable((frame[0] as Vector3) + offset))
 	return out
+
+
+## Marco de los sitios de la llave final de un paso: [centro, desplazamientos]. Si el paso va contra un muro (WALL_STEPS), los
+## sitios van a lo largo de ese muro y hacia la sala (ronda 4: los caminos a la llave no cruzan la sala); si no, alrededor del centro.
+func _key_frame(step_id: String) -> Array:
+	if step_id in WALL_STEPS:
+		var w: Dictionary = _wall_step(step_id)
+		var n: Vector3 = w["n"]
+		if n != Vector3.ZERO:
+			var t := Vector3(-n.z, 0.0, n.x)
+			return [w["p"], [t * 1.2 + n * 0.8, t * -1.2 + n * 0.8, t * 2.0 + n * 0.8, t * -2.0 + n * 0.8, t * 0.6 + n * 1.6, t * -0.6 + n * 1.6]]
+	return [_room_pos(step_id), FINAL_KEY_OFFSETS]
 
 
 ## Puntos que el mobiliario no debe tocar: piezas de misión y de la ruta (sin las opcionales, ver _optional_part_points),
@@ -812,7 +828,11 @@ func _build_breaker_panel(breakers: SwitchMission) -> void:
 func _build_circuit_board(circuit: CircuitMission) -> void:
 	var room := _walkable(_room_pos("p1_aula_herramienta"))
 	var floor_y := room.y - WALKABLE_OFFSET
-	var spot := _free_wall_spot(room, floor_y, CIRCUIT_BOARD_SIZE, CIRCUIT_RAY_M)
+	var entry := Vector3.INF
+	for d in _edificio.doors_of("N1-AULA01"):
+		entry = d["centro"] # ronda 4: la pizarra del circuito va en el muro del vano de entrada
+		break
+	var spot := _free_wall_spot(room, floor_y, CIRCUIT_BOARD_SIZE, CIRCUIT_RAY_M, entry)
 	if spot.is_empty():
 		print("AVISO - no hay pared libre para el circuito del aula")
 		circuit.build_circuit([room + Vector3(-0.9, 0.0, 0.0), room, room + Vector3(0.9, 0.0, 0.0)], room + Vector3(1.8, 0.0, 0.0))
@@ -1046,11 +1066,12 @@ func _clear_of(walk: Vector3, placed: Array[Vector3], dist: float) -> bool:
 ## Llave final (GDD 6.11, 8.2 paso 7): aparece tras el código en uno de los sitios de FINAL_KEY_SPOTS que elige la semilla de la
 ## partida (Game.final_key_step). Usa el primer desplazamiento caminable del mismo piso que quede lejos de piezas y notas.
 func _place_final_key() -> void:
-	var center := _walkable(_room_pos(Game.final_key_step()))
+	var frame := _key_frame(Game.final_key_step())
+	var center := _walkable(frame[0] as Vector3)
 	var placed: Array[Vector3] = []
 	for node in get_tree().get_nodes_in_group(NARRATIVA.NOTE_GROUP):
 		placed.append((node as Node3D).global_position)
-	var spot := _note_spot(center, FINAL_KEY_OFFSETS, placed)
+	var spot := _note_spot(center, frame[1], placed)
 	if spot == Vector3.INF:
 		print("AVISO - sin sitio libre para la llave final")
 		spot = center
@@ -1089,6 +1110,15 @@ func _on_note_read(note: Node) -> void:
 	hud.show_reading(str(note.get("note_title")), str(note.get("note_body")))
 
 
+## Punto caminable de una zona segura: su centro, o un punto contra el muro si el recinto está en WALL_SAFE_ROOMS (ronda 4).
+func _safe_zone_point(code: String) -> Vector3:
+	if code in WALL_SAFE_ROOMS:
+		var wall: Dictionary = _wall_point_of_room(code)
+		if wall["n"] != Vector3.ZERO:
+			return _walkable(wall["p"])
+	return _walkable(_edificio.room_center(code))
+
+
 ## Zonas seguras (GDD 6.5): cada una con su puerta (E la cierra por dentro) y su luz, oculta hasta que el estudiante
 ## entra por primera vez (en Novato, todas se ven desde el inicio, GDD 6.12).
 func _place_safe_zones() -> void:
@@ -1096,12 +1126,7 @@ func _place_safe_zones() -> void:
 		var zone := SafeZone.new()
 		zone.setup(entry[0], SAFE_LAMP_COLOR, SAFE_LAMP_ENERGY, SAFE_LAMP_RANGE_M)
 		_world.add_child(zone)
-		var zone_at := _walkable(_edificio.room_center(entry[0]))
-		if entry[0] in WALL_SAFE_ROOMS:
-			var wall: Dictionary = _wall_point_of_room(entry[0])
-			if wall["n"] != Vector3.ZERO:
-				zone_at = _walkable(wall["p"])
-		zone.global_position = zone_at - Vector3(0, 1.0, 0)
+		zone.global_position = _safe_zone_point(entry[0]) - Vector3(0, 1.0, 0)
 		var openings: Array = []
 		for d in _edificio.doors_of(entry[0]):
 			openings.append(d["centro"]) # cada vano real del recinto (GDD 6.5: la zona se cierra por todas sus puertas)
@@ -1443,9 +1468,13 @@ func _place_data_center_screen() -> void:
 
 ## Pared del data center con sitio libre para la pantalla (F13): ni un muro ni un mueble en su caja. Los racks van contra los
 ## muros, así que la pantalla busca el tramo de pared que no tocan. Devuelve {"position", "normal"} o {}.
-func _free_wall_spot(walk: Vector3, floor_y: float, size: Vector3, ray_m: float = MONITOR_RAY_M) -> Dictionary:
+func _free_wall_spot(walk: Vector3, floor_y: float, size: Vector3, ray_m: float = MONITOR_RAY_M, prefer: Vector3 = Vector3.INF) -> Dictionary:
 	var space := get_world_3d().direct_space_state
-	for wall in _wall_hits(walk, ray_m):
+	var walls: Array = _wall_hits(walk, ray_m)
+	if prefer.is_finite(): # ronda 4: primero el muro más cercano a `prefer` (el vano de entrada), para que los caminos sean cortos
+		walls.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return _flat_distance(a["p"], prefer) < _flat_distance(b["p"], prefer))
+	for wall in walls:
 		var n: Vector3 = wall["n"]
 		var p: Vector3 = wall["p"]
 		if _near_board(p) or _near_breaker_panel(p):
@@ -1722,7 +1751,7 @@ func _place_hide_spots() -> void:
 	var key_sites := _final_key_candidates() # la llave cae en uno de estos: el escondite se aparta de todos (la semilla no cambia el resultado)
 	for entry: Array in HIDE_ROOMS:
 		var room := _route_room_index(str(entry[1]))
-		var center := _walkable(_room_pos(entry[1]))
+		var center := _walkable(_demo_pos(entry[1])) # el punto del paso (ronda 4): los escondites quedan a 4.5 m de él, como mide test_bloque_b
 		var sites: Array = [] ## [distancia al punto de la sala, punto del piso, tipo de apoyo]
 		for piece_v in pieces:
 			var piece := piece_v as StaticBody3D
