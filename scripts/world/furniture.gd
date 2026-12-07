@@ -70,7 +70,7 @@ const BOARD_MIN_M := 2.5 ## una pared más cerca que esto no es la del aula
 const BOARD_FRONT_M := 0.8 ## a esta distancia delante de la pared debe haber piso caminable al mismo nivel
 
 ## Filas de la sala: pupitres y mesas medidas desde la pizarra (o el muro del frente).
-const SEAT_FRONT_M := 2.6 ## centro de la primera fila a esta distancia del muro del frente
+const CLASS_FRONT_M := 2.6 ## aula: centro de la primera fila a esta distancia del muro del frente (pizarra); las filas quedan a SEAT_ROW_M
 const SEAT_ROW_M := 1.8 ## carpeta (0.46 m de fondo) + silla (0.59 m) a 0.62 m de su centro: 1.8 deja ~0.6 m de paso entre filas
 const SEAT_COL_M := 2.2
 const SEATS_MAX := 40 ## aforo del aula (GDD 8.1)
@@ -260,6 +260,30 @@ static func _place_cover(ctx: Dictionary) -> void:
 		_place_against_walls(ctx, "archivador", 1)
 
 
+## Desplazamientos (a, b) del frente de la sala (pizarra a `fp` del origen): primero los de la fila del profesor junto a la pizarra,
+## después más atrás y a los lados. Ver _room_classroom.
+static func _front_offsets(fp: float) -> Array:
+	var out: Array = []
+	for a in [1.2, 1.8, 2.4, 3.0]:
+		for b in [3.0, 2.6, 3.4, 2.2, -2.2, -2.8, 0.0, 1.6, -1.6, 1.0, -1.0]: # primero el lado libre del circuito (la pared de la izquierda del aula 01)
+			out.append(Vector2(fp - float(a), float(b)))
+	return out
+
+
+## Desplazamientos (a, b) en rejilla de `step` m hasta `limit` m del origen, del más cercano al más lejano.
+static func _spread_offsets(limit: float, step: float) -> Array:
+	var out: Array = []
+	var k := -int(limit / step)
+	while float(k) * step <= limit + 0.001:
+		for j in range(-int(limit / step), int(limit / step) + 1):
+			var off := Vector2(float(k) * step, float(j) * step)
+			if off.length() <= limit + 0.001:
+				out.append(off)
+		k += 1
+	out.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length() < b.length())
+	return out
+
+
 ## Pizarra móvil pegada a un muro de la sala (T1: nunca suelta). Va contra el primer muro libre en el que quepa.
 static func _place_flush_board(ctx: Dictionary) -> int:
 	return _place_against_walls(ctx, "free_board", 1)
@@ -298,10 +322,10 @@ static func _room_classroom(ctx: Dictionary, study: bool) -> void:
 	_place_flush_board(ctx) # pizarra móvil contra el muro del fondo (T1)
 	if not study:
 		# Mesa del profesor (T1): frente a la pizarra; si no cabe (mobiliario de misión en el frente), a un lado o más atrás.
-		_place_group_search(ctx, TEACHER_DESK, [Vector2(float(ext["fp"]) - 1.2, 0), Vector2(float(ext["fp"]) - 1.8, 0), Vector2(float(ext["fp"]) - 1.2, 2.2), Vector2(float(ext["fp"]) - 1.2, -2.2), Vector2(float(ext["fp"]) - 1.2, 2.8), Vector2(float(ext["fp"]) - 1.2, -2.8), Vector2(float(ext["fp"]) - 2.6, 0), Vector2(float(ext["fp"]) - 2.6, 2.2), Vector2(float(ext["fp"]) - 2.6, -2.2)])
+		_place_group_search(ctx, TEACHER_DESK, _front_offsets(float(ext["fp"])))
 	var seat: Array = WORK_SEAT if study else CLASS_SEAT
 	var pitch_a := 2.17 if study else SEAT_ROW_M
-	_place_rows(ctx, seat, pitch_a, float(ext["fp"]) - (STUDY_FRONT_M if study else SEAT_FRONT_M), 8 if study else SEATS_MAX)
+	_place_rows(ctx, seat, pitch_a, float(ext["fp"]) - (STUDY_FRONT_M if study else CLASS_FRONT_M), 8 if study else SEATS_MAX)
 	_place_against_walls(ctx, "bookcase", 3 if study else 2)
 	if not study:
 		_place_against_walls(ctx, "projector", 1) # pantalla de proyección contra un muro del aula
@@ -378,7 +402,7 @@ static func _room_reunion(ctx: Dictionary) -> void:
 		var dep_m := float(variant[2])
 		if span_r < len_m + 2.0 * MEETING_CLEAR_M or span_f < dep_m + 2.0 * MEETING_CLEAR_M:
 			continue
-		if _place_group(ctx, _ground(ctx, ctx["origin"]), ctx["f"], ctx["r"], _meeting_template(str(variant[0]), len_m, dep_m)).size() > 0:
+		if _place_group_search(ctx, _meeting_template(str(variant[0]), len_m, dep_m), _spread_offsets(3.0, 0.5)).size() > 0:
 			break
 	_place_against_walls(ctx, "bookcase", 2)
 
@@ -500,12 +524,16 @@ static func _place_wall_group(ctx: Dictionary, anchor_key: String, template: Arr
 		var n: Vector3 = wall["n"]
 		if _is_board_wall(ctx, n):
 			continue
+		var t := _lateral(n)
 		var p: Vector3 = wall["p"]
-		var center := _ground(ctx, Vector3(p.x, 0.0, p.z)) + n * (half.y + WALL_GAP_M)
-		if not _flush_ok(ctx, anchor_key, center, n):
-			continue
-		if _place_group(ctx, center, n, _lateral(n), template).size() > 0:
-			made += 1
+		# Se desliza a lo largo del muro (como las piezas sueltas): una puerta o una esquina cerca del punto del rayo no lo cierra.
+		for s in WALL_SLIDE_M:
+			var center := _ground(ctx, Vector3(p.x, 0.0, p.z) + t * float(s)) + n * (half.y + WALL_GAP_M)
+			if not _flush_ok(ctx, anchor_key, center, n):
+				continue
+			if _place_group(ctx, center, n, t, template).size() > 0:
+				made += 1
+				break # un grupo por muro
 	return made
 
 
@@ -619,6 +647,11 @@ static func _nearest_room(ctx: Dictionary, p: Vector3) -> bool:
 	var d0 := Vector2(p.x - origin.x, p.z - origin.z).length()
 	for o_v in ctx["others"]:
 		var o: Vector3 = o_v
+		# Un origen de otro piso no compite por la celda del aula (su origen cae sobre la planta en xz; sin esto el aula 01
+		# pierde la mitad de su área). Solo en aulas: en las demás salas cambia el mobiliario de otros pisos y rompe las marcas
+		# de sigilo de test_opcionales (ver el informe).
+		if absf(o.y - origin.y) > PLACED_FLOOR_M and str(ctx["kind"]) == "aula":
+			continue
 		if Vector2(p.x - o.x, p.z - o.z).length() < d0:
 			return false
 	return true
@@ -1207,3 +1240,4 @@ static func _make_board(parent: Node3D, pos: Vector3, normal: Vector3, floor_y: 
 	rim.material_override = dark
 	board.add_child(rim)
 	return board
+
