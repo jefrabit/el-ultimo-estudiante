@@ -12,6 +12,7 @@ Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
 - S5 (approved plan item 3, verbatim): "Pasar los textos a la EPIS UNA Puno: intro, nombres de salas y pistas."
 - S6 (approved plan item 4, verbatim): "Limpiar los restos de la plantilla y de PoliMap."
 - S8 (user choice, verbatim): "Realistas con texturas PBR (CC0)" — "Descargo modelos realistas gratis y de uso libre (Poly Haven y similares: sillas, mesas, estantes, PCs) y armo con texturas reales de ambientCG (madera, melamina, metal) lo que falte."
+- S9 (user, verbatim): "en el mapa hay heucos donde se pueden caer y mover mal, esta mal esto, lo que necesito es que no dejes huecos en el mapa porque hace que el juego se vea mal"
 - S7 (approved, verbatim): "Cada punto lo verificaría jugando con OREBRON y capturas de antes y después."
 
 ## Tasks
@@ -23,6 +24,7 @@ Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
 | T3 | S5 | Intro, room names and clues for EPIS UNA Puno | inline/worker | pending | |
 | T4 | S6 | Remove template and PoliMap leftovers | inline/worker | pending | |
 | T6 | S3, S8 | Download realistic CC0 PBR furniture models (Poly Haven etc.), import, license record; then swap W1's factory visuals | gentle-ai-worker (W3) then parent | pending | |
+| T7 | S9 | No holes in the map: every walkable point of every room has floor; stair and shaft openings closed by railings/caps; no falling or bad movement | gentle-ai-worker (W9) | pending | |
 | T5 | S7 | Before/after captures with OREBRON, full suite | parent | pending | |
 
 ## Log
@@ -38,3 +40,4 @@ Repo: `juego/`, branch `feat/edificio-real`, base commit `e9d743d`.
 - L9 (parent): 8fe509b (W5) suite 23 OK / 5 FAIL. User found a floor note blocking the N3-SALATRABAJO door and "[E] [E] Leer nota": fixed in 65ce75e (notes on collision layer 8; HUD adds "[E]" only when missing); verified with OREBRON (player walked through the note).
 - L10 (parent): W6 furniture round committed. Counts: lab 63, aula 54, office 114, study 77, storage 18, hall 17, data center 10, meeting 7. Suite 22 OK / 6 FAIL: escaleras, narrativa (pre-existing), opcionales_pistas (sneak marks flaky, 8 checks), opcionales (flaky sneak, failed 1 of 3 on HEAD), furniture 6, muebles_reales (6 items: N2/N3 study screen+chair, N4-CUBICULOS desk+chair). Open product decision: relax door clearance in CUBICULOS/study or move study mission points.
 - L11 (user choice, verbatim): "1" — accept N4-CUBICULOS (open 7 m2 zone) as a passage zone without a desk, and move the N3 study-room mission points and notes against the wall (never inside a door rectangle) so the study PCs and chairs fit.
+- L12 (user, verbatim): see S9. Known suspects from edificio-real L6/L8 and the viewer notes: N4 south stair lane without floor; convex-hull slab holes cut 0.42-0.73 m2 extra per level; N1-R03 landing over the SS vehicular ramp; elevator shafts; stair box edges without railings; gaps between room floors after regularisation.
