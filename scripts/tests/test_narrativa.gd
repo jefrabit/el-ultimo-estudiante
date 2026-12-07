@@ -105,12 +105,12 @@ func _notes_flow() -> void:
 	_check(all_text.contains("Falta un dato") and all_text.contains("Vuelvo en 5 minutos"), "las notas cuentan la leyenda «Falta un dato» con «Vuelvo en 5 minutos»")
 
 	var objective := _objective_text(main)
-	_check(objective.to_lower().contains("sala de investigación"), "el objetivo inicial nombra la sala de investigación del GDD (hay «%s»)" % objective)
+	_check(objective.to_lower().contains("sala de trabajo para estudiantes"), "el objetivo inicial nombra la Sala de Trabajo para estudiantes del edificio (hay «%s»)" % objective)
 	for step_id in ["p3_sala_estudio_llave", "p3_laboratorio_herramienta", "p4_secretaria_herramienta", "p2_coordinacion_herramienta"]:
 		Game.complete_step(step_id)
 	await _frames(3)
 	objective = _objective_text(main)
-	_check(objective.to_lower().contains("aula 01"), "el objetivo del paso 5 nombra el Aula 01 del GDD (hay «%s»)" % objective)
+	_check(objective.to_lower().contains("aula 01"), "el objetivo del paso 5 nombra el Aula 01 del edificio (hay «%s»)" % objective)
 
 	await _discard(main)
 

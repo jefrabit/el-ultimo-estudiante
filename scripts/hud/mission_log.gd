@@ -4,16 +4,16 @@ extends RefCounted
 
 const TITLE := "REGISTRO DE MISIONES"
 const OPTIONAL_MISSIONS := preload("res://scripts/missions/optional_missions.gd") ## catálogo de las opcionales (GDD 6.8)
-## Sala de cada paso de la ruta con los nombres del GDD (8.1, 8.2).
+## Sala de cada paso de la ruta con los nombres reales de recinto de la EPIS (data/edificio/recintos.json).
 const ROUTE_ROOMS := {
-	"p3_sala_estudio_llave": "Sala de investigación (piso 3): tarjeta y nota",
+	"p3_sala_estudio_llave": "Sala de Trabajo para estudiantes (piso 3): tarjeta y nota",
 	"p3_laboratorio_herramienta": "Laboratorio (piso 3): herramienta",
-	"p4_secretaria_herramienta": "Secretaría de Dirección de Estudios (piso 4): herramienta",
+	"p4_secretaria_herramienta": "Secretaría (piso 4): herramienta",
 	"p2_coordinacion_herramienta": "Data center (piso 2): herramienta",
 	"p1_aula_herramienta": "Aula 01 (piso 1): herramienta",
-	"subsuelo_almacen_herramienta": "Almacén (sótano): herramienta",
-	"p3_pizarra_codigo": "Sala de investigación (piso 3): código en la pizarra",
-	"p1_hall_salida": "Hall (piso 1): salida",
+	"subsuelo_almacen_herramienta": "Depósito de limpieza (semisótano): herramienta",
+	"p3_pizarra_codigo": "Sala de Trabajo para estudiantes (piso 3): código en la pizarra",
+	"p1_hall_salida": "Hall de circulación (piso 1): salida",
 }
 
 

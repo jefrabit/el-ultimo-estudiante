@@ -83,10 +83,10 @@ const SERVICE_CLOSE_MIN := 240.0
 ## Sitios candidatos de la llave final (GDD 6.11): cada partida elige uno con su semilla (final_key_seed).
 ## step: punto de la ruta que marca la sala; room y floor: textos de la pista (GDD 6.12).
 const FINAL_KEY_SPOTS := [
-	{"step": "p3_sala_estudio_llave", "room": "la sala de investigación", "floor": "el piso 3"},
+	{"step": "p3_sala_estudio_llave", "room": "la Sala de Trabajo para estudiantes", "floor": "el piso 3"},
 	{"step": "p3_laboratorio_herramienta", "room": "el laboratorio", "floor": "el piso 3"},
 	{"step": "p1_aula_herramienta", "room": "el Aula 01", "floor": "el piso 1"},
-	{"step": "subsuelo_almacen_herramienta", "room": "el almacén del sótano", "floor": "el sótano"},
+	{"step": "subsuelo_almacen_herramienta", "room": "el depósito de limpieza", "floor": "el semisótano"},
 ]
 
 ## Tramos del fantasma por la hora del reloj (S8, GDD 5): minuto desde las 10:00 p. m. en que empieza cada tramo 1, 2 y 3.

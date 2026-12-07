@@ -1,7 +1,7 @@
-# El Último Estudiante — proyecto Godot (variante POLI-UPE)
+# El Último Estudiante — proyecto Godot (EPIS, Universidad Nacional del Altiplano, Puno)
 
 Diseño de referencia: [`../docs/gdd/GDD_poliupe.md`](../docs/gdd/GDD_poliupe.md).
-Motor: Godot 4.7.2. Mapa base: PoliMap (MIT), bloque C.
+Motor: Godot 4.7.2. Mapa: el pabellón nuevo de la EPIS (`scenes/mapa/edificio_real.tscn`). Los restos de PoliMap (MIT) se listan en «Cambios sobre PoliMap».
 
 ## Cómo correr
 
@@ -24,6 +24,8 @@ godot --headless --path juego --editor --quit > "$TMPDIR/editor.log" 2>&1; grep 
 # Capturas (con ventana; no sirve headless): escribe en user://capturas y hay que copiarlas a juego/capturas/
 DISPLAY=:1 godot --path juego res://scenes/tests/capture_views.tscn
 ```
+
+Las capturas salen con el código del recinto: `N3-SALATRABAJO.png`, `N3-R01.png`, `N4-SECRETARIA.png`, `N2-DATACENTER.png`, `N1-AULA01.png`, `SS-DEPLIMPIEZA.png`, `N1-HALL.png` (letrero dorado), además de `escalera_N1-N2.png`, `fachada_exterior_25m.png`, `pasillo_*.png`, y las vistas de fantasma, teléfono, objetos y puerta de servicio. La cámara queda a 1.6 m, en el punto de la sala más alejado de sus muros, mirando al centroide. Los PNG con nombres antiguos (`sala_estudio.png`, `caec.png`…) son de una ejecución anterior.
 
 Las pruebas no esperan entrada: cada una imprime `ok`/`FAIL` por comprobación y termina con `RESULTADO: OK` o `RESULTADO: N FALLOS`. El aviso `resources still in use at exit` al cerrar es una fuga al apagar, no un fallo de la prueba.
 
@@ -56,9 +58,11 @@ Controles: WASD/flechas para moverse, Shift para correr, E para interactuar, Q m
 | `scripts/world/building/` | Constructor del edificio real (T1): datos, regularización, muros, losas y API por recinto |
 | `data/edificio/` | Copias de `docs/edificio/datos/recintos.json` y `puertas_propuesta.json` (ver abajo) |
 | `scenes/mapa/edificio_real.tscn` | Edificio real de la Facultad, construido al arrancar (no es la escena principal todavía) |
-| `scenes/mapa/poli_bloco_c.tscn` | Copia de PoliBlocoC sin puntos de interés ni portales (ver abajo) |
+| `scenes/mapa/poli_bloco_c.tscn` | Resto de PoliMap (copia de PoliBlocoC sin puntos de interés ni portales). El juego no la carga; la usan `test_texturas`, `test_furniture` y `diag_points` |
 | `assets_externos/` | Sonido y modelos CC0, con `FUENTES_Y_LICENCIAS.md` |
-| `data/`, `assets/`… | Recursos de PoliMap (MIT, ver `LICENSE`) |
+| `data/edificio/` | Edificio real (copias de `docs/edificio/datos/`) |
+| `data/maps`, `data/pois`, `data/portals`, `data/example` | Restos de PoliMap sin uso en el juego; pendientes de retirar (T4) |
+| `assets/`… | Recursos de PoliMap (MIT, ver `LICENSE`) |
 
 ## Edificio real (T1, odd/tasks/edificio-real.md, S1, S2, S4)
 
@@ -88,7 +92,7 @@ El juego corre en `scenes/mapa/edificio_real.tscn` (constructor `scripts/world/b
 
 | Uso | Recinto (puerta) | Nota |
 |---|---|---|
-| Inicio y spawn (P3) | N3-SALATRABAJO | sala de investigación; zona segura |
+| Inicio y spawn (P3) | N3-SALATRABAJO | Sala de Trabajo para estudiantes; zona segura |
 | Paso 2, laboratorio (P3) | N3-R01 | S5 |
 | Paso 3, secretaría (P4) | N4-SECRETARIA | sigilo; sin 2 escondites (ver Estado) |
 | Paso 4, data center (P2) | N2-DATACENTER | panel de breakers (S9) |
@@ -101,7 +105,7 @@ El juego corre en `scenes/mapa/edificio_real.tscn` (constructor `scripts/world/b
 | Relojes (GDD 6.9) | al pie de cada escalera, pisos 1 a 4 | `CLOCK_STAIRS` |
 | Opcionales (2 por piso) | N1-AULA02 y N1-HALL; N2-R02; N3-HALL y N3-R03; N4-HALL | `optional_missions.gd` (`room`, `offsets`) |
 
-Escaleras: la huella y los extremos de cada tramo salen de `stair_polygons` y `stair_route`. Mobiliario, barricadas y luces de pasillo las respetan. `scripts/world/stair_ramps.gd` y `scripts/world/building_textures.gd` son del PoliMap y ya no se usan en el juego; se conservan. El mapa `scenes/mapa/poli_bloco_c.tscn` se conserva sin uso.
+Escaleras: la huella y los extremos de cada tramo salen de `stair_polygons` y `stair_route`. Mobiliario, barricadas y luces de pasillo las respetan. `scripts/world/stair_ramps.gd` lo usa `furniture.gd` para la huella de cada tramo (se conserva). `scripts/world/building_textures.gd` es del PoliMap: solo lo carga `test_texturas`. El mapa `scenes/mapa/poli_bloco_c.tscn` solo lo usan pruebas.
 
 ## Cambios sobre PoliMap
 
@@ -110,7 +114,7 @@ Escaleras: la huella y los extremos de cada tramo salen de `stair_polygons` y `s
 
 ## Estado
 
-Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la sala de estudio, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se deduce de los dígitos que deja cada misión en el mundo; el HUD no lo muestra), y pantallas de victoria y derrota.
+Jugable de principio a fin en su lógica: menú con dificultad, noche oscura, partida que empieza en la Sala de Trabajo para estudiantes, objetivo visible, marcador dorado del paso siguiente, aviso `[E]` al mirarlo, zonas seguras con luz cálida y cargador, fantasma visible (aparece a las 11:00 p. m.), pizarra que pide el código de 4 dígitos (se deduce de los dígitos que deja cada misión en el mundo; el HUD no lo muestra), y pantallas de victoria y derrota.
 
 Duración: una noche completa (10:00 p. m. a 3:00 a. m.) dura 40 min reales sin muertes en los tres presets; cada muerte la acorta (15, 30 o 45 min de reloj según el preset). La partida completa de 20–40 min (GDD 18) no está medida con personas; ver `INFORME_DEMO.md`, sección 3.
 
@@ -145,7 +149,7 @@ Pendiente de revisar jugando (no se puede validar sin verlo):
 ## Bloque B: mecánicas del GDD
 
 - **Música (B1, GDD 6.4):** con la música encendida, el fantasma no se acerca a menos de 6 m (`MUSIC_REPEL_M` en `ghost.gd`); al apagarla vuelve a vigilia. El HUD muestra "Música activa" o el enfriamiento en segundos.
-- **Escondites (B2, GDD 6.6):** 12 escondites, dos por sala de la ruta (estudio, laboratorios, aula/CAEC y depósito). Son volúmenes oscuros de 1.3 × 1.2 × 1.0 m, sin colisión física (capa 0): no cambian la malla ni bloquean caminos. El teléfono solo se esconde dentro de uno y con batería; al esconderse la cámara baja a 0.9 m.
+- **Escondites (B2, GDD 6.6):** 12 escondites, dos por sala de la ruta (estudio, laboratorios, aula y secretaría, depósito). Son volúmenes oscuros de 1.3 × 1.2 × 1.0 m, sin colisión física (capa 0): no cambian la malla ni bloquean caminos. El teléfono solo se esconde dentro de uno y con batería; al esconderse la cámara baja a 0.9 m.
 - **Pérdida a los 5 s (B3):** escondido y en silencio, el fantasma en persecución va a la última posición conocida durante 5 s (a media velocidad) y luego vuelve a la sala. Si llega a 1 m del escondite, encuentra al jugador.
 - **Aprendizaje (B4, GDD 9.3):** cada escape exitoso suma a la zona del escondite; con 3 o más, en vigilia el fantasma visita los escondites de esa zona y encuentra al jugador dentro.
 - **Relojes (B5, GDD 6.9, T4):** un reloj de pared por piso 1 a 4 (0.03, 2.94, 6.74 y 21.90 m), en el muro a 5 m o menos del pie o nosing de la escalera de su piso (`main.gd`, `_place_wall_clocks`). El sótano no tiene escalera en el mapa y no lleva reloj. La campanada se llama con `WallClock.ring()`. Siguen `Game.game_minutes + Game.lost_minutes`; la campanada suena una vez al llegar a las 11:00 p. m., la 1:00 a. m. y las 2:00 a. m. (`AudioStreamPlayer3D` sin stream todavía: el sonido llega en C1).
@@ -158,6 +162,8 @@ Pendiente de revisar jugando (no se puede validar sin verlo):
 Capas de colisión: no se agregó ninguna. Escondites y relojes no tienen colisión. Las puertas de zona segura, las barricadas y el ascensor usan la capa 1 (cuerpos estáticos).
 
 ## Ruta final de la demo (A4)
+
+_Tabla histórica: las posiciones se midieron sobre PoliMap antes del edificio real. Los nombres actuales están en la tabla de nombres más abajo y en `ROUTE_PLACES` de `main.gd`._
 
 Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que `main.gd`). Las etiquetas de PoliMap no son pisos: por ejemplo, la sala de estudio tiene la etiqueta a 11.0 m, pero su piso está a 6.74 m.
 
@@ -178,20 +184,20 @@ Piso = altura del suelo bajo el punto (medida con la malla y un rayo, igual que 
 - Dato: el punto del Laboratorio de Física (C4) queda a 3.4 m de la etiqueta de PoliMap, que está sobre la malla caminable más cercana (medido con `scenes/tests/diag_points.tscn`: distancia 4.56 m desde la etiqueta de la sala). Revisar jugando si el jugador entiende que la pieza es del laboratorio.
 - Dato: al colocar las piezas, `main.gd` ignora al estudiante, al fantasma y las piezas en el rayo que busca el piso (`_snap_exclusions`).
 
-## Nombres de sala del GDD (T1, GDD 8.1 y 8.2)
+## Nombres de sala (edificio real, EPIS UNA Puno)
 
-Solo cambian los nombres que ve el jugador (objetivo del HUD, textos de misión y mensajes). Los `step_id`, los nombres de nodo y las pruebas siguen con los nombres del mapa.
+Solo cambian los nombres que ve el jugador (objetivo del HUD, registro del teléfono, textos de misión, notas y pistas). Los nombres vienen de los rótulos de `data/edificio/recintos.json` (`nombre_lamina`); los recintos sin rótulo se nombran por su tipo (laboratorio). Los `step_id`, los nombres de nodo y las pruebas siguen con los nombres internos.
 
 | `step_id` | Nombre anterior (PoliMap) | Nombre que se muestra (GDD) | Piso |
 |---|---|---|---|
-| `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | Sala de investigación | 3 |
+| `p3_sala_estudio_llave` | Sala de estudio (PPGEC) | Sala de Trabajo para estudiantes (N3-SALATRABAJO) | 3 |
 | `p3_laboratorio_herramienta` | Laboratorio de Física (C4) | Laboratorio (piso 3) | 3 |
-| `p4_secretaria_herramienta` | Sala del CAEC | Secretaría de Dirección de Estudios | 4 |
-| `p2_coordinacion_herramienta` | Laboratorio de Sistemas | Data center | 2 |
+| `p4_secretaria_herramienta` | Sala del CAEC | Secretaría (N4-SECRETARIA) | 4 |
+| `p2_coordinacion_herramienta` | Laboratorio de Sistemas | Data center (N2-DATACENTER) | 2 |
 | `p1_aula_herramienta` | Planta baja (aula) | Aula 01 | 1 |
-| `subsuelo_almacen_herramienta` | Subsuelo (depósito) | Sótano (almacén de objetos) | sótano |
-| `p3_pizarra_codigo` | Sala de estudio (PPGEC), pizarra | Sala de investigación, pizarra | 3 |
-| `p1_hall_salida` | Puerta principal | Hall, puerta principal | 1 |
+| `subsuelo_almacen_herramienta` | Subsuelo (depósito) | Depósito de limpieza (SS-DEPLIMPIEZA) | semisótano |
+| `p3_pizarra_codigo` | Sala de estudio (PPGEC), pizarra | Sala de Trabajo para estudiantes, pizarra | 3 |
+| `p1_hall_salida` | Puerta principal | Hall de circulación (N1-HALL), puerta principal | 1 |
 
 Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula Magna, oficina del decano, secretaría del decano, salas de trabajo, cubículos C-01 a C-11 y Dirección de Departamento. Se mencionan solo en las notas (por ejemplo, «un cubículo de docentes» en el piso 4). Se dejan sin mapear a propósito: la ruta de la demo tiene 8 pasos fijos.
 
@@ -219,7 +225,7 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 
 | Nota | Piso | Ancla (`step_id`) |
 |---|---|---|
-| Nota en la mesa de la sala de investigación | 3 | `p3_sala_estudio_llave` |
+| Nota en la mesa de la Sala de Trabajo para estudiantes | 3 | `p3_sala_estudio_llave` |
 | Post-it en un cubículo de docentes | 4 | `p4_secretaria_herramienta` |
 | Hoja pegada en el data center | 2 | `p2_coordinacion_herramienta` |
 | Recordatorio en el Aula 01 | 1 | `p1_aula_herramienta` |
@@ -231,8 +237,8 @@ Nombres del GDD sin paso en la ruta de la demo (8.2 no los usa): Aula 02, Aula M
 ## Llaves, salidas y herramientas con modelos CC0 (T3b, GDD 6.2, 6.11, 6.12, 8.2)
 
 - **Llave del decano** (GDD 8.2, paso 3): al completar la secretaría (`p4_secretaria_herramienta`) se entrega la llave del decano (`Game.keys`, `Game.DEAN_KEY`). El data center (`p2_coordinacion_herramienta`, paso 4) se niega antes de cualquier acción: el HUD muestra «Necesitás la llave del decano» y el panel de breakers no responde. La línea «Llaves: …» del HUD la muestra. La negativa sale de `Game.step_refusal` (reutilizada por `Game.complete_step`) y de `Interactable.interact`.
-- **Llave final** (GDD 6.11): tras el código del paso 7 aparece en uno de cuatro sitios (`Game.FINAL_KEY_SPOTS`: sala de investigación, laboratorio del piso 3, Aula 01, almacén del sótano). El sitio lo elige la semilla de la partida, `Game.final_key_seed` (se sortea en `Game.reset()`; las pruebas la fijan antes de montar la escena). Es alcanzable por la malla y se toma con E (`scripts/missions/final_key.gd`). `Game.pick_final_spot(seed, n)` es la elección pura, repetible con la misma semilla.
-- **Pista por preset** (GDD 6.12), en la objetivo del HUD: Novato nombra la sala («la llave está en la sala de investigación»), Normal solo el piso («en el piso 3»), Pesadilla no da pista. Ver `Game.final_key_hint_for`.
+- **Llave final** (GDD 6.11): tras el código del paso 7 aparece en uno de cuatro sitios (`Game.FINAL_KEY_SPOTS`: Sala de Trabajo para estudiantes, laboratorio del piso 3, Aula 01, depósito de limpieza del semisótano). El sitio lo elige la semilla de la partida, `Game.final_key_seed` (se sortea en `Game.reset()`; las pruebas la fijan antes de montar la escena). Es alcanzable por la malla y se toma con E (`scripts/missions/final_key.gd`). `Game.pick_final_spot(seed, n)` es la elección pura, repetible con la misma semilla.
+- **Pista por preset** (GDD 6.12), en la objetivo del HUD: Novato nombra la sala («la llave está en la Sala de Trabajo para estudiantes»), Normal solo el piso («en el piso 3»), Pesadilla no da pista. Ver `Game.final_key_hint_for`.
 - **Código de 4 dígitos (se mantiene, GDD 8.2):** sigue en el paso 7; ahora resolverlo es lo que hace aparecer la llave final («Se abre la llave de la puerta principal»). La puerta principal exige las 5 herramientas, el código y la llave final (`Game.can_open_final_door`), a cualquier hora; la de servicio pide lo mismo más su tramo horario (ver la sección siguiente).
 - **Código por deducción (S4.7, GDD 8.2 paso 7):** el HUD no muestra el código. Cada misión de la ruta deja un dígito en el mundo (`scripts/missions/code_clue.gd`, `CodeClue`), visible al completar su paso: el laboratorio del piso 3 (sobre su anclaje), el panel de breakers del piso 2, el circuito del Aula 01 (piso 1) y la caja de la carpeta del sótano. La nota del data center dice el orden: de arriba abajo por piso (3, 2, 1 y sótano).
 - **Dos salidas al piso 1** (GDD 6.11, 13): la puerta principal del hall (`p1_hall_salida`, paso 8) y la puerta de servicio al sur de la planta baja (`p1_puerta_servicio`, punto en x 1.5, z 7.5). Ambas son las últimas piezas de la ruta (`Game.is_next_step`) y cualquiera completa la noche si se cumple su acceso: ambas exigen la llave final, y la de servicio además su tramo horario (T7d, sección siguiente). La de servicio no es un paso de los 8 (`main.gd`, `_exit_points`), así que los 8 pasos de GDD 8.2 no cambian.
@@ -276,7 +282,7 @@ La llave final es obligatoria en las dos salidas (GDD 6.8). Las dos son las últ
 | O2 `opc_p1_sigilo_planta` | 1 | Sigilo | Llegar a la marca dorada del pasillo sin que el fantasma te vea | Orden del código: piso 3, piso 2, piso 1 y sótano |
 | O3 `opc_p2_binario_data_center` | 2 | Académico (pizarra) | Escribir el resultado del binario | Breakers: los primos van arriba, patrón 0110 |
 | O4 `opc_p2_script_servidor` | 2 | Académico (programa) | Escribir lo que imprime el programa | `range(a, b)` no incluye b (usa `range` la ruta) |
-| O5 `opc_p3_ruta_pasillo` | 3 | Ruta de tiempo | Encender 4 interruptores en 45 s; vencido, se reinician | La clave del post-it de la investigación tiene 3 dígitos y está en uno de 4 puntos |
+| O5 `opc_p3_ruta_pasillo` | 3 | Ruta de tiempo | Encender 4 interruptores en 45 s; vencido, se reinician | La clave del post-it de la Sala de Trabajo tiene 3 dígitos y está en uno de 4 puntos |
 | O6 `opc_p3_estadistica` | 3 | Académico (programa) | Escribir lo que imprime el programa | `x // y` descarta el resto; `a[-1]` es el último (usa la ruta) |
 | O7 `opc_p4_post_it` | 4 | Búsqueda | Revisar 4 puntos (sin linterna) | Escondites: pulsa C junto a una pizarra o una mesa |
 | O8 `opc_p4_sigilo_pasillo` | 4 | Sigilo | Llegar a la marca del pasillo sin ser visto | Reloj: el tramo de máxima presión empieza a las 2:00 a. m. |

@@ -35,7 +35,7 @@ const DEFS := [
 		"desc": "Llega a la marca dorada del pasillo sin que el fantasma te vea.",
 		"room": "N1-HALL",
 		"offsets": [Vector3(0.0, 0.0, 3.2)],
-		"reward": {"kind": "hint", "text": "El código se escribe de arriba abajo: piso 3, piso 2, piso 1 y sótano. Cada misión de la ruta deja un dígito."},
+		"reward": {"kind": "hint", "text": "El código se escribe de arriba abajo: piso 3, piso 2, piso 1 y semisótano. Cada misión de la ruta deja un dígito."},
 	},
 	{
 		"id": "opc_p2_binario_data_center",
@@ -69,7 +69,7 @@ const DEFS := [
 		"desc": "En el pasillo del piso 3 hay 4 interruptores de emergencia. Enciende los cuatro antes de que venzan 45 s.",
 		"room": "N3-HALL",
 		"offsets": [Vector3(-1.34, 0.0, -0.83), Vector3(1.66, 0.0, -1.33), Vector3(0.16, 0.0, -3.83), Vector3(3.16, 0.0, -2.33)],
-		"reward": {"kind": "hint", "text": "La clave del post-it de la sala de investigación tiene 3 dígitos y cambia en cada partida: el post-it está en uno de los 4 puntos."},
+		"reward": {"kind": "hint", "text": "La clave del post-it de la Sala de Trabajo tiene 3 dígitos y cambia en cada partida: el post-it está en uno de los 4 puntos."},
 	},
 	{
 		"id": "opc_p3_estadistica",

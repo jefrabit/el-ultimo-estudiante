@@ -9,7 +9,7 @@ extends Mission
 enum Start { IGNORED, DARK, ALREADY, STARTED }
 
 const HOLD_S := 1.5
-const TERMINAL_TITLE := "Terminal de la sala de investigación (piso 3)"
+const TERMINAL_TITLE := "Terminal de la Sala de Trabajo para estudiantes (piso 3)"
 
 var needs_light := false
 var target := -1 ## índice del punto que tiene el objeto
@@ -46,7 +46,7 @@ func enable_terminal(terminal: Interactable, p_password: String) -> void:
 	clue_terminal = true
 	password = p_password
 	_terminal = terminal
-	terminal.prompt = "[E] Usar la terminal de la sala"
+	terminal.prompt = "[E] Usar la terminal de la Sala de Trabajo"
 	terminal.on_use = Callable(self, "_on_terminal_used")
 	terminal.suppressed = true
 	terminal.apply_state()
@@ -108,7 +108,7 @@ func finish_search(index: int) -> bool:
 				_terminal.suppressed = false
 				_terminal.apply_state()
 			result("Post-it encontrado. La clave de la terminal es %s." % password, true)
-			line("Tarjeta encontrada. Usa la terminal de la sala con la clave del post-it.")
+			line("Tarjeta encontrada. Usa la terminal de la Sala de Trabajo con la clave del post-it.")
 			return true
 		result(found_message, true)
 		complete()

@@ -21,7 +21,7 @@ const PROGRAMS := [
 		"answer": 4,
 	},
 	{
-		"code": "s = 'POLI'\nprint(len(s) * 2)",
+		"code": "s = 'EPIS'\nprint(len(s) * 2)",
 		"answer": 8,
 	},
 ]

@@ -8,15 +8,15 @@ signal option_chosen(index: int)
 signal text_answered(text: String)
 signal panel_closed
 
-## Objetivos del HUD con los nombres de sala del GDD (8.1, 8.2); el mapa de cada nombre está en juego/README.md.
+## Objetivos del HUD con los nombres reales de los recintos de la EPIS (data/edificio/recintos.json, nombre_lamina).
 const STEP_HINTS := {
-	"p3_sala_estudio_llave": "Busca la tarjeta en la sala de investigación",
+	"p3_sala_estudio_llave": "Busca la tarjeta en la Sala de Trabajo para estudiantes",
 	"p3_laboratorio_herramienta": "Ve al laboratorio del piso 3",
-	"p4_secretaria_herramienta": "Sube a la secretaría de Dirección de Estudios sin que te vea",
+	"p4_secretaria_herramienta": "Sube a la Secretaría del piso 4 sin que te vea",
 	"p2_coordinacion_herramienta": "Baja al data center y toma la herramienta",
 	"p1_aula_herramienta": "Baja al Aula 01 y resuelve el circuito de la pizarra",
-	"subsuelo_almacen_herramienta": "Baja al sótano y busca la carpeta con la linterna encendida",
-	"p3_pizarra_codigo": "Escribe el código en la pizarra de la sala de investigación",
+	"subsuelo_almacen_herramienta": "Baja al semisótano, al depósito de limpieza, y busca la carpeta con la linterna encendida",
+	"p3_pizarra_codigo": "Escribe el código en la pizarra de la Sala de Trabajo",
 	"p1_hall_salida": "Sal por la puerta principal del hall o por la de servicio",
 }
 

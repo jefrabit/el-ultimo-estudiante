@@ -21,7 +21,7 @@ const TEXTURE_FILES := [
 ]
 const LICENSE_FILE := "res://assets_externos/texturas/LICENSE_ambientCG_CC0.txt"
 ## Nombres de material del mapa que son arquitectura (paredes, pisos, techos). Las superficies sin nombre
-## y con emisión son los planos base de PoliMap (paredes, pisos y techos grandes).
+## y con emisión son los planos base de la plantilla de mapa (paredes, pisos y techos grandes).
 const ARCH_NAMES := ["TintaBranca", "TintaAzul", "CinzaChao", "TetoCinzaPreto", "Cinza", "Tijolos"]
 ## Clase × tinte de pared × emisión × culling: 8 combinaciones observadas en el mapa (5 de pared, 3 de piso/techo).
 const MAX_UNIQUE_MATERIALS := 8

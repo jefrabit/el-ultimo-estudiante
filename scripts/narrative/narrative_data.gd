@@ -3,7 +3,7 @@ extends RefCounted
 ## Sin nodos: main.gd, menu.gd y hud.gd leen estas constantes. Se cargan con preload para no depender de class_name.
 
 const NOTE_GROUP := "notas" ## grupo de las notas en el árbol (las busca main.gd y las pruebas)
-const CLUE_NOTE_ID := "nota_piso3_estudio" ## nota de la sala de investigación: en Pesadilla lleva la pista de la llave (GDD 6.12)
+const CLUE_NOTE_ID := "nota_piso3_estudio" ## nota de la Sala de Trabajo para estudiantes (piso 3): en Pesadilla lleva la pista de la llave (GDD 6.12)
 
 ## Páginas de diario que dan las misiones opcionales (GDD 6.8, 7): clave = reward.page del catálogo; se leen en el registro del teléfono.
 const DIARY_PAGES := {
@@ -15,7 +15,7 @@ const DIARY_PAGES := {
 
 ## Intro tras pulsar Jugar (GDD 7): humor universitario al principio, inquietud al final.
 const INTRO := [
-	"Son las 10:00 p. m. Te quedaste en la POLI-UPE a terminar el proyecto de la materia, como siempre.",
+	"Son las 10:00 p. m. Te quedaste en la EPIS de la UNA Puno a terminar el proyecto de la materia, como siempre.",
 	"La entrega es a las 8:00 a. m. El grupo de WhatsApp ya preguntó tres veces por el dato que falta. Nadie lo tiene. Tú tampoco.",
 	"Al rato, las luces del pasillo empiezan a fallar. La puerta principal no abre. Seguro es un problema del sistema de acceso.",
 	"Desde algún piso sube una voz, despacio, casi amable: «Vuelvo en 5 minutos».",
@@ -23,9 +23,9 @@ const INTRO := [
 ]
 
 const ENDING_VICTORY_TITLE := "¡Escapaste!"
-const ENDING_VICTORY := "Cruzas la puerta principal con la llave en la mano. Afuera ya amanece sobre el campus. En el piso 3, la sala de investigación sigue cerrada desde dentro."
+const ENDING_VICTORY := "Cruzas la puerta principal con la llave en la mano. Afuera ya amanece sobre el campus. En el piso 3, la Sala de Trabajo para estudiantes sigue cerrada desde dentro."
 const ENDING_DEFEAT_TITLE := "Son las 3:00 a. m."
-const ENDING_DEFEAT := "Sigues dentro cuando el reloj marca la hora. En la sala de investigación alguien busca el dato que falta. Ahora te toca a ti quedarte con él."
+const ENDING_DEFEAT := "Sigues dentro cuando el reloj marca la hora. En la Sala de Trabajo para estudiantes alguien busca el dato que falta. Ahora te toca a ti quedarte con él."
 ## Pantalla de muerte (GDD 6.10): fundido a negro y un texto corto.
 const DEATH_TEXT := "Te alcanzó la voz del pasillo.\nDespiertas en la última zona segura. Te quedan menos minutos de la noche."
 
@@ -57,7 +57,7 @@ const NOTES := [
 		"id": "nota_piso3_estudio",
 		"floor": "piso 3",
 		"step": "p3_sala_estudio_llave",
-		"title": "Nota en la mesa de la sala de investigación",
+		"title": "Nota en la mesa de la Sala de Trabajo para estudiantes",
 		"body": "Hace dos semestres, un estudiante se quedó solo hasta tarde en esta sala para terminar un proyecto que debía entregar a las 8:00 a. m. Trabajaba con datos del data center del piso 2. En la pizarra escribió: «Falta un dato. Vuelvo en 5 minutos.»",
 		"offsets": [Vector3(-1.6, 0, -1.2), Vector3(-1.6, 0, 1.2), Vector3(1.2, 0, -1.6), Vector3(-1.2, 0, 1.6)],
 	},
@@ -74,7 +74,7 @@ const NOTES := [
 		"floor": "piso 2",
 		"step": "p2_coordinacion_herramienta",
 		"title": "Hoja pegada en el data center",
-		"body": "Desde entonces, cada madrugada vuelve a buscar el dato que falta. Su voz suena en los pasillos repitiendo «vuelvo en 5 minutos». Quien se acerca demasiado a la sala queda atrapado con él. El dato que falta tiene 4 dígitos, y cada misión deja uno en su pantalla o en su pizarra. Se escriben de arriba abajo por piso (piso 3, piso 2, piso 1 y sótano), en la pizarra de la sala de investigación.",
+		"body": "Desde entonces, cada madrugada vuelve a buscar el dato que falta. Su voz suena en los pasillos repitiendo «vuelvo en 5 minutos». Quien se acerca demasiado a la sala queda atrapado con él. El dato que falta tiene 4 dígitos, y cada misión deja uno en su pantalla o en su pizarra. Se escriben de arriba abajo por piso (piso 3, piso 2, piso 1 y semisótano), en la pizarra de la Sala de Trabajo.",
 		"offsets": [Vector3(1.2, 0, 1.2), Vector3(-1.2, 0, -1.2), Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, 1.2), Vector3(2.0, 0, 0), Vector3(0, 0, 2.0)],
 	},
 	{
@@ -87,9 +87,9 @@ const NOTES := [
 	},
 	{
 		"id": "nota_sotano_almacen",
-		"floor": "sótano",
+		"floor": "semisótano",
 		"step": "subsuelo_almacen_herramienta",
-		"title": "Post-it dentro de una caja del almacén",
+		"title": "Post-it dentro de una caja del depósito de limpieza",
 		"body": "«No te quedes hasta tarde sin avisar a nadie. Yo también pensé que solo era un rato.» Debajo, con otro bolígrafo, alguien escribió: «Falta un dato».",
 		"offsets": [Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, 1.2), Vector3(1.5, 0, 1.5), Vector3(-1.5, 0, -1.5), Vector3(2.0, 0, 0), Vector3(0, 0, 2.0)],
 	},

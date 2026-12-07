@@ -75,7 +75,7 @@ func _ready() -> void:
 ## Pista de programa (O4, O6): enseña una construcción que usa un programa de la ruta (AlgorithmMission.PROGRAMS).
 func _check_hint_facts() -> void:
 	_check(LogicCircuit.solved([0, 0, 1]), "O1: el ejemplo del circuito de la pista (A=0, B=0, C=1 da S=1) es cierto")
-	_check(CodeClue.ORDER == ["p3_laboratorio_herramienta", "p2_coordinacion_herramienta", "p1_aula_herramienta", "subsuelo_almacen_herramienta"] and _hint_text("opc_p1_sigilo_planta").contains("piso 3, piso 2, piso 1 y sótano"), "O2: la pista del orden del código es el orden real (piso 3, 2, 1 y sótano)")
+	_check(CodeClue.ORDER == ["p3_laboratorio_herramienta", "p2_coordinacion_herramienta", "p1_aula_herramienta", "subsuelo_almacen_herramienta"] and _hint_text("opc_p1_sigilo_planta").contains("piso 3, piso 2, piso 1 y semisótano"), "O2: la pista del orden del código es el orden real (piso 3, 2, 1 y semisótano)")
 	_check(BreakerPanel.target_pattern() == "0110" and _hint_text("opc_p2_binario_data_center").contains("0110"), "O3: el patrón de la pista (0110) es el del panel de breakers")
 	_check(_hint_text("opc_p3_ruta_pasillo").contains("3 dígitos") and _route_search_parts() == 4, "O5: la clave de la pista tiene 3 dígitos y el post-it de la ruta está en uno de 4 puntos")
 	_check(Game.tier_for_minutes(240.0) == 3 and Game.tier_for_minutes(239.0) == 2 and _hint_text("opc_p4_sigilo_pasillo").contains("2:00 a. m."), "O8: a las 2:00 a. m. empieza el tramo de máxima presión, como dice la pista")
@@ -83,7 +83,7 @@ func _check_hint_facts() -> void:
 	_check(_program_has("a[-1]") and _hint_text("opc_p3_estadistica").contains("a[-1]") and _hint_text("opc_p3_estadistica").contains("//"), "O6: la pista enseña // y a[-1], que usa un programa de la ruta")
 
 
-## Cantidad de puntos de la búsqueda de la ruta (sala de investigación, paso 1) y si su terminal pide la clave del post-it.
+## Cantidad de puntos de la búsqueda de la ruta (Sala de Trabajo, paso 1) y si su terminal pide la clave del post-it.
 func _route_search_parts() -> int:
 	for m in _main.get("_missions"):
 		if String(m.step_id) == "p3_sala_estudio_llave" and m is SearchMission:

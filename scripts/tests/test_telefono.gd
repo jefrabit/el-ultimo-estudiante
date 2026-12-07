@@ -112,7 +112,7 @@ func _check_mission_log_pure() -> void:
 	Game.reset()
 	Game.difficulty = Game.Difficulty.NORMAL
 	var text := _log_text(log_script)
-	_check(text.contains("Sala de investigación") and text.contains("Hall"), "el registro nombra las salas de la ruta con el GDD")
+	_check(text.contains("Sala de Trabajo") and text.contains("Hall"), "el registro nombra las salas de la ruta con el GDD")
 	# T6: el registro también lista las 8 opcionales como "[ ] Opcional" (GDD 6.8); esta prueba cuenta solo las de la ruta.
 	_check((text.count("[ ]") - text.count("[ ] Opcional")) == ROUTE_STEPS and text.count("[x]") == 0, "al empezar, las 8 misiones de la ruta aparecen pendientes")
 	_check(text.contains("Herramientas: ninguna (0/5)"), "sin herramientas el registro dice «ninguna» (0/5)")
@@ -120,7 +120,7 @@ func _check_mission_log_pure() -> void:
 	Game.complete_step(STUDY_STEP)
 	Game.complete_step("p3_laboratorio_herramienta")
 	text = _log_text(log_script)
-	_check(text.contains("[x] Sala de investigación") and text.contains("[x] Laboratorio"), "las misiones cumplidas se marcan como hechas")
+	_check(text.contains("[x] Sala de Trabajo") and text.contains("[x] Laboratorio"), "las misiones cumplidas se marcan como hechas")
 	_check(text.contains("Herramientas: cable (1/5)"), "la herramienta conseguida aparece por su nombre (cable)")
 
 	Game.give_key("decano")
@@ -180,7 +180,7 @@ func _check_main_pesadilla() -> void:
 	await _frames(3)
 	var log_text := _call_str(hud, "mission_log_text")
 	_check(_call_bool(hud, "mission_log_visible"), "con el teléfono subido aparece el registro de misiones en el HUD")
-	_check(log_text.contains("Sala de investigación") and not log_text.contains("Pista") and not log_text.contains("llave está en"), "el registro de Pesadilla no da pista")
+	_check(log_text.contains("Sala de Trabajo") and not log_text.contains("Pista") and not log_text.contains("llave está en"), "el registro de Pesadilla no da pista")
 	_check(not _call_str(hud, "objective_text").contains("llave está en"), "la objetivo del HUD no da pista en Pesadilla")
 	var ratio := _call_num(hud, "stamina_bar_ratio")
 	_check(absf(ratio - _num(student.get("stamina")) / STAMINA_START) < 0.01, "la barra de resistencia del HUD sigue a la resistencia del estudiante (%.2f)" % ratio)
