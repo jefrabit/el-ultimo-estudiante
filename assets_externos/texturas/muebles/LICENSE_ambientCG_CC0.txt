@@ -1,0 +1,11 @@
+Texturas PBR descargadas de ambientCG (https://ambientcg.com), licencia CC0 (dominio público).
+Verificado en cada página de material (https://ambientcg.com/view?id=<ID>): contiene "CC0"; "CC0 license, making them free to use without attribution".
+
+  Wood050      (Madera clara lisa, melamina/laminado)   https://ambientcg.com/view?id=Wood050
+  Metal009     (Metal cepillado plateado)               https://ambientcg.com/view?id=Metal009
+  Metal029     (Metal con pintura en polvo negra)       https://ambientcg.com/view?id=Metal029
+  Plastic006   (Plástico negro brillante)               https://ambientcg.com/view?id=Plastic006
+  Plastic010   (Plástico blanco liso, pizarra blanca)   https://ambientcg.com/view?id=Plastic010
+
+Archivos: <ID>_1K-JPG_Color.jpg, _NormalGL.jpg, _Roughness.jpg (y _Metalness.jpg en Metal009 y Metal029),
+extraídos de https://ambientcg.com/get?file=<ID>_1K-JPG.zip

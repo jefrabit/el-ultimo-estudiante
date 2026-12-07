@@ -1,0 +1,13 @@
+Modelos descargados de Poly Haven (https://polyhaven.com), licencia CC0 (dominio público).
+Verificado en la página de cada asset (https://polyhaven.com/a/<ID>): contiene "CC0"; Poly Haven publica sus assets bajo CC0 y no requiere atribución.
+
+Modelos incluidos (carpeta por ID, ver CATALOGO.md y ../../FUENTES_Y_LICENCIAS.md):
+  SchoolChair_01, SchoolDesk_01, metal_office_desk, modern_arm_chair_01, steel_frame_shelves_01,
+  drawer_cabinet, standing_chalkboard_01, cardboard_box_01, metal_stool_01, classic_laptop,
+  worn_metal_rack, painted_wooden_bench, projector_screen
+
+Autores (según api.polyhaven.com/info/<ID>): Ethan Place, Ulan Cabanilla, Vibrant Nordic, James Ray Cock,
+ParzivalCG, Rahul Chaudhary, Arrangemonk, Luca B, Kirill Sannikov, PeterM.
+
+Archivos: <ID>_1k.gltf + <ID>.bin (geometría) + textures/*_1k.jpg (rutas relativas del .gltf).
+Descargados desde https://api.polyhaven.com/files/<ID> (campo gltf/1k).
