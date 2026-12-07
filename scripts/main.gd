@@ -115,6 +115,7 @@ const CEILING_LAMP_SIDE_M := 0.30
 ## Antes colgaba de la altura del tubo (2.4 m) con el borde inferior a 1.82 m: encima de la cara del estudiante, en la sala.
 const CEILING_LAMP_BOTTOM_M := 2.3
 const FURNITURE_SCRIPT := preload("res://scripts/world/furniture.gd")
+const FURNITURE_ROOMS := preload("res://scripts/world/furniture_rooms.gd") ## tipo de mobiliario de cada recinto (T1, S3)
 const TOOL_PROPS := preload("res://scripts/missions/tool_props.gd") ## visual de cada herramienta con nombre (GDD 6.8)
 const NARRATIVA := preload("res://scripts/narrative/narrative_data.gd") ## textos de la historia (GDD 7): intro, notas, finales y muerte
 const NARRATIVE_INTRO := preload("res://scripts/narrative/narrative_intro.gd") ## introducción tras Jugar (GDD 7)
@@ -564,10 +565,18 @@ func _place_furniture() -> void:
 	var furniture_script: Script = load("res://scripts/world/furniture.gd")
 	if furniture_script == null or not furniture_script.has_method("populate"):
 		return
+	# T1 (S3): todos los recintos con uso real llevan mobiliario de su tipo (furniture_rooms.gd). Orden: los pasos de la
+	# ruta (0-5), el hall N1 (6) y el resto del edificio. Solo los pasos de la ruta reciben cobertura (escondites).
 	var rooms: Array = []
+	var route_codes: Array = []
 	for entry in ROUTE_ROOM_KINDS:
-		rooms.append([entry[1], _demo_pos(entry[0])])
-	rooms.append(["hall", _edificio.room_center("N1-HALL")]) # F14: sillas de espera del hall, contra sus muros
+		var code := _recinto_of(str(entry[0]))
+		route_codes.append(code)
+		rooms.append([entry[1], _demo_pos(entry[0]), code, true])
+	rooms.append(["hall", _edificio.room_center("N1-HALL"), "N1-HALL", false]) # F14: sillas de espera del hall, contra sus muros
+	route_codes.append("N1-HALL")
+	for planned in FURNITURE_ROOMS.plan(route_codes):
+		rooms.append([planned[0], _edificio.room_center(planned[1]), planned[1], false])
 	var keep := _keep_clear_points()
 	# Sitios de la llave (GDD 6.11, todos los candidatos): van a SOFT_CLEAR_M y reservan camino desde el estudiante, para que
 	# ninguna partida deje la llave tapada. Las piezas opcionales van a SOFT_CLEAR_M pero SIN camino: su camino corta la sala de
@@ -582,8 +591,51 @@ func _place_furniture() -> void:
 	for point in soft:
 		if point.y < 2.0 and point not in key_sites:
 			ground_opt.append(point)
-	var route: Array = [student.global_position] + keep + key_sites + ground_opt
-	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft, _stair_flights())
+	# Caminos que se dejan libres (A3): solo hacia los destinos de la ruta (piezas de misión, zonas seguras y salida). Las notas
+	# y los escondites no son destinos del recorrido: si entraran aquí, cerrarían salas enteras de otros pisos (T1).
+	var route: Array = [student.global_position]
+	for point in _all_points():
+		if OPTIONAL_MISSIONS.find(point.step_id).is_empty():
+			route.append(point.global_position)
+	for entry in SAFE_ZONES:
+		route.append(_walkable(_edificio.room_center(entry[0])))
+	route.append_array(key_sites)
+	route.append_array(ground_opt)
+	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft, _stair_flights(), _all_doors())
+
+
+## Vanos del edificio (T1, A): centro, dirección del muro (el lado del recinto más cercano al vano) y media anchura del vano.
+## El mobiliario deja libre un rectángulo de ancho + 0.3 m y 1.0 m a cada lado del muro (furniture.gd _door_hit).
+func _all_doors() -> Array:
+	var out: Array = []
+	for code in _edificio.room_codes():
+		var poly := _mundo_xz(_edificio.room_polygon(code))
+		for d in _edificio.doors_of(code):
+			var c: Vector3 = d["centro"]
+			out.append({"c": c, "e": _wall_direction(poly, Vector2(c.x, c.z)), "hw": float(d["ancho_m"]) * 0.5})
+	return out
+
+
+## Dirección unitaria (xz) del lado del polígono más cercano a `p`; si el polígono no tiene lados, +X.
+func _wall_direction(poly: PackedVector2Array, p: Vector2) -> Vector2:
+	var best := Vector2(1, 0)
+	var best_d := INF
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var d := Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p)
+		if d < best_d and a.distance_to(b) > 0.01:
+			best_d = d
+			best = (b - a).normalized()
+	return best
+
+
+## Código del recinto de un paso de la ruta (ROUTE_PLACES, tercer campo).
+func _recinto_of(step_id: String) -> String:
+	for entry in ROUTE_PLACES:
+		if entry[0] == step_id:
+			return str(entry[2])
+	return ""
 
 
 ## Piezas opcionales (GDD 6.8, S4): sus puntos, para que el mobiliario los deje a SOFT_CLEAR_M y no a KEEP_CLEAR_M.
@@ -1597,7 +1649,7 @@ func _relocate_ghost() -> void:
 ## Un sitio sirve si es caminable (la malla lo confirma), está lejos de las piezas de misión y libre de muros y muebles
 ## (open_spot), y no queda a menos de HIDE_GAP_M de otro escondite. Son volúmenes sin colisión (HideSpot).
 const HIDE_LEE_M := 0.6 ## distancia del escondite a la caja de la pieza que lo cubre
-const HIDE_SUPPORT_KINDS := ["free_board", "table", "desk"] ## piezas que pueden cubrir un escondite (furniture.gd)
+const HIDE_SUPPORT_KINDS := ["free_board", "table", "desk", "archivador", "bookcase", "rack"] ## piezas que pueden cubrir un escondite (furniture.gd); armarios y racks contra el muro: "armario" (C)
 
 
 func _place_hide_spots() -> void:
@@ -1632,6 +1684,7 @@ func _place_hide_spots() -> void:
 				continue
 			var spot := HideSpot.new()
 			spot.setup(str(entry[0]), str(site[2]))
+			spot.set_meta("paso", str(entry[1])) # sala de la ruta a la que pertenece (test_muebles_reales R6)
 			spot.name = "Escondite_%s_%d" % [spot.zone_id, placed.size()]
 			_world.add_child(spot)
 			spot.global_position = walk - Vector3(0, WALKABLE_OFFSET, 0)
@@ -1645,6 +1698,8 @@ func _place_hide_spots() -> void:
 func _support_kind(piece: StaticBody3D, kind: String) -> String:
 	if kind == "free_board":
 		return "pizarra"
+	if kind in ["archivador", "bookcase", "rack"]:
+		return "armario" # T1 (C): un armario o rack pegado al muro también cubre (cerrado por delante)
 	if kind == "desk":
 		for other in _world.find_children("Mueble_panel*", "StaticBody3D", true, false):
 			if _flat_distance((other as Node3D).global_position, piece.global_position) < 1.2:

@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless res://scenes/tests/test_furniture.tscn
 ## Comprueba: populate devuelve piezas, cada sala de la ruta recibe al menos 3, ninguna pieza
 ## solapa una pared (capa 1) y todas las piezas van en la capa de colisión 2 sin máscara.
-## T1 (S1, L3): en la partida real, el mobiliario y los props tienen tamaño real (AABB mundial de cada nodo), el
+## T1 (S1, L3): en la partida real, el mobiliario y los props tienen tamaño real (medida propia de cada pieza), el
 ## ajedrez descansa sobre una mesa a más de 0.6 m del piso y el tablero no se duplica.
 
 const MAP_SCENE := "res://scenes/mapa/poli_bloco_c.tscn"
@@ -24,14 +24,15 @@ const WALK_STEP_M := 0.5 ## separación entre muestras de cada camino (A3)
 const ROUTE_ROOM_NAMES := ["estudio", "Lab. Física C4", "CAEC", "Lab. Sistemas", "planta baja", "depósito"]
 ## T1: rangos de tamaño real (m) por tipo de mueble: altura de la AABB y lado horizontal mayor.
 const REAL_SIZE_RULES := {
-	"Mueble_desk": {"height": [0.70, 0.80], "long": [1.2, 1.6]},
-	"Mueble_chair": {"height": [0.80, 1.00], "long": [0.35, 0.50]},
+	"Mueble_pupitre": {"height": [0.70, 0.80], "long": [0.55, 0.65]}, ## carpeta de aula 0.60 × 0.45 m (T1)
+	"Mueble_desk": {"height": [0.70, 0.80], "long": [1.2, 2.0]}, ## escritorio de oficina (modelo Poly Haven, T6: 1.9 m real)
+	"Mueble_chair": {"height": [0.80, 1.00], "long": [0.40, 0.65]}, ## silla escolar (modelo Poly Haven, T6: 0.59 m de fondo)
 	"Mueble_table": {"height": [0.70, 0.80], "long": [1.5, 2.1]},
 	"Mueble_bookcase": {"height": [1.7, 2.0], "long": [0.7, 1.0]},
 }
 
 ## S3 (F1, F2): piezas de pared; su cara trasera debe quedar a 0.1 m o menos de un muro (medido desde la cara, no el centro).
-const WALL_PIECES := ["bookcase", "shelf", "rack", "archivador"]
+const WALL_PIECES := ["bookcase", "shelf", "rack", "archivador", "free_board"] ## T1: la pizarra móvil también va contra un muro
 const WALL_BACK_MAX_M := 0.1
 const STAIR_CLEAR_M := 3.0 ## S3: ningún mueble a menos de 3 m de una escalera
 const SEATS_AULA_MAX := 40 ## S3 (F7, GDD 8.1): aforo del aula
@@ -41,8 +42,8 @@ const SEATS_AULA_MAX := 40 ## S3 (F7, GDD 8.1): aforo del aula
 ## 0.75 × 0.75 m, mesa de laboratorio 1.93 × 1.03 m, estantería 0.89 m de largo.
 const DENSITY_GRID_M := 0.25 ## rejilla con la que se mide el área útil (celdas de 0.0625 m²)
 const DENSITY_EDGE_FILL := 0.8 ## fracción del área útil que ocupa mobiliario: el 20 % se pierde en pasos junto a muros, esquinas y la pizarra
-const DENSITY_SEAT_M2 := 3.03 ## pupitre con silla (o consola con silla) y su paso: 1.43 m de ancho × 2.12 m de fondo (silla 0.75 + pupitre 0.77 + paso 0.6)
-const DENSITY_TABLE_M2 := 4.59 ## mesa de laboratorio con computadora y su paso: 1.93 m de ancho × 2.38 m de fondo (mesa 1.03 + silla 0.75 + paso 0.6)
+const DENSITY_SEAT_M2 := 1.12 ## pupitre con silla y su paso (T1, tamaño real): 0.70 m de ancho (0.60 + 0.10) × 1.60 m de fila (SEAT_ROW_M)
+const DENSITY_TABLE_M2 := 3.69 ## mesa de laboratorio con computadora y su paso (T1, tamaño real): 1.80 m de ancho × 2.05 m de fondo (mesa 0.70 + silla 0.75 + paso 0.6)
 const DENSITY_SHELF_M := 0.9 ## una estantería contra un muro libre: 0.89 m de largo medidos más 1 cm
 const RESERVE_STAIR_M := 3.0 ## franja de escalera que no se amuebla (STAIR_CLEAR_M de furniture.gd, regla S3)
 const RESERVE_KEEP_M := 1.0 ## radio alrededor de piezas de misión, escondites, zonas seguras y notas (KEEP_CLEAR_M)
@@ -338,7 +339,7 @@ func _check_whiteboard_rows(main: Node3D, furniture: Array[Node]) -> void:
 				chairs += 1
 				if forward.dot(toward) > 0.9:
 					chairs_ok += 1
-			elif str(f.name).begins_with("Mueble_desk"):
+			elif str(f.name).begins_with("Mueble_desk") or str(f.name).begins_with("Mueble_pupitre"):
 				desks += 1
 				if forward.dot(-toward) > 0.9:
 					desks_ok += 1
@@ -360,7 +361,7 @@ func _check_real_sizes(furniture: Array[Node]) -> void:
 			if not str(f.name).begins_with(prefix):
 				continue
 			total += 1
-			var box := _world_aabb(f as Node3D)
+			var box := _own_aabb(f as Node3D)
 			var h := box.size.y
 			var l := maxf(box.size.x, box.size.z)
 			h_min = minf(h_min, h)
@@ -390,6 +391,19 @@ func _check_props(main: Node3D) -> void:
 	var pong := main.find_child("Prop_pingpong", true, false) as Node3D
 	_check(pong == null, "no hay mesa de ping-pong en la escena (S2; Prop_pingpong ausente)")
 
+
+
+## Medida propia de una pieza: AABB de sus mallas en su propio marco (sin su giro en el mundo), así una silla girada mide 0.45 m.
+func _own_aabb(node: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	var inv := node.global_transform.affine_inverse()
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var part: AABB = (inv * m.global_transform) * m.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
 
 
 ## AABB mundial de un nodo: une las AABB de sus mallas, ya transformadas.
@@ -449,21 +463,54 @@ func _body_half_depth(body: StaticBody3D) -> float:
 	return 0.0
 
 
-## S3 (F3): ningún mueble solapa a otro: AABB mundial de cada pieza, solape > 2 cm en los tres ejes.
+## S3 (F3): ningún mueble solapa a otro: huella orientada de cada pieza (su caja de colisión girada) más su altura; solape > 2 cm
+## en planta y en altura. La AABB mundial sobrestima las piezas giradas (una mesa a 45° ocupa más de lo que es).
 func _check_no_overlaps(furniture: Array[Node]) -> void:
-	var boxes: Array[AABB] = []
-	for f in furniture:
-		boxes.append(_world_aabb(f as Node3D))
 	var pairs := 0
 	var example := ""
-	for i in boxes.size():
-		for j in range(i + 1, boxes.size()):
-			var inter := boxes[i].intersection(boxes[j])
-			if inter.size.x > 0.02 and inter.size.y > 0.02 and inter.size.z > 0.02:
+	for i in furniture.size():
+		for j in range(i + 1, furniture.size()):
+			if _oriented_overlap(furniture[i] as Node3D, furniture[j] as Node3D):
 				pairs += 1
 				if example == "":
 					example = "%s / %s" % [furniture[i].name, furniture[j].name]
 	_check(pairs == 0, "ningún mueble solapa a otro (%d pares%s)" % [pairs, "" if example == "" else ", p. ej. " + example])
+
+
+## true si dos piezas se solapan en planta (SAT entre sus huellas orientadas, > 2 cm) y en altura (> 2 cm).
+func _oriented_overlap(a: Node3D, b: Node3D) -> bool:
+	var ca := _collision_box(a)
+	var cb := _collision_box(b)
+	if ca.size == Vector3.ZERO or cb.size == Vector3.ZERO:
+		return false
+	var za := a.global_position.y + ca.position.y
+	var zb := b.global_position.y + cb.position.y
+	var ha := ca.size.y * 0.5
+	var hb := cb.size.y * 0.5
+	if minf(za + ha, zb + hb) - maxf(za - ha, zb - hb) <= 0.02:
+		return false
+	var ua := Vector2(cos(a.rotation.y), -sin(a.rotation.y))
+	var va := Vector2(sin(a.rotation.y), cos(a.rotation.y))
+	var ub := Vector2(cos(b.rotation.y), -sin(b.rotation.y))
+	var vb := Vector2(sin(b.rotation.y), cos(b.rotation.y))
+	var ha2 := Vector2(ca.size.x, ca.size.z) * 0.5
+	var hb2 := Vector2(cb.size.x, cb.size.z) * 0.5
+	var d := Vector2(b.global_position.x - a.global_position.x, b.global_position.z - a.global_position.z)
+	for axis in [ua, va, ub, vb]:
+		var ra := ha2.x * absf(ua.dot(axis)) + ha2.y * absf(va.dot(axis))
+		var rb := hb2.x * absf(ub.dot(axis)) + hb2.y * absf(vb.dot(axis))
+		if absf(d.dot(axis)) > ra + rb - 0.02:
+			return false
+	return true
+
+
+## Caja de colisión (tamaño y centro local) de un cuerpo de mobiliario.
+func _collision_box(body: Node3D) -> AABB:
+	for child in body.get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape is BoxShape3D:
+			var col := child as CollisionShape3D
+			return AABB(col.position - ((col.shape as BoxShape3D).size * 0.5), (col.shape as BoxShape3D).size)
+	return AABB()
 
 
 ## S3 (F4, F5, F6, F7, F14, GDD 8.1 y 10): cada sala de la ruta tiene su mobiliario propio.
@@ -556,7 +603,7 @@ func _check_hide_spots() -> void:
 
 ## Pieza de apoyo de un escondite: la más cercana del tipo que indica `apoyo` ("pizarra", "mesa", "cubiculo").
 func _support_of(spot: Node3D, apoyo: String) -> StaticBody3D:
-	var want := {"pizarra": ["free_board"], "mesa": ["table", "desk"], "cubiculo": ["desk"]}
+	var want := {"pizarra": ["free_board"], "mesa": ["table", "desk"], "cubiculo": ["desk"], "armario": ["archivador", "bookcase", "rack"]}
 	if not want.has(apoyo):
 		return null
 	var best: StaticBody3D = null

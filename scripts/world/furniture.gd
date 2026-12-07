@@ -1,8 +1,7 @@
 extends RefCounted
 ## Mobiliario por sala (S3; defectos F1-F16 de REVISION_MOBILIARIO_Y_MISIONES.md). Cada sala de la ruta se amuebla según su
-## función (GDD 8.1, 10) y según sus paredes. populate() coloca cada pieza como StaticBody3D con un BoxShape3D tomado de la
-## AABB de la malla ya escalada a su tamaño real (T1). Piezas CC0 de Kenney "Furniture Kit" 2.0 (MODELS); los paneles de
-## cubículo y la pizarra móvil son cajas sin malla externa.
+## función (GDD 8.1, 10) y según sus paredes. populate() coloca cada pieza como StaticBody3D con un BoxShape3D igual a la AABB de su malla. La malla y el tamaño real
+## de cada tipo los da furniture_models.gd (make_piece): aquí solo hay disposición, nunca visual (T1, S1, S3).
 ##
 ## Colisión: capa 2, máscara 0. El estudiante (máscara con la capa 2) choca con el mobiliario. El fantasma NO: sigue
 ## atravesándolo (su máscara es 1, solo muros y piso). Decisión: el fantasma es una figura flotante y la navmesh del mapa no
@@ -34,31 +33,10 @@ extends RefCounted
 ##
 ## Escondites (GDD 6.6): main.gd busca detrás de estas piezas (pizarra móvil, mesa o cubículo) con lee_points().
 
-const MODELS := {
-	"desk": "res://assets_externos/modelos/furniture/desk.glb",
-	"chair": "res://assets_externos/modelos/furniture/chair.glb",
-	"table": "res://assets_externos/modelos/furniture/table.glb",
-	"screen": "res://assets_externos/modelos/furniture/computerScreen.glb",
-	"keyboard": "res://assets_externos/modelos/furniture/computerKeyboard.glb",
-	"bookcase": "res://assets_externos/modelos/furniture/bookcaseClosed.glb",
-	"shelf": "res://assets_externos/modelos/furniture/bookcaseOpenLow.glb",
-	"box": "res://assets_externos/modelos/furniture/cardboardBoxClosed.glb",
-	"box_open": "res://assets_externos/modelos/furniture/cardboardBoxOpen.glb",
-	"rack": "res://assets_externos/modelos/furniture/bookcaseClosedDoors.glb", ## armario alto y oscuro: rack del data center
-	"archivador": "res://assets_externos/modelos/furniture/bookcaseClosed.glb", ## armario bajo y claro: archivador
-}
-
-## Tamaño real (m, T1 / L3). Escala uniforme por modelo, calculada desde su AABB sin escala antes de medir la colisión:
-## la altura de la AABB llega a TARGET_HEIGHT_M; en las piezas planas (teclado), el lado horizontal mayor llega a TARGET_LONG_M.
-## Silla escolar (Kenney Furniture Kit, chair.glb, T4): el respaldo llega a 0.88 m y el asiento (0.24 de 0.47 m de alto en el
-## modelo, medido en la malla) queda en ~0.45 m, la altura real de un asiento escolar.
-const TARGET_HEIGHT_M := {"desk": 0.75, "chair": 0.88, "table": 0.75, "bookcase": 1.9, "shelf": 0.9, "box": 0.5, "box_open": 0.5, "screen": 0.38, "rack": 2.0, "archivador": 1.3}
-const TARGET_LONG_M := {"keyboard": 0.45}
-## Color que multiplica el material del modelo: el rack es oscuro y el archivador, gris claro (las mallas no traen textura).
-const TINT := {"rack": Color(0.3, 0.33, 0.38), "archivador": Color(0.7, 0.68, 0.64)}
-## Piezas de caja (sin malla externa): tamaño (m) de la caja; el panel de cubículo y la pizarra móvil.
-const BOX_SIZE := {"panel": Vector3(0.04, 1.3, 0.9), "free_board": Vector3(1.6, 1.7, 0.06)}
-const BOX_COLOR := {"panel": Color(0.42, 0.48, 0.5), "free_board": Color(0.94, 0.95, 0.93)}
+const STAIR_RAMPS := preload("res://scripts/world/stair_ramps.gd") ## huellas de los tramos de escalera (S3)
+const MODELS_SCRIPT := preload("res://scripts/world/furniture_models.gd") ## visual y tamaño real de cada tipo (T1)
+const DOOR_SIDE_M := 0.15 ## T1 (A): el rectángulo de cada vano es su ancho + 0.3 m (0.15 a cada lado)
+const DOOR_DEPTH_M := 1.0 ## y 1.0 m de fondo a cada lado del muro: la hoja y el paso quedan libres
 
 const KEEP_CLEAR_M := 1.0 ## ningún mueble a menos de esto de una pieza de misión, escondite, zona segura o punto de la ruta
 const SOFT_CLEAR_M := 0.6 ## puntos de 0.8 m (carpetas opcionales, sitios de la llave): el mueble no los tapa; su camino, si lo tiene, va en `route`
@@ -92,21 +70,20 @@ const BOARD_FRONT_M := 0.8 ## a esta distancia delante de la pared debe haber pi
 
 ## Filas de la sala: pupitres y mesas medidas desde la pizarra (o el muro del frente).
 const SEAT_FRONT_M := 2.6 ## centro de la primera fila a esta distancia del muro del frente
-const SEAT_ROW_M := 2.1 ## pupitre (0.76 m de fondo) + silla a 0.62 m de su centro: 2.1 deja ~0.87 m de paso entre filas
+const SEAT_ROW_M := 1.8 ## carpeta (0.46 m de fondo) + silla (0.59 m) a 0.62 m de su centro: 1.8 deja ~0.6 m de paso entre filas
 const SEAT_COL_M := 2.2
 const SEATS_MAX := 40 ## aforo del aula (GDD 8.1)
 const TABLE_FRONT_M := 2.4
-const TABLE_ROW_M := 2.6 ## mesa de laboratorio (1.03 m de fondo) + silla a 0.85 m: 2.6 deja paso entre filas
+const TABLE_ROW_M := 2.6 ## mesa de laboratorio (0.70 m de fondo) + silla a 0.75 m: 2.6 deja paso entre filas
 const STUDY_FRONT_M := 1.2 ## sala de investigación: primera fila a 1.2 m del muro del frente (el pupitre y su silla caben entre ambos; S10)
 const ROW_SCAN_M := 0.25 ## paso con el que una fila de grupos busca su profundidad (S10)
 const GRID_COL_STEP_M := 0.1 ## paso lateral de las filas: cada grupo va en el primer hueco libre (pupitre 1.43 m)
-const TABLE_COL_M := 2.5 ## mesa de 1.5-2.1 m de largo + paso lateral
+const TABLE_COL_M := 2.5 ## mesa de 1.8 m de largo + paso lateral
 const TABLE_MAX := 8
 const RACKS_MAX := 6
 const ARCHIVE_MAX := 3
 const CUBICLE_PITCH_M := 1.8 ## un cubículo (escritorio de 1.2-1.6 m) y el panel que lo separa del siguiente
 const CUBICLES_MAX := 4
-const FREE_BOARD_BACK_M := 1.6 ## la pizarra móvil queda a esta distancia del muro del fondo (su lee queda libre detrás)
 const PLATE_NAMES := ["Ing. R. Salazar", "Ing. M. Duarte", "Ing. L. Ortega", "Ing. C. Vidal", "Ing. P. Mena", "Ing. A. Quispe"]
 
 ## Corredor de la ruta (T1, A3): la prueba cuenta solapes con una cápsula de radio 0.35 m; cada pieza debe quedar a más de
@@ -119,39 +96,54 @@ const FORWARD := Vector3(0.0, 0.0, 1.0)
 
 ## Plantillas de grupo [modelo, (a, b) del ancla, facing, encima_del_ancla]. Ancla primero; las demás van en su frame.
 const CLASS_SEAT := [
-	["desk", Vector2(0, 0), Vector2(-1, 0), false],
+	["pupitre", Vector2(0, 0), Vector2(-1, 0), false],
 	["chair", Vector2(-0.62, 0), Vector2(1, 0), false],
 ]
 const WORK_SEAT := [
 	["desk", Vector2(0, 0), Vector2(-1, 0), false],
 	["screen", Vector2(0.2, 0), Vector2(-1, 0), true],
 	["keyboard", Vector2(-0.2, 0), Vector2(-1, 0), true],
-	["chair", Vector2(-0.62, 0), Vector2(1, 0), false],
+	["chair", Vector2(-0.9, 0), Vector2(1, 0), false],
 ]
 ## Mesa de laboratorio (0.75 m de alto, 1.03 m de fondo): monitor en su mitad trasera, teclado delante, silla a 0.85 m del centro.
 const LAB_SEAT := [
 	["table", Vector2(0, 0), Vector2(-1, 0), false],
 	["screen", Vector2(0.2, 0), Vector2(-1, 0), true],
 	["keyboard", Vector2(-0.2, 0), Vector2(-1, 0), true],
-	["chair", Vector2(-0.85, 0), Vector2(1, 0), false],
+	["stool", Vector2(-0.62, 0), Vector2(1, 0), false],
 ]
 const TEACHER_DESK := [["desk", Vector2(0, 0), Vector2(-1, 0), false]]
 const COVER_TABLE := [["table", Vector2(0, 0), Vector2(1, 0), false]]
-const FREE_BOARD := [["free_board", Vector2(0, 0), Vector2(1, 0), false]]
 ## Escritorio de secretaría contra el muro: su +Z mira a la sala y la silla queda delante, de cara al escritorio.
 const SECRETARY_DESK := [
 	["desk", Vector2(0, 0), Vector2(1, 0), false],
 	["screen", Vector2(-0.15, 0), Vector2(1, 0), true],
+	["chair", Vector2(0.9, 0), Vector2(-1, 0), false],
+]
+## Oficina (T1): escritorio de oficina con portátil; si no cabe, la variante pequeña (1.20 × 0.60 m) con una silla.
+const OFFICE_DESK := [
+	["desk", Vector2(0, 0), Vector2(1, 0), false],
+	["laptop", Vector2(-0.15, 0), Vector2(1, 0), true],
+	["chair", Vector2(0.9, 0), Vector2(-1, 0), false],
+]
+const OFFICE_SMALL := [
+	["desk_small", Vector2(0, 0), Vector2(1, 0), false],
+	["laptop", Vector2(-0.12, 0), Vector2(1, 0), true],
 	["chair", Vector2(0.7, 0), Vector2(-1, 0), false],
 ]
 ## Cubículo: escritorio contra el muro, silla delante y un panel a 0.9 m a un lado (el siguiente cubículo empieza tras él).
 const CUBICLE := [
 	["desk", Vector2(0, 0), Vector2(1, 0), false],
 	["screen", Vector2(-0.15, 0), Vector2(1, 0), true],
-	["chair", Vector2(0.65, 0), Vector2(-1, 0), false],
+	["chair", Vector2(0.9, 0), Vector2(-1, 0), false],
 	["panel", Vector2(0.45, 0.9), Vector2(1, 0), false],
 ]
 ## Mesa de reuniones: cuatro sillas a los lados largos, de cara a la mesa.
+## Mesa de reuniones (T1, B): variantes [clave, largo, fondo] de mayor a menor; _room_reunion elige la mayor que deja
+## MEETING_CLEAR_M libres alrededor. Sus sillones van en _meeting_template.
+const MEETING_VARIANTS := [["meeting_l", 2.4, 1.0], ["meeting_m", 1.8, 0.9], ["meeting_s", 1.2, 0.7]]
+const MEETING_CLEAR_M := 0.9
+## Mesa de reuniones de la secretaría de ruta: cuatro sillas a los lados largos, de cara a la mesa.
 const MEETING := [
 	["table", Vector2(0, 0), Vector2(1, 0), false],
 	["chair", Vector2(0.7, -0.5), Vector2(-1, 0), false],
@@ -168,7 +160,7 @@ const STORAGE_TABLE := [
 const CONSOLE := [
 	["desk", Vector2(0, 0), Vector2(-1, 0), false],
 	["screen", Vector2(0, 0), Vector2(-1, 0), true],
-	["chair", Vector2(-0.62, 0), Vector2(1, 0), false],
+	["chair", Vector2(-0.75, 0), Vector2(1, 0), false],
 ]
 
 static var _half_cache: Dictionary = {} ## media huella (x, z) de cada modelo ya escalado, medida una vez (T1)
@@ -181,7 +173,7 @@ static var _half_cache: Dictionary = {} ## media huella (x, z) de cada modelo ya
 ## `soft_clear` (puntos de 0.8 m): el mueble se aparta SOFT_CLEAR_M de ellos. No reserva camino: eso lo decide `route`.
 ## `stairs` = escaleras del edificio real: [{bottom, top, polys}] (huellas xz de sus recintos de escalera). Sin ellas no hay
 ## franja de escalera que respetar.
-static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clear: Array = [], route: Array = [], soft_clear: Array = [], stairs: Array = []) -> int:
+static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clear: Array = [], route: Array = [], soft_clear: Array = [], stairs: Array = [], doors: Array = []) -> int:
 	if parent == null or not parent.is_inside_tree():
 		return 0
 	_stairs = stairs
@@ -197,15 +189,17 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 	var total := 0
 	for room_index in rooms.size():
 		var entry: Array = rooms[room_index]
+		# entry = [tipo de sala, centro, código del recinto, cobertura?]: la cobertura (pizarra y mesa para esconderse) solo en la ruta.
 		var ctx := {
 			"parent": parent, "space": space, "origin": origins[room_index], "index": room_index,
 			"floor_y": origins[room_index].y - WALKABLE_OFFSET, "kind": str(entry[0]), "keep": keep_clear,
 			"exclude": exclude, "blocked": blocked, "placed": placed, "walkable": walkable, "soft": soft_clear,
-			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0,
-			"others": _other_origins(origins, room_index), 
+			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0, "doors": doors,
+			"code": str(entry[2]) if entry.size() > 2 else "", "cover": entry.size() > 3 and bool(entry[3]),
+			"others": _other_origins(origins, room_index),
 		}
 		_furnish(ctx)
-		if str(ctx["kind"]) not in ["hall", "datacenter"]:
+		if bool(ctx["cover"]) and str(ctx["kind"]) != "datacenter": # el data center pone su cobertura antes que los racks
 			_place_cover(ctx)
 		total += int(ctx["made"])
 	return total
@@ -224,8 +218,14 @@ const DATACENTER_COVER_OFFSETS := [Vector2(-1.2, -4.2), Vector2(-2.2, -4.2), Vec
 
 
 static func _place_cover(ctx: Dictionary) -> void:
-	_place_group_search(ctx, FREE_BOARD, COVER_OFFSETS)
+	_place_flush_board(ctx)
 	_place_group_search(ctx, COVER_TABLE, COVER_OFFSETS)
+	_place_against_walls(ctx, "archivador", 1) # T1 (C): un armario cerrado contra el muro más cercano, a la distancia de un escondite
+
+
+## Pizarra móvil pegada a un muro de la sala (T1: nunca suelta). Va contra el primer muro libre en el que quepa.
+static func _place_flush_board(ctx: Dictionary) -> int:
+	return _place_against_walls(ctx, "free_board", 1)
 
 
 ## Reparte el mobiliario de una sala según su tipo.
@@ -245,6 +245,10 @@ static func _furnish(ctx: Dictionary) -> void:
 			_room_deposito(ctx)
 		"hall":
 			_room_hall(ctx)
+		"oficina":
+			_room_office(ctx)
+		"reunion":
+			_room_reunion(ctx)
 
 
 ## Aula y estudio: pizarra en el muro del frente, pizarra móvil al fondo; el aula lleva pupitres con silla y el profesor.
@@ -254,13 +258,15 @@ static func _room_classroom(ctx: Dictionary, study: bool) -> void:
 	var f: Vector3 = ctx["f"]
 	var r: Vector3 = ctx["r"]
 	var ext: Dictionary = ctx["ext"]
-	_place_group(ctx, _ground(ctx, origin + f * (-float(ext["fn"]) + FREE_BOARD_BACK_M)), f, r, FREE_BOARD)
+	_place_flush_board(ctx) # pizarra móvil contra el muro del fondo (T1)
 	if not study:
 		_place_group(ctx, _ground(ctx, origin + f * (float(ext["fp"]) - 1.2)), f, r, TEACHER_DESK)
 	var seat: Array = WORK_SEAT if study else CLASS_SEAT
 	var pitch_a := 2.17 if study else SEAT_ROW_M
 	_place_rows(ctx, seat, pitch_a, float(ext["fp"]) - (STUDY_FRONT_M if study else SEAT_FRONT_M), 8 if study else SEATS_MAX)
 	_place_against_walls(ctx, "bookcase", 3 if study else 2)
+	if not study:
+		_place_against_walls(ctx, "projector", 1) # pantalla de proyección contra un muro del aula
 
 
 ## Laboratorio C4: pizarra en el muro del frente y mesas con computadora en filas.
@@ -280,8 +286,9 @@ static func _room_datacenter(ctx: Dictionary) -> void:
 	_setup_frame(ctx, false)
 	# Cobertura antes que los racks (GDD 6.6, S9): los racks llenan la sala y no queda dónde esconderse. Los desplazamientos
 	# son del data center: la escalera y la zona segura lo ocupan en el centro y el piso acaba en +Z y +X (ver DATACENTER_COVER_OFFSETS).
-	_place_group_search(ctx, FREE_BOARD, DATACENTER_COVER_OFFSETS)
-	_place_group_search(ctx, COVER_TABLE, DATACENTER_COVER_OFFSETS)
+	_place_flush_board(ctx)
+	if bool(ctx["cover"]):
+		_place_group_search(ctx, COVER_TABLE, DATACENTER_COVER_OFFSETS)
 	_place_against_walls(ctx, "rack", RACKS_MAX)
 	_place_group_search(ctx, CONSOLE, [Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2), Vector2(2.4, 2.4), Vector2(-2.4, -2.4), Vector2(3.0, 0), Vector2(-3.0, 0)])
 
@@ -304,10 +311,46 @@ static func _room_deposito(ctx: Dictionary) -> void:
 	_place_group_search(ctx, STORAGE_TABLE, [Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2), Vector2(2.6, 2.0), Vector2(-2.6, -2.0)])
 
 
-## Hall: sillas de espera contra los muros.
+## Hall: sillas de espera contra los muros (bancas del pasillo).
 static func _room_hall(ctx: Dictionary) -> void:
 	_setup_frame(ctx, false)
-	_place_against_walls(ctx, "chair", 6)
+	_place_against_walls(ctx, "bench", 6)
+
+
+## Oficina (T1): escritorio con silla contra el muro, archivadores y una estantería contra los muros libres.
+static func _room_office(ctx: Dictionary) -> void:
+	_setup_frame(ctx, false)
+	if _place_wall_group(ctx, "desk", OFFICE_DESK, 1) == 0:
+		_place_wall_group(ctx, "desk_small", OFFICE_SMALL, 1) # sala pequeña: escritorio de 1.20 × 0.60 m
+	_place_against_walls(ctx, "archivador", 2)
+	_place_against_walls(ctx, "bookcase", 1)
+
+
+## Sala de reuniones (T1): mesa de reuniones con cuatro sillas en el centro; estanterías contra los muros.
+static func _room_reunion(ctx: Dictionary) -> void:
+	_setup_frame(ctx, false)
+	var ext: Dictionary = ctx["ext"]
+	var span_r := float(ext["rp"]) + float(ext["rn"])
+	var span_f := float(ext["fp"]) + float(ext["fn"])
+	for variant in MEETING_VARIANTS: # la mayor mesa que deja MEETING_CLEAR_M libres alrededor
+		var len_m := float(variant[1])
+		var dep_m := float(variant[2])
+		if span_r < len_m + 2.0 * MEETING_CLEAR_M or span_f < dep_m + 2.0 * MEETING_CLEAR_M:
+			continue
+		if _place_group(ctx, _ground(ctx, ctx["origin"]), ctx["f"], ctx["r"], _meeting_template(str(variant[0]), len_m, dep_m)).size() > 0:
+			break
+	_place_against_walls(ctx, "bookcase", 2)
+
+
+## Plantilla de una mesa de reuniones de largo `len_m` y fondo `dep_m`: sillones a ambos lados largos, de cara a la mesa.
+static func _meeting_template(key: String, len_m: float, dep_m: float) -> Array:
+	var out: Array = [[key, Vector2(0, 0), Vector2(1, 0), false]]
+	var side := dep_m * 0.5 + 0.5 ## sillón a 0.5 m del borde de la mesa
+	var along := [-len_m * 0.25, len_m * 0.25] if len_m >= 1.8 else [0.0]
+	for b in along:
+		out.append(["armchair", Vector2(side, b), Vector2(-1, 0), false])
+		out.append(["armchair", Vector2(-side, b), Vector2(1, 0), false])
+	return out
 
 
 ## Marco de la sala: pizarra (si hay muro de pizarra), dirección f, lateral r, muros y distancias a ellos.
@@ -317,6 +360,7 @@ static func _setup_frame(ctx: Dictionary, use_board: bool) -> void:
 		if not board.is_empty():
 			ctx["f"] = board["f"]
 			ctx["board"] = true
+			(board["node"] as Node3D).set_meta("recinto", str(ctx["code"]))
 	var f: Vector3 = ctx["f"]
 	var r := _lateral(f)
 	ctx["r"] = r
@@ -563,7 +607,7 @@ static func _place_group(ctx: Dictionary, anchor: Vector3, f: Vector3, r: Vector
 ## Plan de grupo sin crear nada: [[modelo, posición, giro, encima_del_ancla], ...]. Vacío si una pieza no cabe.
 static func _plan_group(ctx: Dictionary, anchor: Vector3, f: Vector3, r: Vector3, template: Array) -> Array:
 	var out: Array = []
-	var rects: Array[Rect2] = []
+	var placed_boxes: Array = [] ## [centro, giro, media huella] de las piezas del grupo: solape orientado (SAT), no AABB
 	for t_v in template:
 		var t: Array = t_v
 		var key := str(t[0])
@@ -574,11 +618,10 @@ static func _plan_group(ctx: Dictionary, anchor: Vector3, f: Vector3, r: Vector3
 			continue
 		if not _fits(ctx, key, pos, yaw):
 			return []
-		var rect := _rect_of(pos, yaw, _half(key))
-		for other in rects:
-			if rect.grow(-0.01).intersects(other.grow(-0.01)):
+		for other in placed_boxes:
+			if _obb_overlap(pos, yaw, _half(key), other[0], other[1], other[2]):
 				return []
-		rects.append(rect)
+		placed_boxes.append([pos, yaw, _half(key)])
 		out.append([key, pos, yaw, false])
 	return out
 
@@ -617,6 +660,13 @@ static func _commit_single(ctx: Dictionary, key: String, pos: Vector3, yaw: floa
 ## Escaleras (S3, "stairs clear"): una escalera bloquea solo en los pisos que sirve, es decir, cuando su pie o su nosing
 ## están a la altura del piso de la pieza (±0.6 m). Un tramo que pasa por encima de otra planta no le quita sitio ahí.
 static func _stairs_clear(pos: Vector3, floor_y: float) -> bool:
+	for ramp in STAIR_RAMPS.FLIGHTS: # tramos de stair_ramps (la huella que mide test_furniture): mismo criterio de piso
+		var rb: Vector3 = ramp[1]
+		var rt: Vector3 = ramp[2]
+		if absf(rb.y - floor_y) > 0.6 and absf(rt.y - floor_y) > 0.6:
+			continue
+		if STAIR_RAMPS.footprint_distance_xz(ramp, pos) < STAIR_CLEAR_M:
+			return false
 	for flight: Dictionary in _stairs:
 		var bottom: Vector3 = flight["bottom"]
 		var top: Vector3 = flight["top"]
@@ -648,32 +698,77 @@ static func poly_distance_xz(polys: Array, p: Vector3) -> float:
 ## Un sitio sirve para una pieza si: está en el piso de la sala, lejos de cada punto a conservar, fuera de las escaleras,
 ## sin solape con las piezas ya creadas, sin muros ni mobiliario en su caja y fuera de los caminos de la ruta.
 static func _fits(ctx: Dictionary, key: String, pos: Vector3, yaw: float) -> bool:
+	return _fits_why(ctx, key, pos, yaw) == "ok"
+
+
+## Motivo por el que una pieza no cabe en `pos` ("ok" si cabe). Los puntos a conservar solo cuentan en su mismo piso: un punto
+## de la planta de arriba o de abajo no quita sitio aquí (T1).
+## true si dos rectángulos orientados en planta (centros a, b; giros; medias huellas) se solapan (separación de ejes, T1).
+static func _obb_overlap(a: Vector3, yaw_a: float, half_a: Vector2, b: Vector3, yaw_b: float, half_b: Vector2) -> bool:
+	var ua := Vector2(cos(yaw_a), -sin(yaw_a))
+	var va := Vector2(sin(yaw_a), cos(yaw_a))
+	var ub := Vector2(cos(yaw_b), -sin(yaw_b))
+	var vb := Vector2(sin(yaw_b), cos(yaw_b))
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	for axis in [ua, va, ub, vb]:
+		var ra := half_a.x * absf(ua.dot(axis)) + half_a.y * absf(va.dot(axis))
+		var rb := half_b.x * absf(ub.dot(axis)) + half_b.y * absf(vb.dot(axis))
+		if absf(d.dot(axis)) > ra + rb - 0.01:
+			return false
+	return true
+
+
+## true si la pieza (centro pos, giro yaw, media huella half) toca el rectángulo de un vano (dict: c centro, e dirección del
+## muro, hw media anchura). El rectángulo va a lo largo del muro (e) con media anchura hw + DOOR_SIDE_M y DOOR_DEPTH_M a cada lado.
+static func _door_hit(d: Dictionary, pos: Vector3, yaw: float, half: Vector2, floor_y: float) -> bool:
+	var dc: Vector3 = d["c"]
+	if absf(dc.y - floor_y) > PLACED_FLOOR_M:
+		return false
+	var t: Vector2 = d["e"]
+	var n := Vector2(-t.y, t.x)
+	var hd := Vector2(float(d["hw"]) + DOOR_SIDE_M, DOOR_DEPTH_M)
+	var center := Vector2(pos.x - dc.x, pos.z - dc.z)
+	var u := Vector2(cos(yaw), -sin(yaw))
+	var v := Vector2(sin(yaw), cos(yaw))
+	for axis in [t, n, u, v]: # separación de ejes (SAT) entre dos rectángulos orientados
+		var r1 := hd.x * absf(t.dot(axis)) + hd.y * absf(n.dot(axis))
+		var r2 := half.x * absf(u.dot(axis)) + half.y * absf(v.dot(axis))
+		if absf(center.dot(axis)) > r1 + r2:
+			return false
+	return true
+
+
+static func _fits_why(ctx: Dictionary, key: String, pos: Vector3, yaw: float) -> String:
 	var half := _half(key)
 	var space: PhysicsDirectSpaceState3D = ctx["space"]
 	var exclude: Array[RID] = ctx["exclude"]
 	if absf(_floor_at(space, pos, exclude) - float(ctx["floor_y"])) > FLOOR_MATCH_M:
-		return false
+		return "piso"
 	for p: Vector3 in ctx["keep"]:
-		if _footprint_distance(p, pos, yaw, half) < KEEP_CLEAR_M:
-			return false
+		if absf(p.y - float(ctx["floor_y"])) <= PLACED_FLOOR_M and _footprint_distance(p, pos, yaw, half) < KEEP_CLEAR_M:
+			return "keep"
 	for p: Vector3 in ctx["soft"]:
-		if _footprint_distance(p, pos, yaw, half) < SOFT_CLEAR_M:
-			return false
+		if absf(p.y - float(ctx["floor_y"])) <= PLACED_FLOOR_M and _footprint_distance(p, pos, yaw, half) < SOFT_CLEAR_M:
+			return "soft"
 	if not _stairs_clear(pos, float(ctx["floor_y"])):
-		return false
+		return "escalera"
+	for d_v in ctx["doors"]: # T1 (A): el rectángulo del vano queda libre, en el mismo piso
+		if _door_hit(d_v, pos, yaw, half, float(ctx["floor_y"])):
+			return "puerta"
 	var rect := _rect_of(pos, yaw, half).grow(-0.01)
 	for other_v in ctx["placed"]:
-		var other: Array = other_v # [rect XZ, altura del piso]: un mueble de otro piso no choca en planta (test_furniture mide solapes en 3D)
+		var other: Array = other_v
 		if absf(float(other[1]) - float(ctx["floor_y"])) > PLACED_FLOOR_M:
 			continue
 		if rect.intersects((other[0] as Rect2).grow(-0.01)):
-			return false
+			return "solape"
 	if not _box_free(space, pos, yaw, half, WALL_MASK, exclude):
-		return false
+		return "muro"
 	if not _box_free(space, pos, yaw, half, FURNITURE_MASK, exclude):
-		return false
-	return _path_clear(ctx["blocked"], pos, yaw, half)
-
+		return "mueble"
+	if not _path_clear(ctx["blocked"], pos, yaw, half):
+		return "camino"
+	return "ok"
 
 
 ## true si la caja de la pieza (2 cm menos por lado) no toca nada de la capa `mask` a la altura de la cintura.
@@ -725,7 +820,7 @@ static func _footprint_distance(p: Vector3, pos: Vector3, yaw: float, half: Vect
 	return Vector2(maxf(absf(lx) - half.x, 0.0), maxf(absf(lz) - half.y, 0.0)).length()
 
 
-## Media huella (x, z) de una pieza ya escalada (medida una vez). Las piezas de caja vienen de BOX_SIZE.
+## Media huella (x, z) de cada tipo de pieza (medida una vez con una pieza de prueba).
 static func _half(key: String) -> Vector2:
 	return _half_cache.get(key, Vector2(0.3, 0.3))
 
@@ -734,19 +829,13 @@ static func _half(key: String) -> Vector2:
 static func _measure_halves(parent: Node3D) -> void:
 	if not _half_cache.is_empty():
 		return
-	for key in BOX_SIZE.keys():
-		var size: Vector3 = BOX_SIZE[key]
-		_half_cache[str(key)] = Vector2(size.x, size.z) * 0.5
-	for key in MODELS.keys():
+	for key in MODELS_SCRIPT.types():
 		var probe := Node3D.new()
 		parent.add_child(probe)
 		var half := Vector2(0.3, 0.3)
 		var body := _spawn(probe, str(key), Vector3.ZERO, 0.0, -1)
 		if body != null:
-			for child in body.get_children():
-				if child is CollisionShape3D and (child as CollisionShape3D).shape is BoxShape3D:
-					var size := ((child as CollisionShape3D).shape as BoxShape3D).size
-					half = Vector2(size.x, size.z) * 0.5
+			half = _body_half(body)
 		parent.remove_child(probe)
 		probe.free()
 		_half_cache[str(key)] = half
@@ -811,52 +900,16 @@ static func _character_rids(parent: Node3D) -> Array[RID]:
 	return out
 
 
-## Crea una pieza de un modelo o de caja (BOX_SIZE) según su clave.
+## Crea una pieza según su tipo (furniture_models.gd), con el recinto de la sala como metadata.
 static func _spawn_piece(ctx: Dictionary, key: String, pos: Vector3, yaw: float) -> StaticBody3D:
-	if BOX_SIZE.has(key):
-		return _spawn_box(ctx["parent"], key, pos, yaw, int(ctx["index"]))
-	return _spawn(ctx["parent"], key, pos, yaw, int(ctx["index"]))
+	return _spawn(ctx["parent"], key, pos, yaw, int(ctx["index"]), str(ctx["code"]))
 
 
-## Crea una pieza de caja (panel o pizarra móvil): StaticBody3D con malla y colisión del mismo tamaño, en la capa de mobiliario.
-static func _spawn_box(parent: Node3D, key: String, base: Vector3, rot: float, room_index: int) -> StaticBody3D:
-	var size: Vector3 = BOX_SIZE[key]
-	var body := StaticBody3D.new()
-	body.name = "Mueble_%s_%d" % [key, parent.get_child_count()]
-	body.collision_layer = FURNITURE_LAYER
-	body.collision_mask = 0
-	body.set_meta("sala", room_index)
-	body.set_meta("pieza", key)
-	body.position = base
-	body.rotation.y = rot
-	parent.add_child(body)
-	var mesh := MeshInstance3D.new()
-	mesh.name = "Modelo"
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
-	mesh.position = Vector3(0.0, size.y * 0.5, 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = BOX_COLOR.get(key, Color(0.5, 0.5, 0.5))
-	mesh.material_override = mat
-	body.add_child(mesh)
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	col.shape = shape
-	col.position = Vector3(0.0, size.y * 0.5, 0.0)
-	body.add_child(col)
-	return body
-
-
-## Crea una pieza: StaticBody3D en `base` (origen al nivel del piso), con la malla y un BoxShape3D
-## del tamaño de la AABB. Devuelve null si el modelo no existe.
-static func _spawn(parent: Node3D, key: String, base: Vector3, rot: float, room_index: int) -> StaticBody3D:
-	var path: String = MODELS.get(key, "")
-	if path == "" or not ResourceLoader.exists(path):
-		return null
-	var scene := load(path) as PackedScene
-	if scene == null:
+## Crea una pieza: StaticBody3D en `base` (origen al nivel del piso) con la malla de furniture_models.gd y un BoxShape3D igual a
+## su AABB. Devuelve null si el tipo no existe.
+static func _spawn(parent: Node3D, key: String, base: Vector3, rot: float, room_index: int, code: String = "") -> StaticBody3D:
+	var model := MODELS_SCRIPT.make_piece(key) as Node3D
+	if model == null:
 		return null
 	var body := StaticBody3D.new()
 	# Nombre único antes de añadirlo: Godot renombra los hermanos repetidos (y las búsquedas "Mueble_*" los perderían).
@@ -865,47 +918,27 @@ static func _spawn(parent: Node3D, key: String, base: Vector3, rot: float, room_
 	body.collision_mask = 0
 	body.set_meta("sala", room_index)
 	body.set_meta("pieza", key)
+	if code != "":
+		body.set_meta("recinto", code)
 	# Posición antes de entrar al árbol (los padres están en el origen): el espacio de física registra el cuerpo ya en su
 	# sitio. Si se asignara después, un rayo justo después vería la pieza en el origen hasta el siguiente paso de física.
 	body.position = base
 	body.rotation.y = rot
 	parent.add_child(body)
-	var model := scene.instantiate() as Node3D
 	body.add_child(model)
-	if TINT.has(key):
-		_tint(model, TINT[key])
 
-	# Escala real (T1): se calcula desde la AABB sin escala y luego se mide la AABB ya escalada.
-	var s := _real_scale(key, _local_aabb(body, model))
-	model.scale = Vector3.ONE * s
+	# La malla ya tiene su tamaño real (furniture_models.gd): la colisión es su AABB, centrada en x/z y con la base en y = 0.
 	var merged := _local_aabb(body, model)
-	# El piso de la pieza queda en el origen del cuerpo y el centro de su huella (x, z) en el origen: el ancla es el centro.
 	var shift := Vector3(-merged.get_center().x, -merged.position.y, -merged.get_center().z)
 	model.position += shift
 	merged.position += shift
-
 	var shape := BoxShape3D.new()
-	shape.size = merged.size.max(Vector3(0.05, 0.05, 0.05))
+	shape.size = merged.size.max(Vector3(0.01, 0.01, 0.01))
 	var col := CollisionShape3D.new()
 	col.shape = shape
 	col.position = merged.get_center()
 	body.add_child(col)
 	return body
-
-
-## Color multiplicado sobre las superficies del modelo (sin textura nueva: solo cambia el tono de la malla CC0).
-static func _tint(model: Node3D, color: Color) -> void:
-	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		for s in mi.mesh.get_surface_count():
-			var src := mi.get_active_material(s) as StandardMaterial3D
-			var mat := StandardMaterial3D.new()
-			if src != null:
-				mat = src.duplicate() as StandardMaterial3D
-			mat.albedo_color = mat.albedo_color * color
-			mi.set_surface_override_material(s, mat)
 
 
 ## Modelo ajustado a un tamaño real (T4): escala uniforme para que la medida elegida mida size_m. measure: "y" (altura),
@@ -949,18 +982,6 @@ static func _model_aabb(model: Node3D) -> AABB:
 		box = part if first else box.merge(part)
 		first = false
 	return box
-
-
-## Escala uniforme (T1) que lleva la pieza a su tamaño real: altura de la AABB o, en las planas, lado horizontal mayor.
-## Sin objetivo para el modelo, escala 1.
-static func _real_scale(key: String, raw: AABB) -> float:
-	if TARGET_HEIGHT_M.has(key) and raw.size.y > 0.0:
-		return float(TARGET_HEIGHT_M[key]) / raw.size.y
-	if TARGET_LONG_M.has(key):
-		var long := maxf(raw.size.x, raw.size.z)
-		if long > 0.0:
-			return float(TARGET_LONG_M[key]) / long
-	return 1.0
 
 
 ## AABB de las mallas del modelo en el marco local del cuerpo (con la escala que ya tenga el modelo).
@@ -1085,10 +1106,10 @@ static func _place_board(parent: Node3D, space: PhysicsDirectSpaceState3D, walka
 	normal.y = 0.0
 	normal = normal.normalized()
 	var pos: Vector3 = best["position"]
-	_make_board(parent, pos, normal, floor_y, room_index)
+	var node := _make_board(parent, pos, normal, floor_y, room_index)
 	var to_wall := -normal ## f apunta de la sala hacia la pared; la normal apunta hacia la sala
 	var along := Vector2(pos.x - center.x, pos.z - center.z).dot(Vector2(to_wall.x, to_wall.z))
-	return {"f": to_wall, "dist": along}
+	return {"f": to_wall, "dist": along, "node": node}
 
 
 ## La pared sirve si delante de ella hay piso caminable al mismo nivel que la sala (no un escalón ni una rampa).
@@ -1098,16 +1119,9 @@ static func _floor_in_front(space: PhysicsDirectSpaceState3D, walkable: Callable
 	normal = normal.normalized()
 	var inside: Vector3 = (hit["position"] as Vector3) + normal * BOARD_FRONT_M
 	var w: Vector3 = walkable.call(inside)
-	return absf(_map_floor_y(space, w) - floor_y) < 0.3 and Vector2(w.x - inside.x, w.z - inside.z).length() < 0.4
-
-
-## Altura del piso del mapa bajo un punto, ignorando el mobiliario (capa 2). Si no hay piso en la ventana de +-3 m, la del punto.
-static func _map_floor_y(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
-	var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 3.0, p.z), Vector3(p.x, p.y - 3.0, p.z), WALL_MASK)
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return p.y - WALKABLE_OFFSET
-	return (hit["position"] as Vector3).y
+	# El punto caminable ya está en el piso de su sala (main._walkable): se compara con su altura, no con un rayo desde arriba
+	# (el rayo tomaba la losa del nivel de encima y ninguna pared servía).
+	return absf(w.y - WALKABLE_OFFSET - floor_y) < 0.3 and Vector2(w.x - inside.x, w.z - inside.z).length() < 0.4
 
 
 ## Límite entre salas (S10): los orígenes de las demás salas. Una fila de grupos no sale de su sala aunque no haya muro cerca.
