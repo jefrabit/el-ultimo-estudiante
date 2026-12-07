@@ -5,6 +5,7 @@ extends Node3D
 
 ## Edificio real (T3): building_builder.gd construye muros, losas, escaleras y la malla de navegación desde recintos.json.
 const MAP_SCENE := "res://scenes/mapa/edificio_real.tscn"
+const SCARE_DIRECTOR := preload("res://scripts/fx/scare_director.gd") ## sustos programados de los pisos 3 y 4 (jugabilidad-pisos-3-4 T1)
 const AMBIENT := "res://assets_externos/sonido/ambient_horror.ogg"
 ## Paso del sótano (GDD 8.2 paso 6; mobiliario-y-misiones S4.6, S7): búsqueda con linterna entre cajas del almacén. Sin ajedrez.
 const BASEMENT_STEP := "subsuelo_almacen_herramienta"
@@ -227,6 +228,7 @@ func start_game() -> void:
 	var map = (load(MAP_SCENE) as PackedScene).instantiate()
 	_world.add_child(map) # el constructor arma el edificio en _ready (muros, losas, escaleras, navegación)
 	_edificio = map
+	SCARE_DIRECTOR.install(_world, _edificio) # sustos programados N3/N4
 	# Esperar a que la malla de navegación esté horneada y sincronizada (navigation_ready, T2) antes de colocar nada sobre ella.
 	await map.navigation_ready()
 
