@@ -156,6 +156,8 @@ func _spot_near(spots: Array, raw: Vector3) -> Node3D:
 	var best_d := INF
 	for s in spots:
 		var node := s as Node3D
+		if absf(node.global_position.y - raw.y) > 1.5: # mismo piso: un escondite de otra planta no es de esta sala
+			continue
 		var d := Vector2(node.global_position.x - raw.x, node.global_position.z - raw.z).length()
 		if d < best_d:
 			best_d = d
@@ -186,6 +188,8 @@ func _b3_hidden_search() -> void:
 	await _frames(2)
 	_place_ghost_at(8.0)
 	_check(_dist() >= 6.0, "el fantasma empieza a 8 m del escondido (%.2f m)" % _dist())
+	# Persecución nueva: el cronómetro de pérdida (lost_timer) empieza en cero, como en pull_toward_student(); si no, hereda el de la fase anterior.
+	_ghost.lost_timer = 0.0
 	_ghost.state = Ghost.State.PERSECUCION
 	var before := _student.phone.value
 	await _frames(270)
@@ -250,8 +254,8 @@ func _b5_clocks() -> void:
 	# T4 (GDD 6.9): un reloj por piso junto a la escalera. El sótano no tiene escalera en el mapa, así que no cuenta como nivel con reloj.
 	for step in ROUTE_STEPS:
 		var floor_y: float = _main._walkable(_main._demo_pos(step)).y - 1.0
-		if floor_y < 0.0:
-			continue
+		if _main._recinto_of(step).begins_with("SS-"):
+			continue # el sótano (SS-) no tiene reloj: su piso queda a 0 m en el edificio real
 		if not floors.any(func(f: float) -> bool: return absf(f - floor_y) < 0.5):
 			floors.append(floor_y)
 	_check(clocks.size() == floors.size(), "hay un reloj por piso 1 a 4 junto a la escalera (%d relojes, %d pisos)" % [clocks.size(), floors.size()])
@@ -272,7 +276,7 @@ func _b6_death() -> void:
 	print("B6 Muerte: cambia la ruta")
 	var zone: Node3D = null
 	for node in _main.find_children("*", "SafeZone", true, false):
-		if str(node.get("zone_id")) == "sala_estudio":
+		if str(node.get("zone_id")) == "N3-SALATRABAJO":
 			zone = node
 	if zone == null:
 		_check(false, "existe la zona segura de la sala de estudio")

@@ -17,6 +17,7 @@ const HIDDEN_LOST_S := 5.0 ## escondido y en silencio, lo pierde tras 5 s sin ve
 const HIDDEN_SEARCH_FACTOR := 0.5 ## velocidad mientras busca hacia la última posición conocida (decisión: el GDD no la fija)
 const SPOT_REACH_M := 1.5 ## a esta distancia de un escondite, el fantasma lo revisa (GDD 9.3)
 const SEARCH_SPEED_FACTOR := 0.75 ## velocidad al revisar salas y escondites tras perder al jugador (decisión: el GDD no la fija)
+const SEARCH_FLOOR_TOL_M := 1.5 ## un escondite de la búsqueda está en el mismo piso que la última posición conocida
 const SEARCH_RADIUS_M := 10.0 ## escondites a esta distancia de la última posición conocida entran en la búsqueda (GDD 9.3)
 const SEARCH_MAX_POINTS := 4 ## última posición conocida y hasta 3 escondites, en orden de cercanía
 const SEARCH_STEP_TIMEOUT_S := 8.0 ## si no llega a una parada en este tiempo, pasa a la siguiente
@@ -25,7 +26,7 @@ const ABSENT_SPEED_FACTOR := 0.5 ## tramo 0 (ausente o casi ausente, GDD 5): dea
 const IDLE_HOME_S := 20.0 ## en vigilia sin ver al estudiante durante este tiempo, vuelve a su casa (GDD 9.3)
 const HOME_MATCH_M := 2.0 ## a menos de esta distancia (horizontal) de su casa ya está en casa
 const APPEAR_S := 8.0 ## tras un acecho del director, el fantasma se ve este tiempo (apariciones, GDD 5)
-const RESEARCH_ZONE_ID := "sala_estudio" ## sala de estudio del piso 3 (GDD_poliupe 7, 9.3) = sala de investigación del GDD original
+const RESEARCH_ZONE_ID := "N3-SALATRABAJO" ## zona segura de la sala de estudio del piso 3 (id = código del recinto, como las demás zonas; GDD_poliupe 7, 9.3 = sala de investigación)
 const HOME_SEARCH_FRAMES := 120 ## cuadros que se busca la sala de estudio antes de quedarse en el punto de aparición
 const LOOK_HEIGHT_M := 0.9 ## el latido mide la mirada al torso del fantasma
 const WALKABLE_OFFSET := 1.0 ## el punto caminable de un escondite está 1 m sobre su origen
@@ -438,7 +439,8 @@ func _search_route_from(origin: Vector3) -> Array[Vector3]:
 	var candidates: Array[HideSpot] = []
 	for node in get_tree().get_nodes_in_group("hide_spots"):
 		var spot := node as HideSpot
-		if spot != null and _flat_distance(spot.global_position, origin) <= SEARCH_RADIUS_M:
+		# Mismo piso que la última posición (los pisos están a 2.9 m o más): no se busca en la planta de arriba o de abajo.
+		if spot != null and _flat_distance(spot.global_position, origin) <= SEARCH_RADIUS_M and absf(spot.global_position.y - origin.y) < SEARCH_FLOOR_TOL_M:
 			candidates.append(spot)
 	var current: Vector3 = route[0]
 	while route.size() < SEARCH_MAX_POINTS and not candidates.is_empty():

@@ -207,6 +207,7 @@ static func populate(parent: Node3D, rooms: Array, walkable: Callable, keep_clea
 			"floor_y": origins[room_index].y - WALKABLE_OFFSET, "kind": str(entry[0]), "keep": keep_clear,
 			"exclude": exclude, "blocked": blocked, "placed": placed, "walkable": walkable, "soft": soft_clear,
 			"board": false, "f": FORWARD, "r": _lateral(FORWARD), "made": 0, "doors": doors, "area": float(entry[4]) if entry.size() > 4 else 99.0,
+			"cover_at": entry[5] if entry.size() > 5 else Vector3.INF,
 			"code": str(entry[2]) if entry.size() > 2 else "", "cover": entry.size() > 3 and bool(entry[3]),
 			"others": _other_origins(origins, room_index),
 		}
@@ -229,9 +230,32 @@ const COVER_OFFSETS := [Vector2(2.6, 0), Vector2(-2.6, 0), Vector2(0, 2.6), Vect
 const DATACENTER_COVER_OFFSETS := [Vector2(-1.2, -4.2), Vector2(-2.2, -4.2), Vector2(0.0, -4.2), Vector2(-1.2, -3.6), Vector2(-0.8, -4.2), Vector2(-2.8, -4.2), Vector2(-3.4, -4.2), Vector2(0.6, -4.2), Vector2(-0.4, -3.6), Vector2(-2.0, -3.6), Vector2(-3.4, -3.6)]
 
 
+## Desplazamientos (en el marco de la sala) a 1.5-4.6 m del punto de un paso contra muro, del más cercano a 3.0 m al más lejano,
+## en rejilla de 0.1 m: una mesa de cobertura queda a alcance de los escondites (4.5 m) aunque la sala esté llena cerca del punto
+## (en el aula de N1 los lugares libres están a 4.0-4.5 m; la rejilla gruesa de 0.25 m no los encontraba).
+static func _near_cover_offsets() -> Array:
+	var out: Array = []
+	for ix in range(-46, 47):
+		for iz in range(-46, 47):
+			var off := Vector2(ix * 0.1, iz * 0.1)
+			if off.length() >= 1.5 and off.length() <= 4.6:
+				out.append(off)
+	out.sort_custom(func(a: Vector2, b: Vector2) -> bool: return absf(a.length() - 3.0) < absf(b.length() - 3.0))
+	return out
+
+
 static func _place_cover(ctx: Dictionary) -> void:
 	_place_flush_board(ctx)
-	_place_group_search(ctx, COVER_TABLE, COVER_OFFSETS)
+	# La mesa busca primero alrededor del punto del paso (cover_at, ver main.gd _cover_point); si no cabe, alrededor del centro.
+	var at: Vector3 = ctx["cover_at"]
+	var placed: Array = []
+	if at != Vector3.INF:
+		var centro: Vector3 = ctx["origin"]
+		ctx["origin"] = at
+		placed = _place_group_search(ctx, COVER_TABLE, _near_cover_offsets())
+		ctx["origin"] = centro
+	if placed.is_empty():
+		_place_group_search(ctx, COVER_TABLE, COVER_OFFSETS)
 	if str(ctx["kind"]) != "sigilo": # T1 (C): un armario cerrado contra el muro más cercano (no en la secretaría de ruta: ahí está la PC del sigilo)
 		_place_against_walls(ctx, "archivador", 1)
 

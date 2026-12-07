@@ -103,6 +103,7 @@ func _check_furniture_and_props(main: Node) -> void:
 	# 3. Escondites (S3, GDD 6.6): cada escondite queda detrás de una pizarra móvil, una mesa o un cubículo con colisión.
 	# Antes llevaba un armario de 1.8-2.0 m (F8); S3 pide cubrirse detrás de pizarras y bajo mesas, no un armario suelto,
 	# así que esta comprobación cambió a: apoyo declarado y pieza de apoyo con colisión a 1.6 m o menos.
+	# Un armario (archivador, estantería o rack contra el muro, apoyo "armario") también cubre si tiene colisión y mide 1.2 m o más.
 	var spots := get_tree().get_nodes_in_group("hide_spots")
 	var support_bad := []
 	for spot in spots:
@@ -112,6 +113,7 @@ func _check_furniture_and_props(main: Node) -> void:
 			var kind := str(body.get_meta("pieza", ""))
 			var near := Vector2((body as Node3D).global_position.x - (spot as Node3D).global_position.x, (body as Node3D).global_position.z - (spot as Node3D).global_position.z).length() <= 1.6
 			var fits := (apoyo == "pizarra" and kind == "free_board") or (apoyo == "mesa" and (kind == "table" or kind == "desk")) or (apoyo == "cubiculo" and kind == "desk")
+			fits = fits or (apoyo == "armario" and kind in ["archivador", "bookcase", "rack"] and _visible_size(body as Node3D).y >= 1.2)
 			if near and fits and (body as StaticBody3D).collision_layer == 2:
 				found = true
 				break

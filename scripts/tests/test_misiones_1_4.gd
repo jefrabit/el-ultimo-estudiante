@@ -7,6 +7,7 @@ extends Node
 ## Sale con código 0 si todo pasa, 1 si algo falla. Las APIs nuevas se leen con call()/get()/has_method() para que una prueba
 ## en rojo falle con un mensaje y no con un error de compilación.
 
+const SNEAK_SEED := 2026 ## semilla de la marca de sigilo en esta prueba (escena fija)
 const MAIN := preload("res://scenes/main.tscn")
 const SETTLE_FRAMES := 30 ## cuadros de física para que el estudiante quede sobre el piso
 const WAIT_LIMIT := 900
@@ -134,6 +135,15 @@ func _test_sneak() -> void:
 	if m == null or anchor == null:
 		_check(false, "el paso 3 existe")
 		return
+	# La marca de sigilo (y con ella la PC) cae a un ángulo al azar que la misión toma de su propio RNG al empezar (sneak_mission.gd
+	# _pick_goal). Con un ángulo distinto cada partida, la PC a veces queda al otro lado de un muro desde el lado de _face y la
+	# mirada se queda en la pared. Se fija la semilla de esa misión para que la escena de la prueba sea siempre la misma.
+	(m.get("_rng") as RandomNumberGenerator).seed = SNEAK_SEED
+	# El fantasma empieza lejos de la entrada, en vigilia. Su casa (estudio, piso 3) queda justo debajo de la secretaría (piso 4) y
+	# su detección no mira los pisos: desde allí vería al estudiante a través del forjado, lo perseguiría y la misión fallaría al
+	# empezar (sneak_mission _process). Así la prueba no depende del vagabundeo al azar del fantasma.
+	_ghost.global_position = _main._walkable(_main._demo_pos("p1_aula_herramienta"))
+	_ghost.state = Ghost.State.VIGILIA
 	await _face(anchor, 1.2)
 	_student._try_interact()
 	await _frames(3)
@@ -167,7 +177,7 @@ func _test_sneak() -> void:
 	await _frames(3)
 	_check(not m.is_active() and not Game.completed_steps.has(SNEAK), "si el fantasma persigue, el sigilo falla y no completa el paso")
 	_check(anchor.visible, "tras el fallo la entrada vuelve a estar disponible")
-	_ghost.global_position = _ghost.home_position
+	_ghost.global_position = _main._walkable(_main._demo_pos("p1_aula_herramienta")) # lejos de la entrada (ver arriba: su casa queda debajo)
 	_ghost.state = Ghost.State.VIGILIA
 
 	# Intento bueno: entrada, llegar a la PC y copiar con E.

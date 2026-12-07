@@ -24,7 +24,7 @@ const DEFS := [
 		"title": "Examen de Algoritmos perdido",
 		"desc": "Un examen de Algoritmos quedó junto al aula, en la planta baja. Revisa sus cuatro puntos con la linterna encendida (F).",
 		"room": "N1-AULA02",
-		"offsets": [Vector3(-3.0, 0.0, 1.6), Vector3(2.0, 0.0, 1.6), Vector3(2.6, 0.0, 2.6), Vector3(-0.9, 0.0, 3.1)],
+		"offsets": [Vector3(-1.0, 0.0, 1.6), Vector3(2.0, 0.0, 1.6), Vector3(2.6, 0.0, 2.6), Vector3(-0.9, 0.0, 3.1)],
 		"reward": {"kind": "hint", "text": "Circuito del Aula 01: con A = 0, B = 0 y C = 1 la salida S vale 1 (S = (A y B) o (C y no A))."},
 	},
 	{
@@ -78,6 +78,7 @@ const DEFS := [
 		"title": "Ejercicio de estadística a medias",
 		"desc": "Un ejercicio de estadística quedó a medias en la pantalla del piso 3. Escribe lo que imprime el programa.",
 		"room": "N3-R03",
+		"camino": true, ## su camino desde el estudiante queda libre de mobiliario (main.gd _place_furniture): está en un piso alto
 		"offsets": [Vector3(3.0, 0.0, -2.2)],
 		"program": {
 			"code": "notas = [6, 8, 4, 10]\nprint(sum(notas) // len(notas))",

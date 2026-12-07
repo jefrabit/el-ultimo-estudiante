@@ -543,6 +543,14 @@ func _demo_pos(step_id: String) -> Vector3:
 	return _room_pos(step_id)
 
 
+## Punto desde el que el mobiliario busca la cobertura de un paso (mesa y pizarra para esconderse): el punto del paso si va contra
+## un muro (WALL_STEPS; la cobertura del centro quedaba fuera de su alcance de escondites), y si no, Vector3.INF (el centro).
+func _cover_point(step_id: String) -> Vector3:
+	if step_id in WALL_STEPS:
+		return _walkable(_demo_pos(step_id))
+	return Vector3.INF
+
+
 ## Centro de la sala del paso (sin el desplazamiento contra el muro): lo usan el mobiliario, las llaves y los escondites.
 func _room_pos(step_id: String) -> Vector3:
 	for entry in ROUTE_PLACES + [SERVICE_DOOR]:
@@ -630,7 +638,7 @@ func _place_furniture() -> void:
 	for entry in ROUTE_ROOM_KINDS:
 		var code := _recinto_of(str(entry[0]))
 		route_codes.append(code)
-		rooms.append([entry[1], _room_pos(entry[0]), code, true, _area_of(code)])
+		rooms.append([entry[1], _room_pos(entry[0]), code, true, _area_of(code), _cover_point(entry[0])])
 	rooms.append(["hall", _edificio.room_center("N1-HALL"), "N1-HALL", false]) # F14: sillas de espera del hall, contra sus muros
 	route_codes.append("N1-HALL")
 	for planned in FURNITURE_ROOMS.plan(route_codes):
@@ -657,6 +665,11 @@ func _place_furniture() -> void:
 			route.append(point.global_position)
 	for entry in SAFE_ZONES:
 		route.append(_safe_zone_point(entry[0]))
+	# Opcionales con "camino" en su catálogo (pisos altos): su camino también queda libre (ver optional_missions.gd).
+	for m in _optional_missions:
+		if bool(OPTIONAL_MISSIONS.find(m.step_id).get("camino", false)):
+			for part in m.parts:
+				route.append((part as Interactable).global_position)
 	route.append_array(key_sites)
 	route.append_array(ground_opt)
 	furniture_script.call("populate", _world, rooms, Callable(self, "_walkable"), keep, route, soft, _stair_flights(), _all_doors())
@@ -1307,7 +1320,7 @@ const LIGHT_HEIGHT_M := 2.4 ## altura del tubo sobre el piso
 const CORRIDOR_RANGE_M := 5.0 ## alcance de un tubo: corto, para que no ilumine las salas de linterna
 const GHOST_FLICKER_M := 6.0 ## las luces a esta distancia del fantasma o menos parpadean
 const ZONE_LIGHT_RADIUS_M := 12.0 ## una luz necesita una zona segura de su piso a esta distancia; si no, no tiene luz propia
-const DARK_RADIUS_M := 4.0 ## las salas de los pasos 2, 4 y 6 no tienen luz propia (radio aprox. de media sala): la linterna es necesaria
+const DARK_RADIUS_M := 7.0 ## las salas de los pasos 2, 4 y 6 no tienen luz propia: ninguna luz a menos de 7 m de su paso (GDD 10, test_bloque_c)
 const DARK_STEPS := ["p3_laboratorio_herramienta", "p2_coordinacion_herramienta", "subsuelo_almacen_herramienta"]
 const BASEMENT_RED_CLEAR_M := 7.0 ## ninguna luz roja del sótano a menos de esto de una sala de linterna (la misma distancia que test_bloque_c)
 const BASEMENT_RED_SPACING_M := 6.0 ## entre dos luces rojas del sótano
@@ -1759,7 +1772,9 @@ func _place_hide_spots() -> void:
 	var key_sites := _final_key_candidates() # la llave cae en uno de estos: el escondite se aparta de todos (la semilla no cambia el resultado)
 	for entry: Array in HIDE_ROOMS:
 		var room := _route_room_index(str(entry[1]))
-		var center := _walkable(_room_pos(entry[1])) # centro de la sala: los escondites quedan a 4.5 m del centro (ronda 5, la aula tiene el punto en el muro)
+		# Punto de la sala del paso (el mismo que mide test_bloque_b y donde el estudiante busca): los escondites quedan a 4.5 m de él.
+		# Las salas de aula y estudio tienen el punto contra el muro (WALL_STEPS); medirlas desde el centro dejaba la sala sin escondites.
+		var center := _walkable(_demo_pos(entry[1]))
 		var sites: Array = [] ## [distancia al punto de la sala, punto del piso, tipo de apoyo]
 		for piece_v in pieces:
 			var piece := piece_v as StaticBody3D

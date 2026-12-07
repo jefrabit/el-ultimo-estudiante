@@ -12,7 +12,7 @@ const WAIT_LIMIT := 2400
 const ST_BUSQUEDA := 4 ## Ghost.State.BUSQUEDA (9.3): búsqueda sistemática tras perder al jugador
 ## Minuto de inicio de cada tramo del reloj (GDD 5): 10 p. m. ausente; 11 p. m. apariciones; 1 a. m. frecuentes; 2 a. m. máximo.
 const TIER_START_MIN := [0.0, 60.0, 180.0, 240.0]
-const RESEARCH_ZONE := "sala_estudio" ## sala de estudio del piso 3 = sala de investigación del GDD original (9.2, 9.3)
+const RESEARCH_ZONE := "N3-SALATRABAJO" ## sala de estudio del piso 3 = sala de investigación del GDD original (9.2, 9.3); id = código del recinto (PoliMap "sala_estudio" ya no existe)
 
 var _failures := 0
 var G: Node
@@ -322,7 +322,9 @@ func _test_home_and_idle_return() -> void:
 	_set_tier(1)
 	await _go(_main._walkable(_main._demo_pos("p2_coordinacion_herramienta")))
 	_reset_phone()
-	_ghost.global_position = _main._walkable(_main._demo_pos("p4_secretaria_herramienta"))
+	# Punto lejos de la casa y en su mismo piso: la secretaría (N4) está sobre la sala de estudio (N3) y a 2.9 m en xz;
+	# el laboratorio (N3) queda a más de 8 m en planta, sin escaleras de por medio.
+	_ghost.global_position = _main._walkable(_main._demo_pos("p3_laboratorio_herramienta"))
 	_ghost.state = Ghost.State.VIGILIA
 	await _frames(3)
 	_check(_flat(_ghost.global_position, home) > 8.0, "el fantasma empieza lejos de su casa (%.1f m)" % _flat(_ghost.global_position, home))
@@ -423,6 +425,8 @@ func _spot_near(spots: Array, raw: Vector3) -> Node3D:
 	var best_d := INF
 	for s in spots:
 		var node := s as Node3D
+		if absf(node.global_position.y - raw.y) > 1.5: # mismo piso: un escondite de otra planta no es de esta sala
+			continue
 		var d := _flat(node.global_position, raw)
 		if d < best_d:
 			best_d = d

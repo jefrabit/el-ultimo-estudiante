@@ -120,7 +120,7 @@ func _c1_sound() -> void:
 	_face_ghost(true)
 	hb = _plays(heart)
 	for i in 20:
-		_place_ghost_at(5.0)
+		_place_ghost_at(5.0, true)
 		_face_ghost(true)
 		await _frames(1)
 	_check(_plays(heart) > hb, "mirando al fantasma a 5 m el latido suena (%d latidos)" % (_plays(heart) - hb))
@@ -483,19 +483,33 @@ func _plays(node: Node) -> int:
 
 
 ## Coloca al fantasma a unos d metros del estudiante, sobre un punto caminable.
-func _place_ghost_at(d: float) -> void:
+## Coloca el fantasma a d m del estudiante. Con `visible = true` solo elige un punto con la línea de visión libre desde la
+## cámara al torso (un muro entre los dos no es una mirada: student.looks_at); si no lo hay, toma el más cercano a d m.
+func _place_ghost_at(d: float, visible: bool = false) -> void:
 	var center: Vector3 = _student.global_position
 	var best := center
 	var best_err := INF
-	for i in 24:
-		var angle := TAU * float(i) / 24.0
-		var raw := center + Vector3(cos(angle), 0.0, sin(angle)) * d
-		var p: Vector3 = _main._walkable(raw)
-		var err: float = absf(Vector2(p.x - center.x, p.z - center.z).length() - d)
-		if err < best_err:
-			best_err = err
-			best = p
+	for pase in 2:
+		for i in 72:
+			var angle := TAU * float(i) / 72.0
+			var raw := center + Vector3(cos(angle), 0.0, sin(angle)) * d
+			var p: Vector3 = _main._walkable(raw)
+			var err: float = absf(Vector2(p.x - center.x, p.z - center.z).length() - d)
+			if visible and pase == 0 and not _sin_muro(p):
+				continue
+			if err < best_err:
+				best_err = err
+				best = p
+		if best_err < INF:
+			break
 	_ghost.global_position = best
+
+
+## true si la línea de la cámara del estudiante al torso del fantasma en p no choca con ningún muro u obstáculo.
+func _sin_muro(p: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(_student.camera.global_position, p + Vector3(0.0, 0.9, 0.0))
+	q.exclude = [_student.get_rid(), _ghost.get_rid()]
+	return _student.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## Mira hacia el fantasma (look = true) o hacia el lado contrario, en horizontal.

@@ -221,12 +221,19 @@ func _check_no_blocking(opt: Array) -> void:
 			if (part.collision_layer & block_mask) != 0:
 				blocking += 1
 				print("FAIL - %s bloquea (capa %d, máscara de bloqueo %d)" % [part.name, part.collision_layer, block_mask])
+			# Visible si el rayo llega a la pieza desde alguno de los cuatro lados, a 0.6 m (una pieza pegada a un muro
+			# se ve desde el lado de la sala, no desde el otro lado del muro).
 			var c: Vector3 = part.global_position
-			var ray := PhysicsRayQueryParameters3D.create(c + Vector3(0, 0, 0.6), c - Vector3(0, 0, 0.6))
-			var seen := get_viewport().world_3d.direct_space_state.intersect_ray(ray)
-			if seen.is_empty() or seen["collider"] != part:
+			var seen_from_some_side := false
+			for side in [Vector3(0, 0, 0.6), Vector3(0, 0, -0.6), Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0)]:
+				var ray := PhysicsRayQueryParameters3D.create(c + side, c - side)
+				var seen := get_viewport().world_3d.direct_space_state.intersect_ray(ray)
+				if not seen.is_empty() and seen["collider"] == part:
+					seen_from_some_side = true
+					break
+			if not seen_from_some_side:
 				hidden += 1
-				print("FAIL - %s no la ve el rayo de interacción del estudiante" % part.name)
+				print("FAIL - %s no la ve el rayo de interacción del estudiante desde ningún lado" % part.name)
 			var p: Vector3 = part.global_position
 			var f := _floor_of(p.y)
 			var level := float(FLOOR_LEVELS[f]) if f >= 0 else p.y - 0.6
@@ -239,7 +246,7 @@ func _check_no_blocking(opt: Array) -> void:
 					touching += 1
 					print("FAIL - %s toca la huella de la escalera %s" % [part.name, flight[0]])
 	_check(total > 0 and blocking == 0, "ninguna pieza opcional está en las máscaras reales de bloqueo (estudiante, fantasma, muebles; %d piezas)" % total)
-	_check(total > 0 and hidden == 0, "el rayo de interacción del estudiante ve todas las piezas opcionales (%d sin ver)" % total)
+	_check(total > 0 and hidden == 0, "el rayo de interacción del estudiante ve todas las piezas opcionales (%d sin ver)" % hidden)
 	_check(total > 0 and touching == 0, "ninguna pieza opcional toca una huella de escalera de su piso")
 
 
