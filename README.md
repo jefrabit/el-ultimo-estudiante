@@ -1,6 +1,6 @@
 # El Último Estudiante — proyecto Godot (EPIS, Universidad Nacional del Altiplano, Puno)
 
-Diseño de referencia: [`../docs/gdd/GDD_poliupe.md`](../docs/gdd/GDD_poliupe.md).
+Diseño de referencia: `GDD_poliupe.md` (documento de diseño fuera de este repositorio).
 Motor: Godot 4.7.2. Mapa: el pabellón nuevo de la EPIS (`scenes/mapa/edificio_real.tscn`).
 
 ## Cómo correr
