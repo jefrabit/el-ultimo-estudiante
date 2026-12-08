@@ -1,0 +1,544 @@
+{
+  "proyecto": "Pabellón EPIS (planos 2024)",
+  "generado_por": "docs/edificio/datos/planos_2024/rectificar.py medir",
+  "marco_adoptado": "planos_2024",
+  "marco": {
+    "origen": "esquina SO de la caja de referencia del semisótano (contorno SS)",
+    "x": "Este (positivo)",
+    "y": "Norte (positivo)",
+    "unidades": "m",
+    "norte_medio_deg": 10.4,
+    "norte_dispersion_deg": [
+      8.0,
+      12.0
+    ]
+  },
+  "escala": {
+    "criterio": "Escala por lámina: 0.29 m por huella de escalera / intervalo medido en px. Las fotos tienen magnificación distinta (intervalos de huella 19.1 a 24.4 px), por eso no existe un único m/px común; la escala común es el estándar 1/50 validado por el núcleo en metros.",
+    "evidencia_a_hoja_A1": "no evaluable: las fotos cortan la lámina (cajetín y borde derecho)",
+    "incertidumbre_pct_nota": "±3.4 % por rango de huella 0.28–0.30 m, combinado con ±2 px en la medida"
+  },
+  "niveles": {
+    "SS": {
+      "foto": "mapaCuartoNivel.jpg",
+      "confianza": "medido_imagen",
+      "escala_m_por_px": 0.013303,
+      "incertidumbre_pct": 3.9,
+      "evidencia_escala": {
+        "huella_px": 21.8,
+        "intervalos": 5,
+        "fuente": "5 intervalos entre líneas de huella de la escalera (y 1679 a 1788, tramo izquierdo con flechas)",
+        "huella_m": 0.29
+      },
+      "norte_deg": 12.0,
+      "norte_incertidumbre_deg": 2.5,
+      "ancla_marco": "centro del ascensor (núcleo común)",
+      "homografia_rect_px_a_marco_m": [
+        [
+          0.01308421,
+          0.0024014,
+          -11.03511279
+        ],
+        [
+          0.0024014,
+          -0.01308421,
+          30.32175323
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "contorno_exterior_m": [
+        [
+          -4.833,
+          26.331
+        ],
+        [
+          17.654,
+          30.458
+        ],
+        [
+          22.486,
+          4.127
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "contorno_tipo": "caja de referencia de 4 muros principales (aproximado; sin entrantes ni rampas)",
+      "dimensiones_caja_m": [
+        22.86,
+        26.77
+      ],
+      "nucleo": {
+        "ascensor_m": [
+          [
+            13.105,
+            16.697
+          ],
+          [
+            15.369,
+            17.112
+          ],
+          [
+            15.758,
+            14.992
+          ],
+          [
+            13.495,
+            14.577
+          ]
+        ],
+        "ascensor_dim_m": [
+          2.3,
+          2.16
+        ],
+        "escalera_m": [
+          [
+            13.837,
+            12.638
+          ],
+          [
+            16.532,
+            13.133
+          ],
+          [
+            16.88,
+            11.236
+          ],
+          [
+            14.185,
+            10.741
+          ]
+        ]
+      }
+    },
+    "N1": {
+      "foto": "mapaCuartoNivel.jpg",
+      "confianza": "medido_imagen",
+      "escala_m_por_px": 0.015183,
+      "incertidumbre_pct": 3.6,
+      "evidencia_escala": {
+        "huella_px": 19.1,
+        "intervalos": 10,
+        "fuente": "10 intervalos entre líneas verticales de huella (x 1601 a 1792, escalera de la zona de hall)",
+        "huella_m": 0.29
+      },
+      "norte_deg": 11.0,
+      "norte_incertidumbre_deg": 2.5,
+      "ancla_marco": "esquina SO de la caja (sin ascensor: posición provisional, sin validación por núcleo)",
+      "homografia_rect_px_a_marco_m": [
+        [
+          0.01493381,
+          0.00274087,
+          -14.83764125
+        ],
+        [
+          0.00274087,
+          -0.01493381,
+          22.22180796
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "contorno_exterior_m": [
+        [
+          -3.571,
+          19.457
+        ],
+        [
+          15.572,
+          22.971
+        ],
+        [
+          19.143,
+          3.513
+        ],
+        [
+          -0.0,
+          0.0
+        ]
+      ],
+      "contorno_tipo": "caja de referencia de 4 muros principales (aproximado; sin entrantes ni rampas)",
+      "dimensiones_caja_m": [
+        19.46,
+        19.78
+      ],
+      "nucleo": {
+        "escalera_m": [
+          [
+            12.264,
+            9.212
+          ],
+          [
+            15.117,
+            9.736
+          ],
+          [
+            15.465,
+            7.839
+          ],
+          [
+            12.613,
+            7.315
+          ]
+        ]
+      }
+    },
+    "N2": {
+      "foto": "mapaCuartoNivel.jpg",
+      "confianza": "medido_imagen",
+      "escala_m_por_px": 0.012185,
+      "incertidumbre_pct": 3.5,
+      "evidencia_escala": {
+        "huella_px": 23.8,
+        "intervalos": 11,
+        "fuente": "11 intervalos entre puntos de huella del tramo inferior (x 1562 a 1824)",
+        "huella_m": 0.29
+      },
+      "norte_deg": 10.0,
+      "norte_incertidumbre_deg": 2.5,
+      "ancla_marco": "centro del ascensor (núcleo común)",
+      "homografia_rect_px_a_marco_m": [
+        [
+          0.01198469,
+          0.0021996,
+          -8.32948459
+        ],
+        [
+          0.0021996,
+          -0.01198469,
+          28.82493355
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "contorno_exterior_m": [
+        [
+          -2.371,
+          25.051
+        ],
+        [
+          20.744,
+          29.293
+        ],
+        [
+          25.263,
+          4.669
+        ],
+        [
+          2.148,
+          0.427
+        ]
+      ],
+      "contorno_tipo": "caja de referencia de 4 muros principales (aproximado; sin entrantes ni rampas)",
+      "dimensiones_caja_m": [
+        23.5,
+        25.04
+      ],
+      "nucleo": {
+        "ascensor_m": [
+          [
+            13.268,
+            16.585
+          ],
+          [
+            15.257,
+            16.95
+          ],
+          [
+            15.596,
+            15.104
+          ],
+          [
+            13.606,
+            14.739
+          ]
+        ],
+        "ascensor_dim_m": [
+          2.02,
+          1.88
+        ],
+        "escalera_m": [
+          [
+            13.855,
+            13.385
+          ],
+          [
+            17.019,
+            13.966
+          ],
+          [
+            17.496,
+            11.365
+          ],
+          [
+            14.332,
+            10.784
+          ]
+        ]
+      }
+    },
+    "N3": {
+      "foto": "mapaCuartoNivel.jpg",
+      "confianza": "medido_imagen",
+      "escala_m_por_px": 0.012446,
+      "incertidumbre_pct": 3.5,
+      "evidencia_escala": {
+        "huella_px": 23.3,
+        "intervalos": 11,
+        "fuente": "11 intervalos entre puntos de huella del tramo inferior (x 1508 a 1764)",
+        "huella_m": 0.29
+      },
+      "norte_deg": 8.0,
+      "norte_incertidumbre_deg": 2.5,
+      "ancla_marco": "centro del ascensor (núcleo común)",
+      "homografia_rect_px_a_marco_m": [
+        [
+          0.01224188,
+          0.0022468,
+          -8.14585965
+        ],
+        [
+          0.0022468,
+          -0.01224188,
+          29.30275641
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "contorno_exterior_m": [
+        [
+          -2.088,
+          24.779
+        ],
+        [
+          20.707,
+          28.963
+        ],
+        [
+          25.378,
+          3.512
+        ],
+        [
+          2.583,
+          -0.672
+        ]
+      ],
+      "contorno_tipo": "caja de referencia de 4 muros principales (aproximado; sin entrantes ni rampas)",
+      "dimensiones_caja_m": [
+        23.18,
+        25.88
+      ],
+      "nucleo": {
+        "ascensor_m": [
+          [
+            13.272,
+            16.581
+          ],
+          [
+            15.255,
+            16.945
+          ],
+          [
+            15.592,
+            15.108
+          ],
+          [
+            13.609,
+            14.744
+          ]
+        ],
+        "ascensor_dim_m": [
+          2.02,
+          1.87
+        ],
+        "escalera_m": [
+          [
+            13.712,
+            14.181
+          ],
+          [
+            16.846,
+            14.756
+          ],
+          [
+            17.603,
+            10.631
+          ],
+          [
+            14.469,
+            10.056
+          ]
+        ]
+      }
+    },
+    "N4": {
+      "foto": "mapaCuartoNivel.jpg",
+      "confianza": "medido_imagen",
+      "escala_m_por_px": 0.011885,
+      "incertidumbre_pct": 3.5,
+      "evidencia_escala": {
+        "huella_px": 24.4,
+        "intervalos": 11,
+        "fuente": "11 intervalos entre puntos de huella del tramo inferior (x 1466 a 1732)",
+        "huella_m": 0.29
+      },
+      "norte_deg": 11.0,
+      "norte_incertidumbre_deg": 2.5,
+      "ancla_marco": "centro del ascensor (núcleo común)",
+      "homografia_rect_px_a_marco_m": [
+        [
+          0.01168999,
+          0.00214551,
+          -6.77819794
+        ],
+        [
+          0.00214551,
+          -0.01168999,
+          29.29191983
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "contorno_exterior_m": [
+        [
+          -2.24,
+          24.828
+        ],
+        [
+          20.698,
+          29.038
+        ],
+        [
+          25.36,
+          3.639
+        ],
+        [
+          2.422,
+          -0.57
+        ]
+      ],
+      "contorno_tipo": "caja de referencia de 4 muros principales (aproximado; sin entrantes ni rampas)",
+      "dimensiones_caja_m": [
+        23.32,
+        25.82
+      ],
+      "nucleo": {
+        "ascensor_m": [
+          [
+            13.269,
+            16.586
+          ],
+          [
+            15.256,
+            16.95
+          ],
+          [
+            15.595,
+            15.103
+          ],
+          [
+            13.608,
+            14.739
+          ]
+        ],
+        "ascensor_dim_m": [
+          2.02,
+          1.88
+        ],
+        "escalera_m": [
+          [
+            13.668,
+            14.411
+          ],
+          [
+            16.777,
+            14.982
+          ],
+          [
+            17.567,
+            10.68
+          ],
+          [
+            14.457,
+            10.109
+          ]
+        ]
+      }
+    }
+  },
+  "alineacion_nucleo": {
+    "referencia": "SS",
+    "residuos_ascensor": {
+      "SS": {
+        "rms_m": 0.0,
+        "max_m": 0.0,
+        "similaridad_rms_m": 0.0
+      },
+      "N2": {
+        "rms_m": 0.197,
+        "max_m": 0.198,
+        "similaridad_rms_m": 0.007
+      },
+      "N3": {
+        "rms_m": 0.203,
+        "max_m": 0.203,
+        "similaridad_rms_m": 0.009
+      },
+      "N4": {
+        "rms_m": 0.198,
+        "max_m": 0.198,
+        "similaridad_rms_m": 0.006
+      }
+    },
+    "nota": "N1 no tiene ascensor: no se alinea por núcleo. Los residuos miden diferencia de tamaño del ascensor entre niveles (mismo núcleo), no error de posición."
+  },
+  "contorno_vs_huella": {
+    "huella_fuente": "docs/edificio/datos/huella.json (20 vértices, Medida en imagen satelital)",
+    "umbral_rms_m": 0.5,
+    "ajustes": {
+      "SS": {
+        "sin_ajuste": {
+          "rms": 3.6579316996154034,
+          "max": 7.048762302702511
+        },
+        "ajustado": {
+          "rms": 2.4245136227387905,
+          "max": 6.866589439016846,
+          "rot_deg": -1.5,
+          "dx": -1.5,
+          "dy": -0.5999999999999992
+        }
+      },
+      "N1": {
+        "sin_ajuste": {
+          "rms": 2.6953458048082264,
+          "max": 4.763444517970295
+        },
+        "ajustado": {
+          "rms": 1.4317756007531468,
+          "max": 3.315983917603207,
+          "rot_deg": 15.0,
+          "dx": -1.5,
+          "dy": 0.9000000000000021
+        }
+      }
+    }
+  }
+}

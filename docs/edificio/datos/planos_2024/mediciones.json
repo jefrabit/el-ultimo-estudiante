@@ -1,0 +1,50 @@
+{
+  "unidades_px": "píxeles de la imagen rectificada (referencias_pabellon_una/planos_2024/rectificadas/<foto>_rect.png)",
+  "nota": "Lecturas visuales hechas con recortes ampliados y grilla de coordenadas (precisión ±2 px en lecturas de bordes; ±1 px en intervalos de huellas). Las huellas de escalera se miden como distancia media entre líneas de huella consecutivas.",
+  "huella_estandar_m": 0.29,
+  "huella_rango_m": [0.28, 0.30],
+  "niveles": {
+    "SS": {
+      "foto": "mapaSotano",
+      "huella_intervalo_px": 21.8, "huella_intervalos_n": 5,
+      "huella_fuente": "5 intervalos entre líneas de huella de la escalera (y 1679 a 1788, tramo izquierdo con flechas)",
+      "ascensor_px": [[1600, 1335], [1773, 1335], [1773, 1497], [1600, 1497]],
+      "escalera_px": [[1599, 1645], [1805, 1645], [1805, 1790], [1599, 1790]],
+      "norte_deg": 12.0, "norte_inc_deg": 2.5
+    },
+    "N1": {
+      "foto": "mapaPrimerNivel",
+      "huella_intervalo_px": 19.1, "huella_intervalos_n": 10,
+      "huella_fuente": "10 intervalos entre líneas verticales de huella (x 1601 a 1792, escalera de la zona de hall)",
+      "ascensor_px": null,
+      "escalera_px": [[1601, 1165], [1792, 1165], [1792, 1292], [1601, 1292]],
+      "norte_deg": 11.0, "norte_inc_deg": 2.5
+    },
+    "N2": {
+      "foto": "mapaSegundoNivel",
+      "huella_intervalo_px": 23.8, "huella_intervalos_n": 11,
+      "huella_fuente": "11 intervalos entre puntos de huella del tramo inferior (x 1562 a 1824)",
+      "ascensor_px": [[1562, 1308], [1728, 1308], [1728, 1462], [1562, 1462]],
+      "escalera_px": [[1562, 1575], [1826, 1575], [1826, 1792], [1562, 1792]],
+      "norte_deg": 10.0, "norte_inc_deg": 2.5
+    },
+    "N3": {
+      "foto": "mapaTercerNivel",
+      "huella_intervalo_px": 23.3, "huella_intervalos_n": 11,
+      "huella_fuente": "11 intervalos entre puntos de huella del tramo inferior (x 1508 a 1764)",
+      "ascensor_px": [[1508, 1316], [1670, 1316], [1670, 1466], [1508, 1466]],
+      "escalera_px": [[1508, 1512], [1764, 1512], [1764, 1849], [1508, 1849]],
+      "norte_deg": 8.0, "norte_inc_deg": 2.5
+    },
+    "N4": {
+      "foto": "mapaCuartoNivel",
+      "huella_intervalo_px": 24.4, "huella_intervalos_n": 11,
+      "huella_fuente": "11 intervalos entre puntos de huella del tramo inferior (x 1466 a 1732)",
+      "ascensor_px": [[1466, 1356], [1636, 1356], [1636, 1514], [1466, 1514]],
+      "escalera_px": [[1466, 1542], [1732, 1542], [1732, 1910], [1466, 1910]],
+      "norte_deg": 11.0, "norte_inc_deg": 2.5
+    }
+  },
+  "contorno_nota": "Contorno = caja rectangular de referencia de rectificacion.json (4 muros principales). No incluye entrantes ni rampas; el contorno real queda pendiente de digitalizar en T3.",
+  "escalera_nota": "En N2 a N4 las huellas van en el tramo horizontal; en N1 van en vertical."
+}

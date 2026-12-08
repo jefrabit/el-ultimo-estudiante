@@ -1,0 +1,61 @@
+{
+  "nota": "NPT de 03 §5.1 (C-16). El 0.00 es Inferido; C-10 sigue abierta (08).",
+  "niveles": [
+    {
+      "codigo": "SS",
+      "nombre": "Semisótano",
+      "npt_m": 0.0,
+      "fuente_npt": "03 §5.1",
+      "confianza_npt": "Inferido (cero, C-16); Medido en foto (niveles)"
+    },
+    {
+      "codigo": "N1",
+      "nombre": "Nivel 1",
+      "npt_m": 3.5,
+      "fuente_npt": "03 §5.1",
+      "confianza_npt": "Inferido (cero, C-16); Medido en foto (niveles)"
+    },
+    {
+      "codigo": "N2",
+      "nombre": "Nivel 2",
+      "npt_m": 7.0,
+      "fuente_npt": "03 §5.1",
+      "confianza_npt": "Inferido (cero, C-16); Medido en foto (niveles)"
+    },
+    {
+      "codigo": "N3",
+      "nombre": "Nivel 3",
+      "npt_m": 10.5,
+      "fuente_npt": "03 §5.1",
+      "confianza_npt": "Inferido (cero, C-16); Medido en foto (niveles)"
+    },
+    {
+      "codigo": "N4",
+      "nombre": "Nivel 4",
+      "npt_m": 14.0,
+      "fuente_npt": "03 §5.1",
+      "confianza_npt": "Inferido (cero, C-16); Medido en foto (niveles)"
+    },
+    {
+      "codigo": "AZ",
+      "nombre": "Azotea (losa de cubierta)",
+      "npt_m": 17.5,
+      "fuente_npt": "03 §5.1",
+      "confianza_npt": "Medido en foto (medido +17.5, rango 17.2–17.8)"
+    }
+  ],
+  "altura_piso_a_piso_m": 3.5,
+  "altura_libre_m": 2.7,
+  "espesor_losa_m": 0.25,
+  "muro_exterior_m": 0.2,
+  "fuentes": {
+    "altura_piso_a_piso_m": "03 §5.2 (Supuesto)",
+    "altura_libre_m": "03 §5.2; A-06 (08)",
+    "espesor_losa_m": "03 §5.2; A-05 (08)",
+    "muro_exterior_m": "08 A-29; 11 §2.3 R1"
+  },
+  "otras_cotas_m": {
+    "parapeto_general": 18.55,
+    "coronacion_portico_torre_izquierda": 19.7
+  }
+}

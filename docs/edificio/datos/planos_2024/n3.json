@@ -1,0 +1,1700 @@
+{
+  "nivel": "N3",
+  "npt": 10.5,
+  "fuente": "mapaTercerNivel_rect.png (lámina 03, OGIU jun. 2024, 'Planta de distribución tercer nivel')",
+  "escala_m_px": 0.012446,
+  "incertidumbre_pct": 3.5,
+  "transform": "homografia_rect_px_a_marco_m de marco.json (sin corrección adicional)",
+  "notas_transform": "Sin corrección: se usa la similaridad de marco.json. Las lecturas en píxeles tienen ±8 px (≈0.10 m) en muros y ±12 px en contornos.",
+  "contorno": [
+    [
+      17.82,
+      29.97
+    ],
+    [
+      17.74,
+      29.99
+    ],
+    [
+      17.66,
+      29.99
+    ],
+    [
+      10.94,
+      28.76
+    ],
+    [
+      10.85,
+      28.73
+    ],
+    [
+      10.79,
+      28.68
+    ],
+    [
+      10.72,
+      28.56
+    ],
+    [
+      10.71,
+      28.49
+    ],
+    [
+      10.79,
+      27.97
+    ],
+    [
+      5.07,
+      26.92
+    ],
+    [
+      4.99,
+      26.89
+    ],
+    [
+      4.92,
+      26.84
+    ],
+    [
+      4.85,
+      26.73
+    ],
+    [
+      4.84,
+      26.65
+    ],
+    [
+      4.92,
+      26.18
+    ],
+    [
+      -1.9,
+      24.93
+    ],
+    [
+      -1.99,
+      24.9
+    ],
+    [
+      -2.05,
+      24.85
+    ],
+    [
+      -2.1,
+      24.78
+    ],
+    [
+      -2.13,
+      24.66
+    ],
+    [
+      0.18,
+      12.09
+    ],
+    [
+      0.25,
+      11.99
+    ],
+    [
+      0.32,
+      11.94
+    ],
+    [
+      0.4,
+      11.91
+    ],
+    [
+      2.19,
+      2.13
+    ],
+    [
+      2.13,
+      2.08
+    ],
+    [
+      2.08,
+      2.01
+    ],
+    [
+      2.05,
+      1.89
+    ],
+    [
+      2.43,
+      -0.18
+    ],
+    [
+      2.47,
+      -0.25
+    ],
+    [
+      2.57,
+      -0.33
+    ],
+    [
+      2.65,
+      -0.35
+    ],
+    [
+      2.74,
+      -0.35
+    ],
+    [
+      9.76,
+      0.94
+    ],
+    [
+      9.85,
+      0.97
+    ],
+    [
+      9.91,
+      1.02
+    ],
+    [
+      9.98,
+      1.13
+    ],
+    [
+      9.99,
+      1.21
+    ],
+    [
+      9.71,
+      2.83
+    ],
+    [
+      15.36,
+      3.87
+    ],
+    [
+      15.45,
+      3.9
+    ],
+    [
+      15.51,
+      3.95
+    ],
+    [
+      15.58,
+      4.06
+    ],
+    [
+      17.79,
+      4.46
+    ],
+    [
+      17.87,
+      4.49
+    ],
+    [
+      17.94,
+      4.54
+    ],
+    [
+      17.99,
+      4.61
+    ],
+    [
+      18.01,
+      4.73
+    ],
+    [
+      17.05,
+      9.99
+    ],
+    [
+      20.51,
+      10.63
+    ],
+    [
+      20.6,
+      10.66
+    ],
+    [
+      20.66,
+      10.71
+    ],
+    [
+      20.73,
+      10.83
+    ],
+    [
+      20.74,
+      10.9
+    ],
+    [
+      19.87,
+      15.59
+    ],
+    [
+      22.88,
+      16.15
+    ],
+    [
+      22.96,
+      16.18
+    ],
+    [
+      23.03,
+      16.23
+    ],
+    [
+      23.1,
+      16.35
+    ],
+    [
+      23.11,
+      16.42
+    ],
+    [
+      22.18,
+      21.48
+    ],
+    [
+      22.14,
+      21.55
+    ],
+    [
+      22.04,
+      21.63
+    ],
+    [
+      21.96,
+      21.65
+    ],
+    [
+      21.87,
+      21.65
+    ],
+    [
+      19.84,
+      21.29
+    ],
+    [
+      19.85,
+      21.37
+    ],
+    [
+      19.07,
+      25.62
+    ],
+    [
+      19.0,
+      25.72
+    ],
+    [
+      18.93,
+      25.77
+    ],
+    [
+      18.84,
+      25.79
+    ],
+    [
+      18.39,
+      25.71
+    ],
+    [
+      18.33,
+      25.66
+    ],
+    [
+      18.28,
+      25.58
+    ],
+    [
+      18.25,
+      25.47
+    ],
+    [
+      19.03,
+      21.22
+    ],
+    [
+      19.06,
+      21.15
+    ],
+    [
+      18.75,
+      21.09
+    ],
+    [
+      17.48,
+      28.01
+    ],
+    [
+      18.08,
+      28.14
+    ],
+    [
+      18.15,
+      28.19
+    ],
+    [
+      18.22,
+      28.31
+    ],
+    [
+      18.23,
+      28.39
+    ],
+    [
+      17.97,
+      29.82
+    ],
+    [
+      17.93,
+      29.89
+    ]
+  ],
+  "espesor_muro": {
+    "exterior": 0.28,
+    "interior": 0.16
+  },
+  "recintos": [
+    {
+      "codigo": "N3-R01",
+      "nombre_lamina": null,
+      "tipo": "laboratorio",
+      "vertices": [
+        [
+          -1.85,
+          24.66
+        ],
+        [
+          0.44,
+          12.19
+        ],
+        [
+          7.45,
+          13.48
+        ],
+        [
+          5.16,
+          25.95
+        ]
+      ],
+      "area_m2": 90.37,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P05",
+          "centro": [
+            7.44,
+            14.17
+          ],
+          "ancho_m": 1.15,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-HALL",
+          "muro": [
+            [
+              7.33,
+              14.73
+            ],
+            [
+              7.54,
+              13.61
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Ambiente grande izquierdo: sin rótulo. Trama de mesas y puestos en filas. Inferido.",
+      "funcion_inferida": "laboratorio probable: puestos/mesas en filas (sin rótulo en la lámina)"
+    },
+    {
+      "codigo": "N3-GABINETE",
+      "nombre_lamina": "GABINETE",
+      "tipo": "otro",
+      "vertices": [
+        [
+          5.12,
+          26.65
+        ],
+        [
+          5.27,
+          25.83
+        ],
+        [
+          11.14,
+          26.91
+        ],
+        [
+          10.99,
+          27.73
+        ]
+      ],
+      "area_m2": 4.98,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'GABINETE' en verde."
+    },
+    {
+      "codigo": "N3-R02",
+      "nombre_lamina": null,
+      "tipo": "data_center",
+      "vertices": [
+        [
+          10.99,
+          28.49
+        ],
+        [
+          11.23,
+          27.15
+        ],
+        [
+          17.95,
+          28.39
+        ],
+        [
+          17.71,
+          29.72
+        ]
+      ],
+      "area_m2": 9.27,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo de recinto. Los textos 'RACK' (x3) son de equipos, no del ambiente. Inferido como cuarto de racks.",
+      "funcion_inferida": "cuarto de racks (3 racks rotulados RACK)"
+    },
+    {
+      "codigo": "N3-R03",
+      "nombre_lamina": null,
+      "tipo": "laboratorio",
+      "vertices": [
+        [
+          5.46,
+          25.83
+        ],
+        [
+          6.77,
+          18.7
+        ],
+        [
+          18.51,
+          20.86
+        ],
+        [
+          17.2,
+          27.98
+        ]
+      ],
+      "area_m2": 86.47,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P04",
+          "centro": [
+            7.45,
+            18.8
+          ],
+          "ancho_m": 1.5,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N3-HALL",
+          "muro": [
+            [
+              6.71,
+              18.67
+            ],
+            [
+              8.19,
+              18.94
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Ambiente grande central-superior: sin rótulo ni aforo. Trama de puestos en filas. Inferido.",
+      "funcion_inferida": "laboratorio probable: puestos de cómputo en filas (sin rótulo en la lámina)"
+    },
+    {
+      "codigo": "N3-HALL",
+      "nombre_lamina": "HALL DE CIRCULACION",
+      "tipo": "circulacion",
+      "vertices": [
+        [
+          6.72,
+          18.62
+        ],
+        [
+          8.54,
+          8.71
+        ],
+        [
+          20.46,
+          10.9
+        ],
+        [
+          20.43,
+          11.06
+        ],
+        [
+          14.47,
+          9.98
+        ],
+        [
+          13.21,
+          16.84
+        ],
+        [
+          19.05,
+          17.92
+        ],
+        [
+          18.52,
+          20.78
+        ]
+      ],
+      "area_m2": 79.4,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P01",
+          "centro": [
+            13.9,
+            13.29
+          ],
+          "ancho_m": 0.75,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-ESCALERA",
+          "muro": [
+            [
+              13.83,
+              13.66
+            ],
+            [
+              13.97,
+              12.92
+            ]
+          ]
+        },
+        {
+          "id": "N3-P02",
+          "centro": [
+            18.99,
+            18.34
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-SSHH-VARONES",
+          "muro": [
+            [
+              18.92,
+              18.71
+            ],
+            [
+              19.05,
+              17.97
+            ]
+          ]
+        },
+        {
+          "id": "N3-P04",
+          "centro": [
+            7.45,
+            18.8
+          ],
+          "ancho_m": 1.5,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N3-R03",
+          "muro": [
+            [
+              6.71,
+              18.67
+            ],
+            [
+              8.19,
+              18.94
+            ]
+          ]
+        },
+        {
+          "id": "N3-P05",
+          "centro": [
+            7.44,
+            14.17
+          ],
+          "ancho_m": 1.15,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-R01",
+          "muro": [
+            [
+              7.33,
+              14.73
+            ],
+            [
+              7.54,
+              13.61
+            ]
+          ]
+        },
+        {
+          "id": "N3-P12",
+          "centro": [
+            18.48,
+            17.73
+          ],
+          "ancho_m": 0.9,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-SSHH-DAMAS",
+          "muro": [
+            [
+              18.05,
+              17.65
+            ],
+            [
+              18.92,
+              17.81
+            ]
+          ]
+        },
+        {
+          "id": "N3-P13",
+          "centro": [
+            15.93,
+            17.26
+          ],
+          "ancho_m": 0.7,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-SSHH-DOCENTES",
+          "muro": [
+            [
+              15.59,
+              17.2
+            ],
+            [
+              16.26,
+              17.32
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'HALL DE CIRCULACION' (sin tilde visible). Flechas verdes de evacuación."
+    },
+    {
+      "codigo": "N3-SSHH-VARONES",
+      "nombre_lamina": "SS.HH. VARONES",
+      "tipo": "sshh",
+      "vertices": [
+        [
+          18.54,
+          20.76
+        ],
+        [
+          19.05,
+          17.98
+        ],
+        [
+          22.43,
+          18.6
+        ],
+        [
+          21.92,
+          21.38
+        ]
+      ],
+      "area_m2": 9.71,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P02",
+          "centro": [
+            18.99,
+            18.34
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-HALL",
+          "muro": [
+            [
+              18.92,
+              18.71
+            ],
+            [
+              19.05,
+              17.97
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SS.HH. VARONES'."
+    },
+    {
+      "codigo": "N3-SSHH-DAMAS",
+      "nombre_lamina": "SS.HH. DAMAS",
+      "tipo": "sshh",
+      "vertices": [
+        [
+          18.1,
+          17.67
+        ],
+        [
+          18.47,
+          15.62
+        ],
+        [
+          22.83,
+          16.42
+        ],
+        [
+          22.45,
+          18.47
+        ]
+      ],
+      "area_m2": 9.23,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P12",
+          "centro": [
+            18.48,
+            17.73
+          ],
+          "ancho_m": 0.9,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-HALL",
+          "muro": [
+            [
+              18.05,
+              17.65
+            ],
+            [
+              18.92,
+              17.81
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SS.HH. DAMAS'."
+    },
+    {
+      "codigo": "N3-SSHH-DOCENTES",
+      "nombre_lamina": "SS.HH. DOCENTES",
+      "tipo": "sshh",
+      "vertices": [
+        [
+          15.59,
+          17.21
+        ],
+        [
+          15.97,
+          15.14
+        ],
+        [
+          18.4,
+          15.59
+        ],
+        [
+          18.02,
+          17.65
+        ]
+      ],
+      "area_m2": 5.19,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P13",
+          "centro": [
+            15.93,
+            17.26
+          ],
+          "ancho_m": 0.7,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-HALL",
+          "muro": [
+            [
+              15.59,
+              17.2
+            ],
+            [
+              16.26,
+              17.32
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SS.HH. DOCENTES'."
+    },
+    {
+      "codigo": "N3-ASCENSOR",
+      "nombre_lamina": null,
+      "tipo": "nucleo",
+      "vertices": [
+        [
+          13.27,
+          16.58
+        ],
+        [
+          13.61,
+          14.76
+        ],
+        [
+          15.58,
+          15.12
+        ],
+        [
+          15.24,
+          16.94
+        ]
+      ],
+      "area_m2": 3.71,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Hueco con aspa. Medido 2.02 x 1.87 m (marco.json N3)."
+    },
+    {
+      "codigo": "N3-ESCALERA",
+      "nombre_lamina": null,
+      "tipo": "nucleo",
+      "vertices": [
+        [
+          13.73,
+          14.37
+        ],
+        [
+          14.52,
+          10.04
+        ],
+        [
+          17.67,
+          10.62
+        ],
+        [
+          16.87,
+          14.95
+        ]
+      ],
+      "area_m2": 14.08,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P01",
+          "centro": [
+            13.9,
+            13.29
+          ],
+          "ancho_m": 0.75,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-HALL",
+          "muro": [
+            [
+              13.83,
+              13.66
+            ],
+            [
+              13.97,
+              12.92
+            ]
+          ]
+        },
+        {
+          "id": "N3-P03",
+          "centro": [
+            17.12,
+            13.82
+          ],
+          "ancho_m": 1.25,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-DESCANSO",
+          "muro": [
+            [
+              17.01,
+              14.43
+            ],
+            [
+              17.23,
+              13.21
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Dos tramos con huellas (treads E-O) y descanso al E (N3-DESCANSO). Acceso desde el hall por el O."
+    },
+    {
+      "codigo": "N3-DESCANSO",
+      "nombre_lamina": "DESCANSO",
+      "tipo": "circulacion",
+      "vertices": [
+        [
+          16.95,
+          14.96
+        ],
+        [
+          17.75,
+          10.59
+        ],
+        [
+          20.43,
+          11.09
+        ],
+        [
+          19.63,
+          15.46
+        ]
+      ],
+      "area_m2": 12.11,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P03",
+          "centro": [
+            17.12,
+            13.82
+          ],
+          "ancho_m": 1.25,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N3-ESCALERA",
+          "muro": [
+            [
+              17.01,
+              14.43
+            ],
+            [
+              17.23,
+              13.21
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'DESCANSO' (vuelta en U)."
+    },
+    {
+      "codigo": "N3-S03",
+      "nombre_lamina": "S-03",
+      "tipo": "sala",
+      "vertices": [
+        [
+          0.65,
+          12.06
+        ],
+        [
+          1.34,
+          8.28
+        ],
+        [
+          4.72,
+          8.9
+        ],
+        [
+          4.03,
+          12.68
+        ]
+      ],
+      "area_m2": 13.2,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P09",
+          "centro": [
+            4.9,
+            8.53
+          ],
+          "ancho_m": 0.85,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-SALATRABAJO",
+          "muro": [
+            [
+              4.83,
+              8.94
+            ],
+            [
+              4.98,
+              8.11
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'S-03'."
+    },
+    {
+      "codigo": "N3-S04",
+      "nombre_lamina": "S-04",
+      "tipo": "sala",
+      "vertices": [
+        [
+          4.16,
+          12.71
+        ],
+        [
+          4.85,
+          8.96
+        ],
+        [
+          8.17,
+          9.57
+        ],
+        [
+          7.48,
+          13.32
+        ]
+      ],
+      "area_m2": 12.87,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P08",
+          "centro": [
+            5.25,
+            9.05
+          ],
+          "ancho_m": 0.85,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-SALATRABAJO",
+          "muro": [
+            [
+              4.82,
+              8.97
+            ],
+            [
+              5.68,
+              9.13
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'S-04'. Separado de S-03 por tabique ligero en x≈727 px."
+    },
+    {
+      "codigo": "N3-S02",
+      "nombre_lamina": "S-02",
+      "tipo": "sala",
+      "vertices": [
+        [
+          1.36,
+          8.21
+        ],
+        [
+          2.24,
+          3.41
+        ],
+        [
+          5.62,
+          4.03
+        ],
+        [
+          4.74,
+          8.83
+        ]
+      ],
+      "area_m2": 16.77,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P10",
+          "centro": [
+            5.6,
+            4.54
+          ],
+          "ancho_m": 0.95,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-SALATRABAJO",
+          "muro": [
+            [
+              5.51,
+              5.02
+            ],
+            [
+              5.69,
+              4.07
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'S-02'."
+    },
+    {
+      "codigo": "N3-S01",
+      "nombre_lamina": "S-01",
+      "tipo": "sala",
+      "vertices": [
+        [
+          2.25,
+          3.35
+        ],
+        [
+          2.49,
+          2.01
+        ],
+        [
+          5.87,
+          2.63
+        ],
+        [
+          5.63,
+          3.97
+        ]
+      ],
+      "area_m2": 4.68,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P11",
+          "centro": [
+            5.77,
+            3.59
+          ],
+          "ancho_m": 0.85,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-SALATRABAJO",
+          "muro": [
+            [
+              5.7,
+              4.0
+            ],
+            [
+              5.85,
+              3.18
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'S-01'."
+    },
+    {
+      "codigo": "N3-SALATRABAJO",
+      "nombre_lamina": "SALA DE TRABAJO PARA ESTUDIANTES",
+      "tipo": "sala",
+      "vertices": [
+        [
+          5.02,
+          8.92
+        ],
+        [
+          6.13,
+          2.89
+        ],
+        [
+          8.81,
+          3.39
+        ],
+        [
+          7.7,
+          9.41
+        ]
+      ],
+      "area_m2": 16.7,
+      "aforo_lamina": 24,
+      "puertas": [
+        {
+          "id": "N3-P06",
+          "centro": [
+            8.06,
+            8.0
+          ],
+          "ancho_m": 1.15,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-R05",
+          "muro": [
+            [
+              7.96,
+              8.57
+            ],
+            [
+              8.17,
+              7.43
+            ]
+          ]
+        },
+        {
+          "id": "N3-P08",
+          "centro": [
+            5.25,
+            9.05
+          ],
+          "ancho_m": 0.85,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-S04",
+          "muro": [
+            [
+              4.82,
+              8.97
+            ],
+            [
+              5.68,
+              9.13
+            ]
+          ]
+        },
+        {
+          "id": "N3-P09",
+          "centro": [
+            4.9,
+            8.53
+          ],
+          "ancho_m": 0.85,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-S03",
+          "muro": [
+            [
+              4.83,
+              8.94
+            ],
+            [
+              4.98,
+              8.11
+            ]
+          ]
+        },
+        {
+          "id": "N3-P10",
+          "centro": [
+            5.6,
+            4.54
+          ],
+          "ancho_m": 0.95,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-S02",
+          "muro": [
+            [
+              5.51,
+              5.02
+            ],
+            [
+              5.69,
+              4.07
+            ]
+          ]
+        },
+        {
+          "id": "N3-P11",
+          "centro": [
+            5.77,
+            3.59
+          ],
+          "ancho_m": 0.85,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-S01",
+          "muro": [
+            [
+              5.7,
+              4.0
+            ],
+            [
+              5.85,
+              3.18
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SALA DE TRABAJO PARA ESTUDIANTES' y '(CAPACIDAD DE AFORO 24 PERS.)'. Sub-zona S-01..S-04 fuera de este recinto (ver notas de N3-S0x)."
+    },
+    {
+      "codigo": "N3-OFICINA",
+      "nombre_lamina": null,
+      "tipo": "oficina",
+      "vertices": [
+        [
+          14.42,
+          9.78
+        ],
+        [
+          15.42,
+          4.31
+        ],
+        [
+          17.74,
+          4.73
+        ],
+        [
+          16.73,
+          10.21
+        ]
+      ],
+      "area_m2": 13.1,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P07",
+          "centro": [
+            14.4,
+            9.39
+          ],
+          "ancho_m": 0.9,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-R05",
+          "muro": [
+            [
+              14.32,
+              9.84
+            ],
+            [
+              14.49,
+              8.93
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Oficina sin rótulo al S del hall. Contiene subrectángulo de mobiliario (x 1570-1680, y 2060-2190 px). Inferido."
+    },
+    {
+      "codigo": "N3-R05",
+      "nombre_lamina": null,
+      "tipo": "otro",
+      "vertices": [
+        [
+          8.42,
+          8.68
+        ],
+        [
+          9.45,
+          3.06
+        ],
+        [
+          15.32,
+          4.14
+        ],
+        [
+          14.28,
+          9.76
+        ]
+      ],
+      "area_m2": 34.08,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N3-P06",
+          "centro": [
+            8.06,
+            8.0
+          ],
+          "ancho_m": 1.15,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-SALATRABAJO",
+          "muro": [
+            [
+              7.96,
+              8.57
+            ],
+            [
+              8.17,
+              7.43
+            ]
+          ]
+        },
+        {
+          "id": "N3-P07",
+          "centro": [
+            14.4,
+            9.39
+          ],
+          "ancho_m": 0.9,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N3-OFICINA",
+          "muro": [
+            [
+              14.32,
+              9.84
+            ],
+            [
+              14.49,
+              8.93
+            ]
+          ]
+        },
+        {
+          "id": "N3-P14",
+          "centro": [
+            9.98,
+            2.95
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              9.61,
+              2.89
+            ],
+            [
+              10.34,
+              3.02
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo. Límites parciales en el lado E; uso no identificado.",
+      "funcion_inferida": "ámbito sin uso identificado (barras de mobiliario en y≈2265-2310 px)"
+    },
+    {
+      "codigo": "N3-R06",
+      "nombre_lamina": null,
+      "tipo": "otro",
+      "vertices": [
+        [
+          2.33,
+          1.89
+        ],
+        [
+          2.69,
+          -0.08
+        ],
+        [
+          9.71,
+          1.21
+        ],
+        [
+          9.35,
+          3.18
+        ]
+      ],
+      "area_m2": 14.29,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo. Trazos finos y bordes parciales al SO, equivalente a N2-R04. Uso no identificado; posible patio o área de servicio, no confirmado."
+    }
+  ],
+  "exteriores": [
+    {
+      "codigo": "N3-EXT01",
+      "nombre_lamina": null,
+      "tipo": "exterior",
+      "vertices": [
+        [
+          3.6,
+          -0.2
+        ],
+        [
+          3.68,
+          -0.66
+        ],
+        [
+          8.87,
+          0.3
+        ],
+        [
+          8.79,
+          0.75
+        ]
+      ],
+      "area_m2": 2.44,
+      "notas": "Trazo en U de líneas finas al S del edificio (equivalente a N2-EXT01). Sin rótulo; no confirmado."
+    }
+  ],
+  "rotulos_leidos": [
+    "MAPA DE RIESGOS - ING. DE SISTEMAS",
+    "GABINETE",
+    "RACK",
+    "RACK",
+    "RACK",
+    "SS.HH. VARONES",
+    "SS.HH. DAMAS",
+    "SS.HH. DOCENTES",
+    "HALL DE CIRCULACION",
+    "DESCANSO",
+    "S-03",
+    "S-04",
+    "S-02",
+    "S-01",
+    "SALA DE TRABAJO PARA ESTUDIANTES",
+    "(CAPACIDAD DE AFORO 24 PERS.)"
+  ],
+  "pendientes": [
+    "Oficina sin rótulo (N3-OFICINA) y N3-R05: nombre no leído; no se inventa.",
+    "N3-R02 (cuarto de racks) sin rótulo de recinto; los textos RACK son de equipos.",
+    "N3-R01 y N3-R03: uso de laboratorio inferido (trama de puestos), no rotulado.",
+    "Puertas: P01..P03 de la primera pasada; P04..P14 de la segunda pasada sobre fotos originales. P12 y P13 son vanos sin hoja visible (ancho ±0.05 m).",
+    "N3-GABINETE: límite con R03 sin muro dibujado ni arco visible; no se agrega puerta.",
+    "N3-R02: arco de hoja en el ángulo NE (x≈1922–1984, y≈336) sin recinto de destino inequívoco (muro norte macizo, cuarto DUCTO al E); no agregado.",
+    "N3-R06: bordes finos sin muro ni arco visible; no se agrega puerta.",
+    "N3-P14 (R05 a EXTERIOR): destino supuesto como exterior por el patio del sur; no confirmado.",
+    "N3-R05: barras de mobiliario sin uso identificado.",
+    "Franja de muros/ducto E (x≈2052-2076 px) tratada como muro/ducto, no como recinto.",
+    "N3-R06 (área SO, bordes finos) con uso no determinado, igual que N2-R04.",
+    "sin puerta visible tras segunda pasada: N3-GABINETE",
+    "sin puerta visible tras segunda pasada: N3-R02",
+    "sin puerta visible tras segunda pasada: N3-R06"
+  ],
+  "autocontrol": {
+    "contorno_m2": 503.98,
+    "perimetro_contorno_m": 110.37,
+    "suma_recintos_m2": 450.21,
+    "diferencia_contorno_menos_recintos_m2": 53.77,
+    "resto_sin_recinto_ni_ducto_m2": 50.98,
+    "muro_exterior_teorico_m2": 30.9,
+    "muros_interiores_y_relleno_m2": 15.1,
+    "huecos_sin_recinto": [
+      {
+        "area_m2": 0.32,
+        "centro_m": [
+          19.46,
+          21.14
+        ],
+        "bbox_px": [
+          2032,
+          1030,
+          2096,
+          1062
+        ]
+      },
+      {
+        "area_m2": 0.92,
+        "centro_m": [
+          14.81,
+          14.78
+        ],
+        "bbox_px": [
+          1508,
+          1466,
+          1700,
+          1497
+        ]
+      },
+      {
+        "area_m2": 3.74,
+        "centro_m": [
+          8.55,
+          6.42
+        ],
+        "bbox_px": [
+          965,
+          1797,
+          1020,
+          2318
+        ]
+      }
+    ],
+    "solapes_mayores_a_0.05_m2": [],
+    "fuera_de_contorno_m2": {},
+    "rotulos_sin_recinto": [],
+    "puertas": {
+      "n_puertas": 14,
+      "ids": [
+        "N3-P01",
+        "N3-P02",
+        "N3-P03",
+        "N3-P04",
+        "N3-P05",
+        "N3-P06",
+        "N3-P07",
+        "N3-P08",
+        "N3-P09",
+        "N3-P10",
+        "N3-P11",
+        "N3-P12",
+        "N3-P13",
+        "N3-P14"
+      ],
+      "recintos_sin_puerta": [
+        "N3-GABINETE",
+        "N3-R02",
+        "N3-R06"
+      ],
+      "reciprocidad_errores": [],
+      "anchos_fuera_0.70_3.00_m": [],
+      "inalcanzables_desde_escalera": [
+        "N3-GABINETE",
+        "N3-R02",
+        "N3-S03",
+        "N3-S04",
+        "N3-S02",
+        "N3-S01",
+        "N3-SALATRABAJO",
+        "N3-OFICINA",
+        "N3-R05",
+        "N3-R06"
+      ]
+    }
+  }
+}

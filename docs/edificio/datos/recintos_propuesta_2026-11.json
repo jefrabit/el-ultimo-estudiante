@@ -1,0 +1,3872 @@
+{
+  "nota": "DERIVADO de 05 (geometría, áreas), 11 §6 (puertas, confianza) y 02 §1 (oficial). Fuente única: los markdown. Regenerar con extraer.py.",
+  "total": 55,
+  "recintos": [
+    {
+      "codigo": "SS-1",
+      "nombre": "Escalera principal",
+      "codigo_propuesto": "SS-E",
+      "nivel": "SS",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 12.76,
+      "area_declarada_11_m2": 12.76,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "SS-7",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            13.0,
+            9.9
+          ],
+          [
+            15.9,
+            9.9
+          ],
+          [
+            15.9,
+            14.3
+          ],
+          [
+            13.0,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          9.9
+        ],
+        [
+          15.9,
+          9.9
+        ],
+        [
+          15.9,
+          14.3
+        ],
+        [
+          13.0,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-22",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "SS-2",
+      "nombre": "Ascensor (hueco y cabina)",
+      "codigo_propuesto": "SS-A",
+      "nivel": "SS",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 3.6,
+      "area_declarada_11_m2": 3.6,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "SS-7",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            16.4,
+            12.5
+          ],
+          [
+            18.4,
+            12.5
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.4,
+          12.5
+        ],
+        [
+          18.4,
+          12.5
+        ],
+        [
+          18.4,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-23",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "SS-3",
+      "nombre": "Ducto de instalaciones",
+      "codigo_propuesto": "SS-D",
+      "nivel": "SS",
+      "tipo": "instalaciones",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 5.06,
+      "area_declarada_11_m2": 5.06,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            16.0,
+            10.2
+          ],
+          [
+            18.2,
+            10.2
+          ],
+          [
+            18.2,
+            12.5
+          ],
+          [
+            16.0,
+            12.5
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.0,
+          10.2
+        ],
+        [
+          18.2,
+          10.2
+        ],
+        [
+          18.2,
+          12.5
+        ],
+        [
+          16.0,
+          12.5
+        ]
+      ],
+      "refs": [
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "SS-4",
+      "nombre": "Playa de estacionamiento",
+      "codigo_propuesto": "SS-4",
+      "nivel": "SS",
+      "tipo": "estacionamiento",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 181.53,
+      "area_declarada_11_m2": 181.53,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "exterior",
+          "ancho_m": 2.6
+        },
+        {
+          "hacia": "SS-5",
+          "ancho_m": 2.6
+        },
+        {
+          "hacia": "SS-6",
+          "ancho_m": 0.9
+        },
+        {
+          "hacia": "SS-7",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (4.4 m), norte (4.2 m), sur (12.5 m), oeste (4.7 m)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            4.2,
+            0.3
+          ],
+          [
+            12.5,
+            0.3
+          ],
+          [
+            12.5,
+            5.0
+          ],
+          [
+            4.2,
+            5.0
+          ]
+        ],
+        [
+          [
+            3.4,
+            5.0
+          ],
+          [
+            9.0,
+            5.0
+          ],
+          [
+            9.0,
+            18.2
+          ],
+          [
+            3.4,
+            18.2
+          ]
+        ],
+        [
+          [
+            18.4,
+            10.1
+          ],
+          [
+            22.6,
+            10.1
+          ],
+          [
+            22.6,
+            17.6
+          ],
+          [
+            18.4,
+            17.6
+          ]
+        ],
+        [
+          [
+            8.9,
+            20.4
+          ],
+          [
+            18.6,
+            20.4
+          ],
+          [
+            18.6,
+            24.8
+          ],
+          [
+            12.0,
+            24.8
+          ],
+          [
+            12.0,
+            23.0
+          ],
+          [
+            8.9,
+            23.0
+          ]
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "SS-5",
+      "nombre": "Ingreso vehicular y maniobra interior",
+      "codigo_propuesto": "SS-5",
+      "nivel": "SS",
+      "tipo": "estacionamiento",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 7.14,
+      "area_declarada_11_m2": 7.14,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "SS-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (1.4 m), sur (5.1 m)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            12.5,
+            0.6
+          ],
+          [
+            17.6,
+            0.6
+          ],
+          [
+            17.6,
+            2.0
+          ],
+          [
+            12.5,
+            2.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          12.5,
+          0.6
+        ],
+        [
+          17.6,
+          0.6
+        ],
+        [
+          17.6,
+          2.0
+        ],
+        [
+          12.5,
+          2.0
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "SS-6",
+      "nombre": "Depósito",
+      "codigo_propuesto": "SS-6",
+      "nivel": "SS",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 15.4,
+      "area_declarada_11_m2": 15.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "SS-4",
+          "ancho_m": 0.9
+        },
+        {
+          "hacia": "SS-7",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            4.0,
+            18.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            11.0,
+            20.4
+          ],
+          [
+            4.0,
+            20.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.0,
+          18.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          11.0,
+          20.4
+        ],
+        [
+          4.0,
+          20.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "SS-7",
+      "nombre": "Pasillo de acceso a núcleo (SS)",
+      "codigo_propuesto": "SS-P",
+      "nivel": "SS",
+      "tipo": "circulacion",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 49.0,
+      "area_declarada_11_m2": 49.0,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "SS-1",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "SS-2",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "SS-4",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "SS-6",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "SS-8",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (2.0 m)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            11.0,
+            6.0
+          ],
+          [
+            13.0,
+            6.0
+          ],
+          [
+            13.0,
+            18.4
+          ],
+          [
+            11.0,
+            18.4
+          ]
+        ],
+        [
+          [
+            11.0,
+            18.4
+          ],
+          [
+            19.0,
+            18.4
+          ],
+          [
+            19.0,
+            20.4
+          ],
+          [
+            11.0,
+            20.4
+          ]
+        ],
+        [
+          [
+            16.4,
+            14.3
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            18.4,
+            18.4
+          ],
+          [
+            16.4,
+            18.4
+          ]
+        ]
+      ],
+      "refs": [
+        "P-04",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "SS-8",
+      "nombre": "Cuarto de instalaciones (bombeo, tablero)",
+      "codigo_propuesto": "SS-I",
+      "nivel": "SS",
+      "tipo": "instalaciones",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 13.94,
+      "area_declarada_11_m2": 13.94,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "SS-7",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §3; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            13.0,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ],
+          [
+            16.4,
+            18.4
+          ],
+          [
+            13.0,
+            18.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ],
+        [
+          16.4,
+          18.4
+        ],
+        [
+          13.0,
+          18.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N1-4",
+      "nombre": "Pasillo principal N1",
+      "codigo_propuesto": "P-N1",
+      "nivel": "N1",
+      "tipo": "circulacion",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 49.0,
+      "area_declarada_11_m2": 49.0,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N1-C1",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-C2",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-7",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-9",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-B",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-8",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-6",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-A",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (2.0 m)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            11.0,
+            6.0
+          ],
+          [
+            13.0,
+            6.0
+          ],
+          [
+            13.0,
+            18.4
+          ],
+          [
+            11.0,
+            18.4
+          ]
+        ],
+        [
+          [
+            11.0,
+            18.4
+          ],
+          [
+            19.0,
+            18.4
+          ],
+          [
+            19.0,
+            20.4
+          ],
+          [
+            11.0,
+            20.4
+          ]
+        ],
+        [
+          [
+            16.4,
+            14.3
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            18.4,
+            18.4
+          ],
+          [
+            16.4,
+            18.4
+          ]
+        ]
+      ],
+      "refs": [
+        "C-26",
+        "P-04",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N1-6",
+      "nombre": "Aula 101 (nombre de propuesta)",
+      "codigo_propuesto": "101",
+      "nivel": "N1",
+      "tipo": "aula",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 37.1,
+      "area_declarada_11_m2": 37.1,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N1-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (4.4 m)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (2 aulas / control de sonido y video; número de aula Supuesto) · Supuesto (planta y medidas)",
+      "partes": [
+        [
+          [
+            8.9,
+            20.4
+          ],
+          [
+            18.6,
+            20.4
+          ],
+          [
+            18.6,
+            24.8
+          ],
+          [
+            12.0,
+            24.8
+          ],
+          [
+            12.0,
+            23.0
+          ],
+          [
+            8.9,
+            23.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.9,
+          20.4
+        ],
+        [
+          18.6,
+          20.4
+        ],
+        [
+          18.6,
+          24.8
+        ],
+        [
+          12.0,
+          24.8
+        ],
+        [
+          12.0,
+          23.0
+        ],
+        [
+          8.9,
+          23.0
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N1-7",
+      "nombre": "Hall de ingreso (vestíbulo)",
+      "codigo_propuesto": "101-H",
+      "nivel": "N1",
+      "tipo": "circulacion",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 46.17,
+      "area_declarada_11_m2": 46.17,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "exterior",
+          "ancho_m": 1.8
+        },
+        {
+          "hacia": "N1-9",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-9",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sur (8.1 m), oeste (5.7 m)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Medido en foto (existencia del vestíbulo, letras, placa AULA MAGNA, puertas, señalética) · Supuesto (planta y medidas) · Inferido (posición respecto al frontis)",
+      "partes": [
+        [
+          [
+            4.2,
+            0.3
+          ],
+          [
+            12.3,
+            0.3
+          ],
+          [
+            12.3,
+            6.0
+          ],
+          [
+            4.2,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.2,
+          0.3
+        ],
+        [
+          12.3,
+          0.3
+        ],
+        [
+          12.3,
+          6.0
+        ],
+        [
+          4.2,
+          6.0
+        ]
+      ],
+      "refs": [
+        "C-14",
+        "P-04",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N1-8",
+      "nombre": "SS.HH. (varones / mujeres)",
+      "codigo_propuesto": "SSHH-N1",
+      "nivel": "N1",
+      "tipo": "sshh",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 13.94,
+      "area_declarada_11_m2": 13.94,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N1-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            13.0,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ],
+          [
+            16.4,
+            18.4
+          ],
+          [
+            13.0,
+            18.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ],
+        [
+          16.4,
+          18.4
+        ],
+        [
+          13.0,
+          18.4
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "C-25"
+      ]
+    },
+    {
+      "codigo": "N1-9",
+      "nombre": "Sala de conferencias - Aula Magna",
+      "codigo_propuesto": "AM-101",
+      "nivel": "N1",
+      "tipo": "auditorio",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 97.6,
+      "area_declarada_11_m2": 97.6,
+      "altura_libre_11_m": 3.5,
+      "puertas": [
+        {
+          "hacia": "N1-7",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N1-7",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (sala de conferencias con control de sonido y video) · Medido en foto (placa AULA MAGNA en puerta) · Inferido (asignación de la placa a esta sala y ubicación) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            3.0,
+            6.0
+          ],
+          [
+            11.0,
+            6.0
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            3.0,
+            18.2
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          3.0,
+          6.0
+        ],
+        [
+          11.0,
+          6.0
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          3.0,
+          18.2
+        ]
+      ],
+      "refs": [
+        "C-26",
+        "C-14",
+        "P-08"
+      ]
+    },
+    {
+      "codigo": "N1-A",
+      "nombre": "Aula 102 (nombre de propuesta)",
+      "codigo_propuesto": "102",
+      "nivel": "N1",
+      "tipo": "aula",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 31.5,
+      "area_declarada_11_m2": 31.5,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N1-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "norte (4.2 m), sur (4.2 m)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (2 aulas / control de sonido y video; número de aula Supuesto) · Supuesto (planta y medidas)",
+      "partes": [
+        [
+          [
+            18.4,
+            10.1
+          ],
+          [
+            22.6,
+            10.1
+          ],
+          [
+            22.6,
+            17.6
+          ],
+          [
+            18.4,
+            17.6
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          18.4,
+          10.1
+        ],
+        [
+          22.6,
+          10.1
+        ],
+        [
+          22.6,
+          17.6
+        ],
+        [
+          18.4,
+          17.6
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N1-B",
+      "nombre": "Cabina de sonido y video",
+      "codigo_propuesto": "AM-C",
+      "nivel": "N1",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 15.4,
+      "area_declarada_11_m2": 15.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N1-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (2 aulas / control de sonido y video; número de aula Supuesto) · Supuesto (planta y medidas)",
+      "partes": [
+        [
+          [
+            4.0,
+            18.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            11.0,
+            20.4
+          ],
+          [
+            4.0,
+            20.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.0,
+          18.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          11.0,
+          20.4
+        ],
+        [
+          4.0,
+          20.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N1-C1",
+      "nombre": "Escalera principal (2 tramos de 10 contrapasos)",
+      "codigo_propuesto": "ESC",
+      "nivel": "N1",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 12.76,
+      "area_declarada_11_m2": 12.76,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N1-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            13.0,
+            9.9
+          ],
+          [
+            15.9,
+            9.9
+          ],
+          [
+            15.9,
+            14.3
+          ],
+          [
+            13.0,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          9.9
+        ],
+        [
+          15.9,
+          9.9
+        ],
+        [
+          15.9,
+          14.3
+        ],
+        [
+          13.0,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-22",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N1-C2",
+      "nombre": "Ascensor (hueco)",
+      "codigo_propuesto": "ASC",
+      "nivel": "N1",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 3.6,
+      "area_declarada_11_m2": 3.6,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N1-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.4,
+            12.5
+          ],
+          [
+            18.4,
+            12.5
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.4,
+          12.5
+        ],
+        [
+          18.4,
+          12.5
+        ],
+        [
+          18.4,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-23",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N1-C3",
+      "nombre": "Ducto de instalaciones",
+      "codigo_propuesto": "DUC",
+      "nivel": "N1",
+      "tipo": "instalaciones",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 5.06,
+      "area_declarada_11_m2": 5.06,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §4; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.0,
+            10.2
+          ],
+          [
+            18.2,
+            10.2
+          ],
+          [
+            18.2,
+            12.5
+          ],
+          [
+            16.0,
+            12.5
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.0,
+          10.2
+        ],
+        [
+          18.2,
+          10.2
+        ],
+        [
+          18.2,
+          12.5
+        ],
+        [
+          16.0,
+          12.5
+        ]
+      ],
+      "refs": [
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N2-4",
+      "nombre": "Pasillo principal N2",
+      "codigo_propuesto": "P-N2",
+      "nivel": "N2",
+      "tipo": "circulacion",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 63.4,
+      "area_declarada_11_m2": 63.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-C1",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-C2",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-6",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-5",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-A",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-B",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-C",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-7",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N2-9",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (2.0 m), oeste (1.8 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            11.0,
+            6.0
+          ],
+          [
+            13.0,
+            6.0
+          ],
+          [
+            13.0,
+            18.4
+          ],
+          [
+            11.0,
+            18.4
+          ]
+        ],
+        [
+          [
+            3.0,
+            6.0
+          ],
+          [
+            11.0,
+            6.0
+          ],
+          [
+            11.0,
+            7.8
+          ],
+          [
+            3.0,
+            7.8
+          ]
+        ],
+        [
+          [
+            11.0,
+            18.4
+          ],
+          [
+            19.0,
+            18.4
+          ],
+          [
+            19.0,
+            20.4
+          ],
+          [
+            11.0,
+            20.4
+          ]
+        ],
+        [
+          [
+            16.4,
+            14.3
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            18.4,
+            18.4
+          ],
+          [
+            16.4,
+            18.4
+          ]
+        ]
+      ],
+      "refs": [
+        "P-04",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N2-5",
+      "nombre": "Sala de trabajo de estudiantes",
+      "codigo_propuesto": "201",
+      "nivel": "N2",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 45.89,
+      "area_declarada_11_m2": 45.89,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 1.0
+        }
+      ],
+      "fachadas": "oeste (5.3 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            2.6,
+            7.8
+          ],
+          [
+            11.0,
+            7.8
+          ],
+          [
+            11.0,
+            13.0
+          ],
+          [
+            1.75,
+            13.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          2.6,
+          7.8
+        ],
+        [
+          11.0,
+          7.8
+        ],
+        [
+          11.0,
+          13.0
+        ],
+        [
+          1.75,
+          13.0
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N2-6",
+      "nombre": "Oficina de Acreditación",
+      "codigo_propuesto": "202",
+      "nivel": "N2",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 21.66,
+      "area_declarada_11_m2": 21.66,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "sur (3.8 m), oeste (5.7 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            4.2,
+            0.3
+          ],
+          [
+            8.0,
+            0.3
+          ],
+          [
+            8.0,
+            6.0
+          ],
+          [
+            4.2,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.2,
+          0.3
+        ],
+        [
+          8.0,
+          0.3
+        ],
+        [
+          8.0,
+          6.0
+        ],
+        [
+          4.2,
+          6.0
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N2-7",
+      "nombre": "Depósito",
+      "codigo_propuesto": "203",
+      "nivel": "N2",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 15.4,
+      "area_declarada_11_m2": 15.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            4.0,
+            18.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            11.0,
+            20.4
+          ],
+          [
+            4.0,
+            20.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.0,
+          18.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          11.0,
+          20.4
+        ],
+        [
+          4.0,
+          20.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N2-9",
+      "nombre": "SS.HH. (varones / mujeres)",
+      "codigo_propuesto": "SSHH-N2",
+      "nivel": "N2",
+      "tipo": "sshh",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 13.94,
+      "area_declarada_11_m2": 13.94,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            13.0,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ],
+          [
+            16.4,
+            18.4
+          ],
+          [
+            13.0,
+            18.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ],
+        [
+          16.4,
+          18.4
+        ],
+        [
+          13.0,
+          18.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N2-A",
+      "nombre": "Laboratorio de Inteligencia Artificial",
+      "codigo_propuesto": "L-201",
+      "nivel": "N2",
+      "tipo": "laboratorio",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 48.5,
+      "area_declarada_11_m2": 48.5,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "oeste (5.1 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (nombre) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            1.8,
+            13.2
+          ],
+          [
+            11.0,
+            13.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            0.8,
+            18.2
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          1.8,
+          13.2
+        ],
+        [
+          11.0,
+          13.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          0.8,
+          18.2
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N2-B",
+      "nombre": "Laboratorio de Sistemas Informáticos",
+      "codigo_propuesto": "L-202",
+      "nivel": "N2",
+      "tipo": "laboratorio",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 31.5,
+      "area_declarada_11_m2": 31.5,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "norte (4.2 m), sur (4.2 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (nombre) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            18.4,
+            10.1
+          ],
+          [
+            22.6,
+            10.1
+          ],
+          [
+            22.6,
+            17.6
+          ],
+          [
+            18.4,
+            17.6
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          18.4,
+          10.1
+        ],
+        [
+          22.6,
+          10.1
+        ],
+        [
+          22.6,
+          17.6
+        ],
+        [
+          18.4,
+          17.6
+        ]
+      ],
+      "refs": [
+        "P-07",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N2-C",
+      "nombre": "Data center (laboratorio de sistemas informáticos)",
+      "codigo_propuesto": "DC-201",
+      "nivel": "N2",
+      "tipo": "laboratorio",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 37.1,
+      "area_declarada_11_m2": 37.1,
+      "altura_libre_11_m": 3.0,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "este (4.4 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (nombre) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            8.9,
+            20.4
+          ],
+          [
+            18.6,
+            20.4
+          ],
+          [
+            18.6,
+            24.8
+          ],
+          [
+            12.0,
+            24.8
+          ],
+          [
+            12.0,
+            23.0
+          ],
+          [
+            8.9,
+            23.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.9,
+          20.4
+        ],
+        [
+          18.6,
+          20.4
+        ],
+        [
+          18.6,
+          24.8
+        ],
+        [
+          12.0,
+          24.8
+        ],
+        [
+          12.0,
+          23.0
+        ],
+        [
+          8.9,
+          23.0
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "P-07",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N2-C1",
+      "nombre": "Escalera principal (2 tramos de 10 contrapasos)",
+      "codigo_propuesto": "ESC",
+      "nivel": "N2",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 12.76,
+      "area_declarada_11_m2": 12.76,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            13.0,
+            9.9
+          ],
+          [
+            15.9,
+            9.9
+          ],
+          [
+            15.9,
+            14.3
+          ],
+          [
+            13.0,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          9.9
+        ],
+        [
+          15.9,
+          9.9
+        ],
+        [
+          15.9,
+          14.3
+        ],
+        [
+          13.0,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-22",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N2-C2",
+      "nombre": "Ascensor (hueco)",
+      "codigo_propuesto": "ASC",
+      "nivel": "N2",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 3.6,
+      "area_declarada_11_m2": 3.6,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N2-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.4,
+            12.5
+          ],
+          [
+            18.4,
+            12.5
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.4,
+          12.5
+        ],
+        [
+          18.4,
+          12.5
+        ],
+        [
+          18.4,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-23",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N2-C3",
+      "nombre": "Ducto de instalaciones",
+      "codigo_propuesto": "DUC",
+      "nivel": "N2",
+      "tipo": "instalaciones",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 5.06,
+      "area_declarada_11_m2": 5.06,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.0,
+            10.2
+          ],
+          [
+            18.2,
+            10.2
+          ],
+          [
+            18.2,
+            12.5
+          ],
+          [
+            16.0,
+            12.5
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.0,
+          10.2
+        ],
+        [
+          18.2,
+          10.2
+        ],
+        [
+          18.2,
+          12.5
+        ],
+        [
+          16.0,
+          12.5
+        ]
+      ],
+      "refs": [
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N2-V",
+      "nombre": "Vacío sobre vestíbulo (doble altura)",
+      "codigo_propuesto": "V-N2",
+      "nivel": "N2",
+      "tipo": "vacio",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 24.51,
+      "area_declarada_11_m2": 24.51,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sur (4.3 m)",
+      "fuente": "05 §5; 11 §6",
+      "confianza": "Inferido (vacío o terraza según vidrio fumé z 3.75–10.4 y alturas del frontis) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            8.0,
+            0.3
+          ],
+          [
+            12.3,
+            0.3
+          ],
+          [
+            12.3,
+            6.0
+          ],
+          [
+            8.0,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.0,
+          0.3
+        ],
+        [
+          12.3,
+          0.3
+        ],
+        [
+          12.3,
+          6.0
+        ],
+        [
+          8.0,
+          6.0
+        ]
+      ],
+      "refs": [
+        "C-17",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N3-4",
+      "nombre": "Pasillo principal N3",
+      "codigo_propuesto": "P-N3",
+      "nivel": "N3",
+      "tipo": "circulacion",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 63.4,
+      "area_declarada_11_m2": 63.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-C1",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-C2",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-6",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-T",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-5",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-9",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-A",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-8",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N3-7",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (2.0 m), oeste (1.8 m)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            11.0,
+            6.0
+          ],
+          [
+            13.0,
+            6.0
+          ],
+          [
+            13.0,
+            18.4
+          ],
+          [
+            11.0,
+            18.4
+          ]
+        ],
+        [
+          [
+            3.0,
+            6.0
+          ],
+          [
+            11.0,
+            6.0
+          ],
+          [
+            11.0,
+            7.8
+          ],
+          [
+            3.0,
+            7.8
+          ]
+        ],
+        [
+          [
+            11.0,
+            18.4
+          ],
+          [
+            19.0,
+            18.4
+          ],
+          [
+            19.0,
+            20.4
+          ],
+          [
+            11.0,
+            20.4
+          ]
+        ],
+        [
+          [
+            16.4,
+            14.3
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            18.4,
+            18.4
+          ],
+          [
+            16.4,
+            18.4
+          ]
+        ]
+      ],
+      "refs": [
+        "P-04",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N3-5",
+      "nombre": "Sala de estudiantes",
+      "codigo_propuesto": "301",
+      "nivel": "N3",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 96.46,
+      "area_declarada_11_m2": 96.46,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "oeste (10.6 m)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            2.6,
+            7.8
+          ],
+          [
+            11.0,
+            7.8
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            0.8,
+            18.2
+          ],
+          [
+            1.75,
+            13.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          2.6,
+          7.8
+        ],
+        [
+          11.0,
+          7.8
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          0.8,
+          18.2
+        ],
+        [
+          1.75,
+          13.0
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N3-6",
+      "nombre": "Oficina de Tutoría",
+      "codigo_propuesto": "302",
+      "nivel": "N3",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 21.66,
+      "area_declarada_11_m2": 21.66,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "sur (3.8 m), oeste (5.7 m)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            4.2,
+            0.3
+          ],
+          [
+            8.0,
+            0.3
+          ],
+          [
+            8.0,
+            6.0
+          ],
+          [
+            4.2,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.2,
+          0.3
+        ],
+        [
+          8.0,
+          0.3
+        ],
+        [
+          8.0,
+          6.0
+        ],
+        [
+          4.2,
+          6.0
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N3-7",
+      "nombre": "Cuarto técnico (no listado)",
+      "codigo_propuesto": "303-I",
+      "nivel": "N3",
+      "tipo": "instalaciones",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 15.4,
+      "area_declarada_11_m2": 15.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            4.0,
+            18.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            11.0,
+            20.4
+          ],
+          [
+            4.0,
+            20.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.0,
+          18.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          11.0,
+          20.4
+        ],
+        [
+          4.0,
+          20.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N3-8",
+      "nombre": "SS.HH. (varones / mujeres)",
+      "codigo_propuesto": "SSHH-N3",
+      "nivel": "N3",
+      "tipo": "sshh",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 13.94,
+      "area_declarada_11_m2": 13.94,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            13.0,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ],
+          [
+            16.4,
+            18.4
+          ],
+          [
+            13.0,
+            18.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ],
+        [
+          16.4,
+          18.4
+        ],
+        [
+          13.0,
+          18.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N3-9",
+      "nombre": "Laboratorio de Automatización y Control",
+      "codigo_propuesto": "L-301",
+      "nivel": "N3",
+      "tipo": "laboratorio",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 37.1,
+      "area_declarada_11_m2": 37.1,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (4.4 m)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (nombre) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            8.9,
+            20.4
+          ],
+          [
+            18.6,
+            20.4
+          ],
+          [
+            18.6,
+            24.8
+          ],
+          [
+            12.0,
+            24.8
+          ],
+          [
+            12.0,
+            23.0
+          ],
+          [
+            8.9,
+            23.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.9,
+          20.4
+        ],
+        [
+          18.6,
+          20.4
+        ],
+        [
+          18.6,
+          24.8
+        ],
+        [
+          12.0,
+          24.8
+        ],
+        [
+          12.0,
+          23.0
+        ],
+        [
+          8.9,
+          23.0
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N3-A",
+      "nombre": "Laboratorio de Telecomunicaciones y Seguridad de Datos",
+      "codigo_propuesto": "L-302",
+      "nivel": "N3",
+      "tipo": "laboratorio",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 31.5,
+      "area_declarada_11_m2": 31.5,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "norte (4.2 m), sur (4.2 m)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (nombre) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            18.4,
+            10.1
+          ],
+          [
+            22.6,
+            10.1
+          ],
+          [
+            22.6,
+            17.6
+          ],
+          [
+            18.4,
+            17.6
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          18.4,
+          10.1
+        ],
+        [
+          22.6,
+          10.1
+        ],
+        [
+          22.6,
+          17.6
+        ],
+        [
+          18.4,
+          17.6
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N3-C1",
+      "nombre": "Escalera principal (2 tramos de 10 contrapasos)",
+      "codigo_propuesto": "ESC",
+      "nivel": "N3",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 12.76,
+      "area_declarada_11_m2": 12.76,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            13.0,
+            9.9
+          ],
+          [
+            15.9,
+            9.9
+          ],
+          [
+            15.9,
+            14.3
+          ],
+          [
+            13.0,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          9.9
+        ],
+        [
+          15.9,
+          9.9
+        ],
+        [
+          15.9,
+          14.3
+        ],
+        [
+          13.0,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-22",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N3-C2",
+      "nombre": "Ascensor (hueco)",
+      "codigo_propuesto": "ASC",
+      "nivel": "N3",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 3.6,
+      "area_declarada_11_m2": 3.6,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.4,
+            12.5
+          ],
+          [
+            18.4,
+            12.5
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.4,
+          12.5
+        ],
+        [
+          18.4,
+          12.5
+        ],
+        [
+          18.4,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-23",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N3-C3",
+      "nombre": "Ducto de instalaciones",
+      "codigo_propuesto": "DUC",
+      "nivel": "N3",
+      "tipo": "instalaciones",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 5.06,
+      "area_declarada_11_m2": 5.06,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.0,
+            10.2
+          ],
+          [
+            18.2,
+            10.2
+          ],
+          [
+            18.2,
+            12.5
+          ],
+          [
+            16.0,
+            12.5
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.0,
+          10.2
+        ],
+        [
+          18.2,
+          10.2
+        ],
+        [
+          18.2,
+          12.5
+        ],
+        [
+          16.0,
+          12.5
+        ]
+      ],
+      "refs": [
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N3-T",
+      "nombre": "Terraza (abierta)",
+      "codigo_propuesto": "T-301",
+      "nivel": "N3",
+      "tipo": "terraza",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 24.51,
+      "area_declarada_11_m2": 24.51,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N3-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sur (4.3 m)",
+      "fuente": "05 §6; 11 §6",
+      "confianza": "Oficial (existencia de terraza) · Inferido (posición sobre el vestíbulo y la oficina de Tutoría) · Supuesto (planta, baranda)",
+      "partes": [
+        [
+          [
+            8.0,
+            0.3
+          ],
+          [
+            12.3,
+            0.3
+          ],
+          [
+            12.3,
+            6.0
+          ],
+          [
+            8.0,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.0,
+          0.3
+        ],
+        [
+          12.3,
+          0.3
+        ],
+        [
+          12.3,
+          6.0
+        ],
+        [
+          8.0,
+          6.0
+        ]
+      ],
+      "refs": [
+        "P-25",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-4",
+      "nombre": "Pasillo principal N4",
+      "codigo_propuesto": "P-N4",
+      "nivel": "N4",
+      "tipo": "circulacion",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 63.4,
+      "area_declarada_11_m2": 63.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-C1",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-C2",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-6",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-B",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-A",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-7",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-C",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-9",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-5",
+          "ancho_m": 1.2
+        },
+        {
+          "hacia": "N4-SS",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "este (2.0 m), oeste (1.8 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Supuesto (pasillos no listados en 02; P-04) · Inferido (ejes del satélite)",
+      "partes": [
+        [
+          [
+            11.0,
+            6.0
+          ],
+          [
+            13.0,
+            6.0
+          ],
+          [
+            13.0,
+            18.4
+          ],
+          [
+            11.0,
+            18.4
+          ]
+        ],
+        [
+          [
+            3.0,
+            6.0
+          ],
+          [
+            11.0,
+            6.0
+          ],
+          [
+            11.0,
+            7.8
+          ],
+          [
+            3.0,
+            7.8
+          ]
+        ],
+        [
+          [
+            11.0,
+            18.4
+          ],
+          [
+            19.0,
+            18.4
+          ],
+          [
+            19.0,
+            20.4
+          ],
+          [
+            11.0,
+            20.4
+          ]
+        ],
+        [
+          [
+            16.4,
+            14.3
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            18.4,
+            18.4
+          ],
+          [
+            16.4,
+            18.4
+          ]
+        ]
+      ],
+      "refs": [
+        "P-04",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-5",
+      "nombre": "Terraza (abierta)",
+      "codigo_propuesto": "T-401",
+      "nivel": "N4",
+      "tipo": "terraza",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 21.66,
+      "area_declarada_11_m2": 21.66,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sur (3.8 m), oeste (5.7 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia de terraza) · Inferido (posición sobre el vestíbulo y la oficina de Tutoría) · Supuesto (planta, baranda)",
+      "partes": [
+        [
+          [
+            4.2,
+            0.3
+          ],
+          [
+            8.0,
+            0.3
+          ],
+          [
+            8.0,
+            6.0
+          ],
+          [
+            4.2,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.2,
+          0.3
+        ],
+        [
+          8.0,
+          0.3
+        ],
+        [
+          8.0,
+          6.0
+        ],
+        [
+          4.2,
+          6.0
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-6",
+      "nombre": "Secretaría",
+      "codigo_propuesto": "403",
+      "nivel": "N4",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 26.13,
+      "area_declarada_11_m2": 26.13,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "oeste (5.3 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            2.6,
+            7.8
+          ],
+          [
+            7.2,
+            7.8
+          ],
+          [
+            7.2,
+            13.0
+          ],
+          [
+            1.75,
+            13.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          2.6,
+          7.8
+        ],
+        [
+          7.2,
+          7.8
+        ],
+        [
+          7.2,
+          13.0
+        ],
+        [
+          1.75,
+          13.0
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-7",
+      "nombre": "Dirección de Estudios",
+      "codigo_propuesto": "401",
+      "nivel": "N4",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 16.5,
+      "area_declarada_11_m2": 16.5,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-8",
+          "ancho_m": 0.9
+        },
+        {
+          "hacia": "N4-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "norte (2.2 m), sur (2.2 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            18.4,
+            10.1
+          ],
+          [
+            20.6,
+            10.1
+          ],
+          [
+            20.6,
+            17.6
+          ],
+          [
+            18.4,
+            17.6
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          18.4,
+          10.1
+        ],
+        [
+          20.6,
+          10.1
+        ],
+        [
+          20.6,
+          17.6
+        ],
+        [
+          18.4,
+          17.6
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-8",
+      "nombre": "Dirección de Departamento",
+      "codigo_propuesto": "402",
+      "nivel": "N4",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 15.0,
+      "area_declarada_11_m2": 15.0,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-7",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "norte (2.0 m), sur (2.0 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            20.6,
+            10.1
+          ],
+          [
+            22.6,
+            10.1
+          ],
+          [
+            22.6,
+            17.6
+          ],
+          [
+            20.6,
+            17.6
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          20.6,
+          10.1
+        ],
+        [
+          22.6,
+          10.1
+        ],
+        [
+          22.6,
+          17.6
+        ],
+        [
+          20.6,
+          17.6
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "P-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-9",
+      "nombre": "Depósito",
+      "codigo_propuesto": "407",
+      "nivel": "N4",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 15.4,
+      "area_declarada_11_m2": 15.4,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            4.0,
+            18.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            11.0,
+            20.4
+          ],
+          [
+            4.0,
+            20.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          4.0,
+          18.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          11.0,
+          20.4
+        ],
+        [
+          4.0,
+          20.4
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N4-A",
+      "nombre": "Sala de docentes",
+      "codigo_propuesto": "405",
+      "nivel": "N4",
+      "tipo": "otro",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 48.5,
+      "area_declarada_11_m2": 48.5,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 1.0
+        }
+      ],
+      "fachadas": "oeste (5.1 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            1.8,
+            13.2
+          ],
+          [
+            11.0,
+            13.2
+          ],
+          [
+            11.0,
+            18.2
+          ],
+          [
+            0.8,
+            18.2
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          1.8,
+          13.2
+        ],
+        [
+          11.0,
+          13.2
+        ],
+        [
+          11.0,
+          18.2
+        ],
+        [
+          0.8,
+          18.2
+        ]
+      ],
+      "refs": [
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-B",
+      "nombre": "Cubículos docentes",
+      "codigo_propuesto": "406",
+      "nivel": "N4",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 18.72,
+      "area_declarada_11_m2": 18.72,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            7.4,
+            7.8
+          ],
+          [
+            11.0,
+            7.8
+          ],
+          [
+            11.0,
+            13.0
+          ],
+          [
+            7.4,
+            13.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          7.4,
+          7.8
+        ],
+        [
+          11.0,
+          7.8
+        ],
+        [
+          11.0,
+          13.0
+        ],
+        [
+          7.4,
+          13.0
+        ]
+      ],
+      "refs": [
+        "C-24"
+      ]
+    },
+    {
+      "codigo": "N4-C",
+      "nombre": "Coordinación de Investigación",
+      "codigo_propuesto": "404",
+      "nivel": "N4",
+      "tipo": "oficina",
+      "oficial": true,
+      "nucleo": false,
+      "area_declarada_m2": 37.1,
+      "area_declarada_11_m2": 37.1,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 0.9
+        }
+      ],
+      "fachadas": "este (4.4 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02) · Supuesto (planta, tamaño, aforo, equipo)",
+      "partes": [
+        [
+          [
+            8.9,
+            20.4
+          ],
+          [
+            18.6,
+            20.4
+          ],
+          [
+            18.6,
+            24.8
+          ],
+          [
+            12.0,
+            24.8
+          ],
+          [
+            12.0,
+            23.0
+          ],
+          [
+            8.9,
+            23.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.9,
+          20.4
+        ],
+        [
+          18.6,
+          20.4
+        ],
+        [
+          18.6,
+          24.8
+        ],
+        [
+          12.0,
+          24.8
+        ],
+        [
+          12.0,
+          23.0
+        ],
+        [
+          8.9,
+          23.0
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "A-29"
+      ]
+    },
+    {
+      "codigo": "N4-C1",
+      "nombre": "Escalera principal (2 tramos de 10 contrapasos)",
+      "codigo_propuesto": "ESC",
+      "nivel": "N4",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 12.76,
+      "area_declarada_11_m2": 12.76,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            13.0,
+            9.9
+          ],
+          [
+            15.9,
+            9.9
+          ],
+          [
+            15.9,
+            14.3
+          ],
+          [
+            13.0,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          9.9
+        ],
+        [
+          15.9,
+          9.9
+        ],
+        [
+          15.9,
+          14.3
+        ],
+        [
+          13.0,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-22",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N4-C2",
+      "nombre": "Ascensor (hueco)",
+      "codigo_propuesto": "ASC",
+      "nivel": "N4",
+      "tipo": "nucleo",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 3.6,
+      "area_declarada_11_m2": 3.6,
+      "altura_libre_11_m": null,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 1.2
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.4,
+            12.5
+          ],
+          [
+            18.4,
+            12.5
+          ],
+          [
+            18.4,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.4,
+          12.5
+        ],
+        [
+          18.4,
+          12.5
+        ],
+        [
+          18.4,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ]
+      ],
+      "refs": [
+        "C-23",
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N4-C3",
+      "nombre": "Ducto de instalaciones",
+      "codigo_propuesto": "DUC",
+      "nivel": "N4",
+      "tipo": "instalaciones",
+      "oficial": true,
+      "nucleo": true,
+      "area_declarada_m2": 5.06,
+      "area_declarada_11_m2": 5.06,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (escaleras, ducto de ascensor, ducto) · Inferido (núcleo sobre la azotea y la cota de equipos del satélite) · Supuesto (planta, medidas)",
+      "partes": [
+        [
+          [
+            16.0,
+            10.2
+          ],
+          [
+            18.2,
+            10.2
+          ],
+          [
+            18.2,
+            12.5
+          ],
+          [
+            16.0,
+            12.5
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          16.0,
+          10.2
+        ],
+        [
+          18.2,
+          10.2
+        ],
+        [
+          18.2,
+          12.5
+        ],
+        [
+          16.0,
+          12.5
+        ]
+      ],
+      "refs": [
+        "C-20",
+        "P-05"
+      ]
+    },
+    {
+      "codigo": "N4-SS",
+      "nombre": "SS.HH. (no listado en N4)",
+      "codigo_propuesto": "SSHH-N4",
+      "nivel": "N4",
+      "tipo": "sshh",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 13.94,
+      "area_declarada_11_m2": 13.94,
+      "altura_libre_11_m": 2.7,
+      "puertas": [
+        {
+          "hacia": "N4-4",
+          "ancho_m": 0.8
+        }
+      ],
+      "fachadas": "sin fachada (interior)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Oficial (existencia según 02; uso y dimensiones Supuesto) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            13.0,
+            14.3
+          ],
+          [
+            16.4,
+            14.3
+          ],
+          [
+            16.4,
+            18.4
+          ],
+          [
+            13.0,
+            18.4
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          13.0,
+          14.3
+        ],
+        [
+          16.4,
+          14.3
+        ],
+        [
+          16.4,
+          18.4
+        ],
+        [
+          13.0,
+          18.4
+        ]
+      ],
+      "refs": [
+        "C-24",
+        "P-06"
+      ]
+    },
+    {
+      "codigo": "N4-V",
+      "nombre": "Cubierta libre sobre terraza N3 (sin forjado)",
+      "codigo_propuesto": "V-N4",
+      "nivel": "N4",
+      "tipo": "vacio",
+      "oficial": false,
+      "nucleo": false,
+      "area_declarada_m2": 24.51,
+      "area_declarada_11_m2": 24.51,
+      "altura_libre_11_m": null,
+      "puertas": [],
+      "fachadas": "sur (4.3 m)",
+      "fuente": "05 §7; 11 §6",
+      "confianza": "Inferido (vacío o terraza según vidrio fumé z 3.75–10.4 y alturas del frontis) · Supuesto (planta)",
+      "partes": [
+        [
+          [
+            8.0,
+            0.3
+          ],
+          [
+            12.3,
+            0.3
+          ],
+          [
+            12.3,
+            6.0
+          ],
+          [
+            8.0,
+            6.0
+          ]
+        ]
+      ],
+      "vertices": [
+        [
+          8.0,
+          0.3
+        ],
+        [
+          12.3,
+          0.3
+        ],
+        [
+          12.3,
+          6.0
+        ],
+        [
+          8.0,
+          6.0
+        ]
+      ],
+      "refs": [
+        "P-06",
+        "A-29"
+      ]
+    }
+  ]
+}

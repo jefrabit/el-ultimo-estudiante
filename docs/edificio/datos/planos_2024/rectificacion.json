@@ -1,0 +1,744 @@
+{
+  "metodo": "Líneas de muro (4 lados del rectángulo de referencia) refinadas con LSD cerca de guías visuales; esquinas = intersecciones; homografía a rectángulo de lados medios.",
+  "guias_nota": "Guías leídas visualmente sobre vista de 1200 px de ancho; escala_vista = 1200/ancho_foto.",
+  "guias": {
+    "SS": {
+      "top": [
+        [
+          125,
+          119
+        ],
+        [
+          680,
+          117
+        ]
+      ],
+      "bottom": [
+        [
+          125,
+          764
+        ],
+        [
+          490,
+          764
+        ]
+      ],
+      "left": [
+        [
+          125,
+          120
+        ],
+        [
+          125,
+          765
+        ]
+      ],
+      "right": [
+        [
+          680,
+          118
+        ],
+        [
+          680,
+          612
+        ]
+      ],
+      "escala_vista": 0.320171
+    },
+    "N1": {
+      "top": [
+        [
+          292,
+          128
+        ],
+        [
+          838,
+          128
+        ]
+      ],
+      "bottom": [
+        [
+          293,
+          681
+        ],
+        [
+          500,
+          681
+        ]
+      ],
+      "left": [
+        [
+          293,
+          128
+        ],
+        [
+          293,
+          681
+        ]
+      ],
+      "right": [
+        [
+          838,
+          128
+        ],
+        [
+          838,
+          305
+        ]
+      ],
+      "escala_vista": 0.424028
+    },
+    "N2": {
+      "top": [
+        [
+          140,
+          127
+        ],
+        [
+          252,
+          127
+        ]
+      ],
+      "bottom": [
+        [
+          140,
+          828
+        ],
+        [
+          335,
+          828
+        ]
+      ],
+      "left": [
+        [
+          140,
+          127
+        ],
+        [
+          140,
+          828
+        ]
+      ],
+      "right": [
+        [
+          795,
+          345
+        ],
+        [
+          795,
+          500
+        ]
+      ],
+      "escala_vista": 0.337743
+    },
+    "N3": {
+      "top": [
+        [
+          137,
+          145
+        ],
+        [
+          250,
+          145
+        ]
+      ],
+      "bottom": [
+        [
+          137,
+          858
+        ],
+        [
+          340,
+          858
+        ]
+      ],
+      "left": [
+        [
+          137,
+          145
+        ],
+        [
+          137,
+          858
+        ]
+      ],
+      "right": [
+        [
+          780,
+          352
+        ],
+        [
+          780,
+          505
+        ]
+      ],
+      "escala_vista": 0.342368
+    },
+    "N4": {
+      "top": [
+        [
+          100,
+          145
+        ],
+        [
+          215,
+          145
+        ]
+      ],
+      "bottom": [
+        [
+          100,
+          875
+        ],
+        [
+          315,
+          875
+        ]
+      ],
+      "left": [
+        [
+          100,
+          145
+        ],
+        [
+          100,
+          875
+        ]
+      ],
+      "right": [
+        [
+          760,
+          355
+        ],
+        [
+          760,
+          510
+        ]
+      ],
+      "escala_vista": 0.334076
+    }
+  },
+  "detectado": {
+    "SS": {
+      "foto": "mapaSotano.jpg",
+      "tamano_px": [
+        3748,
+        2991
+      ],
+      "esquinas_px": {
+        "TL": [
+          397.32,
+          378.13
+        ],
+        "TR": [
+          2115.89,
+          373.43
+        ],
+        "BR": [
+          2121.39,
+          2385.86
+        ],
+        "BL": [
+          402.81,
+          2390.56
+        ]
+      },
+      "segmentos_usados": {
+        "top": 12,
+        "bottom": 13,
+        "left": 36,
+        "right": 17
+      },
+      "rotacion_marco_deg": 179.8435,
+      "inclinacion_lados_LSD_crudo_deg": {
+        "top": -0.191,
+        "bottom": -0.285,
+        "left": -0.126,
+        "right": -0.024
+      },
+      "inclinacion_lados_marco_deg": {
+        "top": -0.157,
+        "bottom": -0.157,
+        "left": -0.157,
+        "right": -0.157
+      },
+      "homografia_px_original_a_rectificado": [
+        [
+          1.0000004167,
+          -0.0027268709,
+          8.1560707832
+        ],
+        [
+          0.0027348605,
+          1.0000042689,
+          0.0
+        ],
+        [
+          0.0,
+          2.9e-09,
+          1.0
+        ]
+      ],
+      "rectangulo_referencia_rect_px": {
+        "ancho": 1718.58,
+        "alto": 2012.44,
+        "esquinas_TL_TR_BR_BL": [
+          [
+            404.44,
+            379.22
+          ],
+          [
+            2123.03,
+            379.22
+          ],
+          [
+            2123.03,
+            2391.66
+          ],
+          [
+            404.44,
+            2391.66
+          ]
+        ]
+      },
+      "tamano_rect_px": [
+        3757,
+        3002
+      ],
+      "homografia_original_a_rectificado": [
+        [
+          1.0000004167,
+          -0.0027268709,
+          8.1560707832
+        ],
+        [
+          0.0027348605,
+          1.0000042689,
+          0.0
+        ],
+        [
+          0.0,
+          2.9e-09,
+          1.0
+        ]
+      ]
+    },
+    "N1": {
+      "foto": "mapaPrimerNivel.jpg",
+      "tamano_px": [
+        2830,
+        2266
+      ],
+      "esquinas_px": {
+        "TL": [
+          696.04,
+          306.43
+        ],
+        "TR": [
+          1977.91,
+          310.4
+        ],
+        "BR": [
+          1973.87,
+          1613.3
+        ],
+        "BL": [
+          692.01,
+          1609.33
+        ]
+      },
+      "segmentos_usados": {
+        "top": 29,
+        "bottom": 12,
+        "left": 32,
+        "right": 13
+      },
+      "rotacion_marco_deg": 0.1775,
+      "inclinacion_lados_LSD_crudo_deg": {
+        "top": 0.011,
+        "bottom": -0.589,
+        "left": -0.017,
+        "right": 1.305
+      },
+      "inclinacion_lados_marco_deg": {
+        "top": 0.178,
+        "bottom": 0.178,
+        "left": 0.178,
+        "right": 0.178
+      },
+      "homografia_px_original_a_rectificado": [
+        [
+          0.9999896052,
+          0.003088841,
+          0.0
+        ],
+        [
+          -0.0030969653,
+          0.999983719,
+          8.7644118253
+        ],
+        [
+          1e-10,
+          -6e-09,
+          1.0
+        ]
+      ],
+      "rectangulo_referencia_rect_px": {
+        "ancho": 1281.87,
+        "alto": 1302.91,
+        "esquinas_TL_TR_BR_BL": [
+          [
+            696.98,
+            313.03
+          ],
+          [
+            1978.85,
+            313.03
+          ],
+          [
+            1978.85,
+            1615.94
+          ],
+          [
+            696.98,
+            1615.94
+          ]
+        ]
+      },
+      "tamano_rect_px": [
+        2838,
+        2275
+      ],
+      "homografia_original_a_rectificado": [
+        [
+          0.9999896052,
+          0.003088841,
+          0.0
+        ],
+        [
+          -0.0030969653,
+          0.999983719,
+          8.7644118253
+        ],
+        [
+          1e-10,
+          -6e-09,
+          1.0
+        ]
+      ]
+    },
+    "N2": {
+      "foto": "mapaSegundoNivel.jpg",
+      "tamano_px": [
+        3553,
+        2830
+      ],
+      "esquinas_px": {
+        "TL": [
+          423.57,
+          380.57
+        ],
+        "TR": [
+          2352.24,
+          388.17
+        ],
+        "BR": [
+          2344.15,
+          2442.8
+        ],
+        "BL": [
+          415.47,
+          2435.2
+        ]
+      },
+      "segmentos_usados": {
+        "top": 14,
+        "bottom": 7,
+        "left": 63,
+        "right": 20
+      },
+      "rotacion_marco_deg": 0.2258,
+      "inclinacion_lados_LSD_crudo_deg": {
+        "top": 0.635,
+        "bottom": -0.176,
+        "left": -0.099,
+        "right": 0.544
+      },
+      "inclinacion_lados_marco_deg": {
+        "top": 0.226,
+        "bottom": 0.226,
+        "left": 0.226,
+        "right": 0.226
+      },
+      "homografia_px_original_a_rectificado": [
+        [
+          0.9999957945,
+          0.0039433661,
+          0.0
+        ],
+        [
+          -0.0039405348,
+          0.9999993579,
+          14.0007201537
+        ],
+        [
+          0.0,
+          2.5e-09,
+          1.0
+        ]
+      ],
+      "rectangulo_referencia_rect_px": {
+        "ancho": 1928.69,
+        "alto": 2054.65,
+        "esquinas_TL_TR_BR_BL": [
+          [
+            425.07,
+            392.9
+          ],
+          [
+            2353.76,
+            392.9
+          ],
+          [
+            2353.76,
+            2447.55
+          ],
+          [
+            425.07,
+            2447.55
+          ]
+        ]
+      },
+      "tamano_rect_px": [
+        3565,
+        2844
+      ],
+      "homografia_original_a_rectificado": [
+        [
+          0.9999957945,
+          0.0039433661,
+          0.0
+        ],
+        [
+          -0.0039405348,
+          0.9999993579,
+          14.0007201537
+        ],
+        [
+          0.0,
+          2.5e-09,
+          1.0
+        ]
+      ]
+    },
+    "N3": {
+      "foto": "mapaTercerNivel.jpg",
+      "tamano_px": [
+        3505,
+        2771
+      ],
+      "esquinas_px": {
+        "TL": [
+          411.12,
+          431.35
+        ],
+        "TR": [
+          2273.18,
+          439.78
+        ],
+        "BR": [
+          2263.76,
+          2518.73
+        ],
+        "BL": [
+          401.7,
+          2510.29
+        ]
+      },
+      "segmentos_usados": {
+        "top": 8,
+        "bottom": 13,
+        "left": 39,
+        "right": 15
+      },
+      "rotacion_marco_deg": 0.2596,
+      "inclinacion_lados_LSD_crudo_deg": {
+        "top": 1.311,
+        "bottom": -0.226,
+        "left": -0.095,
+        "right": 0.048
+      },
+      "inclinacion_lados_marco_deg": {
+        "top": 0.26,
+        "bottom": 0.26,
+        "left": 0.26,
+        "right": 0.26
+      },
+      "homografia_px_original_a_rectificado": [
+        [
+          0.999996699,
+          0.0045311434,
+          0.0
+        ],
+        [
+          -0.0045260653,
+          0.9999932732,
+          15.8638588602
+        ],
+        [
+          2.6e-09,
+          0.0,
+          1.0
+        ]
+      ],
+      "rectangulo_referencia_rect_px": {
+        "ancho": 1862.08,
+        "alto": 2078.97,
+        "esquinas_TL_TR_BR_BL": [
+          [
+            413.07,
+            445.35
+          ],
+          [
+            2275.15,
+            445.35
+          ],
+          [
+            2275.15,
+            2524.32
+          ],
+          [
+            413.07,
+            2524.32
+          ]
+        ]
+      },
+      "tamano_rect_px": [
+        3518,
+        2787
+      ],
+      "homografia_original_a_rectificado": [
+        [
+          0.999996699,
+          0.0045311434,
+          0.0
+        ],
+        [
+          -0.0045260653,
+          0.9999932732,
+          15.8638588602
+        ],
+        [
+          2.6e-09,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "N4": {
+      "foto": "mapaCuartoNivel.jpg",
+      "tamano_px": [
+        3592,
+        2876
+      ],
+      "esquinas_px": {
+        "TL": [
+          304.21,
+          437.89
+        ],
+        "TR": [
+          2266.41,
+          435.04
+        ],
+        "BR": [
+          2269.57,
+          2607.72
+        ],
+        "BL": [
+          307.38,
+          2610.58
+        ]
+      },
+      "segmentos_usados": {
+        "top": 16,
+        "bottom": 32,
+        "left": 34,
+        "right": 21
+      },
+      "rotacion_marco_deg": 179.9166,
+      "inclinacion_lados_LSD_crudo_deg": {
+        "top": 0.056,
+        "bottom": -0.354,
+        "left": -0.273,
+        "right": 0.237
+      },
+      "inclinacion_lados_marco_deg": {
+        "top": -0.083,
+        "bottom": -0.083,
+        "left": -0.083,
+        "right": -0.083
+      },
+      "homografia_px_original_a_rectificado": [
+        [
+          0.999989284,
+          -0.0014597219,
+          4.1981601235
+        ],
+        [
+          0.0014513982,
+          0.9999888299,
+          0.0
+        ],
+        [
+          -2.4e-09,
+          -2.3e-09,
+          1.0
+        ]
+      ],
+      "rectangulo_referencia_rect_px": {
+        "ancho": 1962.2,
+        "alto": 2172.69,
+        "esquinas_TL_TR_BR_BL": [
+          [
+            307.77,
+            438.33
+          ],
+          [
+            2269.96,
+            438.33
+          ],
+          [
+            2269.96,
+            2611.01
+          ],
+          [
+            307.77,
+            2611.01
+          ]
+        ]
+      },
+      "tamano_rect_px": [
+        3597,
+        2882
+      ],
+      "homografia_original_a_rectificado": [
+        [
+          0.999989284,
+          -0.0014597219,
+          4.1981601235
+        ],
+        [
+          0.0014513982,
+          0.9999888299,
+          0.0
+        ],
+        [
+          -2.4e-09,
+          -2.3e-09,
+          1.0
+        ]
+      ]
+    }
+  },
+  "metodo_rectificacion": "Homografía entre las 4 esquinas del marco de referencia (líneas de muro) y un rectángulo de lados medios. Puntos de fuga de las dos direcciones ortogonales a >1e5 px: perspectiva residual despreciable; la homografía es de similaridad (rotación < 0.3°, escala isótropa)."
+}

@@ -3,3 +3,7 @@
 /android/
 assets_backup/*
 assets/*
+
+# Python caches
+__pycache__/
+*.pyc

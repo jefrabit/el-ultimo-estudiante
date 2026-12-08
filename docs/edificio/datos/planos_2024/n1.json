@@ -1,0 +1,1396 @@
+{
+  "nivel": "N1",
+  "npt": 3.5,
+  "fuente": "mapaPrimerNivel.jpg (lámina 01, 'Planta de distribución – Primer nivel'), rectificada mapaPrimerNivel_rect.png",
+  "escala_m_px": 0.01415,
+  "incertidumbre_pct": 4.0,
+  "transform": [
+    [
+      0.013917536770620728,
+      0.002554343406517595,
+      -10.977051052755776
+    ],
+    [
+      0.002554343406517595,
+      -0.013917536770620728,
+      25.265319251309734
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "notas_transform": "Corrección respecto de T2 (0.01518 m/px, anclaje por esquina SO). Similaridad con la rotación de N2 (θ=10.40°) y escala 0.01415 m/px. El centro del hueco del ascensor de N1 (1646, 979 px) se lleva a (14.43, 15.84) m, centro común de N2-N4. Escala elegida por el ancho exterior: 1625 px = 23.0 m (N2 ≈1960 px por lectura visual = 23.9 m; caja de marco 23.5 m). Con 0.01518 m/px el ancho sería 24.7 m. La huella de 19.1 px da 0.270 m con 0.01415 m/px (0.290 m con 0.01518): conflicto registrado en pendientes.",
+  "contorno": [
+    [
+      2.73,
+      4.69
+    ],
+    [
+      16.02,
+      7.13
+    ],
+    [
+      15.28,
+      11.17
+    ],
+    [
+      20.01,
+      12.03
+    ],
+    [
+      19.33,
+      15.72
+    ],
+    [
+      23.92,
+      16.57
+    ],
+    [
+      21.74,
+      28.46
+    ],
+    [
+      11.3,
+      26.55
+    ],
+    [
+      11.58,
+      25.06
+    ],
+    [
+      -0.6,
+      22.82
+    ]
+  ],
+  "espesor_muro": {
+    "exterior": 0.25,
+    "interior": 0.14
+  },
+  "recintos": [
+    {
+      "codigo": "N1-AULA01",
+      "nombre_lamina": "AULA 01",
+      "tipo": "aula",
+      "vertices": [
+        [
+          0.64,
+          16.97
+        ],
+        [
+          9.5,
+          18.59
+        ],
+        [
+          8.46,
+          24.23
+        ],
+        [
+          -0.39,
+          22.6
+        ]
+      ],
+      "area_m2": 51.58,
+      "aforo_lamina": 40,
+      "puertas": [
+        {
+          "id": "N1-P01",
+          "centro": [
+            9.01,
+            18.26
+          ],
+          "ancho_m": 1.1,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              8.48,
+              18.16
+            ],
+            [
+              9.54,
+              18.36
+            ]
+          ]
+        },
+        {
+          "id": "N1-P03",
+          "centro": [
+            6.08,
+            23.91
+          ],
+          "ancho_m": 1.3,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              5.44,
+              23.79
+            ],
+            [
+              6.72,
+              24.02
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'AULA 01' y 'CAPACIDAD DE AFORO 40 PERS.'."
+    },
+    {
+      "codigo": "N1-AULA02",
+      "nombre_lamina": "AULA 02",
+      "tipo": "aula",
+      "vertices": [
+        [
+          9.67,
+          18.44
+        ],
+        [
+          18.16,
+          20.0
+        ],
+        [
+          17.09,
+          25.81
+        ],
+        [
+          8.6,
+          24.25
+        ]
+      ],
+      "area_m2": 51.0,
+      "aforo_lamina": 40,
+      "puertas": [
+        {
+          "id": "N1-P02",
+          "centro": [
+            10.21,
+            18.48
+          ],
+          "ancho_m": 1.1,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              9.68,
+              18.38
+            ],
+            [
+              10.74,
+              18.58
+            ]
+          ]
+        },
+        {
+          "id": "N1-P04",
+          "centro": [
+            11.51,
+            24.9
+          ],
+          "ancho_m": 0.7,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              11.17,
+              24.84
+            ],
+            [
+              11.85,
+              24.97
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'AULA 02' y 'CAPACIDAD DE AFORO 40 PERS.'."
+    },
+    {
+      "codigo": "N1-CONTROLSONIDO",
+      "nombre_lamina": "CONTROL DE SONIDO",
+      "tipo": "sala",
+      "vertices": [
+        [
+          1.12,
+          14.37
+        ],
+        [
+          1.74,
+          14.75
+        ],
+        [
+          2.37,
+          15.26
+        ],
+        [
+          2.99,
+          15.77
+        ],
+        [
+          3.61,
+          16.32
+        ],
+        [
+          3.96,
+          16.79
+        ],
+        [
+          3.92,
+          17.38
+        ],
+        [
+          0.68,
+          16.79
+        ]
+      ],
+      "area_m2": 5.34,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N1-P09",
+          "centro": [
+            3.94,
+            17.08
+          ],
+          "ancho_m": 0.6,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-AULAMAGNA",
+          "muro": [
+            [
+              3.92,
+              17.38
+            ],
+            [
+              3.96,
+              16.79
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Límite SE curvo (muro de la platea del auditorio). Área aprox."
+    },
+    {
+      "codigo": "N1-AULAMAGNA",
+      "nombre_lamina": "AULA MAGNA",
+      "tipo": "auditorio",
+      "vertices": [
+        [
+          3.96,
+          16.79
+        ],
+        [
+          3.61,
+          16.32
+        ],
+        [
+          2.99,
+          15.77
+        ],
+        [
+          2.37,
+          15.26
+        ],
+        [
+          1.74,
+          14.75
+        ],
+        [
+          1.12,
+          14.37
+        ],
+        [
+          2.52,
+          6.74
+        ],
+        [
+          9.24,
+          7.97
+        ],
+        [
+          7.4,
+          18.02
+        ],
+        [
+          3.92,
+          17.38
+        ]
+      ],
+      "area_m2": 64.46,
+      "aforo_lamina": 72,
+      "puertas": [
+        {
+          "id": "N1-P05",
+          "centro": [
+            9.02,
+            8.94
+          ],
+          "ancho_m": 1.0,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              8.93,
+              9.43
+            ],
+            [
+              9.11,
+              8.45
+            ]
+          ]
+        },
+        {
+          "id": "N1-P09",
+          "centro": [
+            3.94,
+            17.08
+          ],
+          "ancho_m": 0.6,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-CONTROLSONIDO",
+          "muro": [
+            [
+              3.92,
+              17.38
+            ],
+            [
+              3.96,
+              16.79
+            ]
+          ]
+        },
+        {
+          "id": "N1-P10",
+          "centro": [
+            5.67,
+            5.73
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-DEPOSITO",
+          "muro": [
+            [
+              5.29,
+              5.67
+            ],
+            [
+              6.05,
+              5.8
+            ]
+          ]
+        },
+        {
+          "id": "N1-P13",
+          "centro": [
+            7.92,
+            15.17
+          ],
+          "ancho_m": 1.25,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              7.81,
+              15.78
+            ],
+            [
+              8.04,
+              14.56
+            ]
+          ]
+        },
+        {
+          "id": "N1-P14",
+          "centro": [
+            8.15,
+            13.93
+          ],
+          "ancho_m": 1.25,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              8.04,
+              14.56
+            ],
+            [
+              8.27,
+              13.3
+            ]
+          ]
+        },
+        {
+          "id": "N1-P15",
+          "centro": [
+            8.87,
+            10.01
+          ],
+          "ancho_m": 1.25,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              8.76,
+              10.62
+            ],
+            [
+              8.98,
+              9.41
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Platea en semicírculo con filas concéntricas (trama de butacas); límite NO curvo (muro de control de sonido). Tarima rectangular al E (x 1140-1185 px) incluida."
+    },
+    {
+      "codigo": "N1-DEPOSITO",
+      "nombre_lamina": "DEPOSITO",
+      "tipo": "deposito",
+      "vertices": [
+        [
+          2.89,
+          4.72
+        ],
+        [
+          9.61,
+          5.95
+        ],
+        [
+          9.24,
+          7.97
+        ],
+        [
+          2.52,
+          6.74
+        ]
+      ],
+      "area_m2": 14.03,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N1-P10",
+          "centro": [
+            5.67,
+            5.73
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-AULAMAGNA",
+          "muro": [
+            [
+              5.29,
+              5.67
+            ],
+            [
+              6.05,
+              5.8
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'DEPOSITO'. Sin puerta visible: la curva del muro N no se toma como hoja (ver pendientes)."
+    },
+    {
+      "codigo": "N1-HALL",
+      "nombre_lamina": "HALL DE CIRCULACIÓN",
+      "tipo": "circulacion",
+      "vertices": [
+        [
+          9.61,
+          5.95
+        ],
+        [
+          16.02,
+          7.13
+        ],
+        [
+          15.26,
+          11.24
+        ],
+        [
+          14.14,
+          11.03
+        ],
+        [
+          13.12,
+          16.57
+        ],
+        [
+          18.73,
+          17.6
+        ],
+        [
+          18.28,
+          20.02
+        ],
+        [
+          7.4,
+          18.02
+        ]
+      ],
+      "area_m2": 84.67,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N1-P01",
+          "centro": [
+            9.01,
+            18.26
+          ],
+          "ancho_m": 1.1,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-AULA01",
+          "muro": [
+            [
+              8.48,
+              18.16
+            ],
+            [
+              9.54,
+              18.36
+            ]
+          ]
+        },
+        {
+          "id": "N1-P02",
+          "centro": [
+            10.21,
+            18.48
+          ],
+          "ancho_m": 1.1,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-AULA02",
+          "muro": [
+            [
+              9.68,
+              18.38
+            ],
+            [
+              10.74,
+              18.58
+            ]
+          ]
+        },
+        {
+          "id": "N1-P05",
+          "centro": [
+            9.02,
+            8.94
+          ],
+          "ancho_m": 1.0,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-AULAMAGNA",
+          "muro": [
+            [
+              8.93,
+              9.43
+            ],
+            [
+              9.11,
+              8.45
+            ]
+          ]
+        },
+        {
+          "id": "N1-P06",
+          "centro": [
+            13.98,
+            12.05
+          ],
+          "ancho_m": 1.0,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N1-ESCALERA",
+          "muro": [
+            [
+              13.89,
+              12.54
+            ],
+            [
+              14.07,
+              11.56
+            ]
+          ]
+        },
+        {
+          "id": "N1-P07",
+          "centro": [
+            11.26,
+            6.19
+          ],
+          "ancho_m": 1.2,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              10.67,
+              6.08
+            ],
+            [
+              11.85,
+              6.29
+            ]
+          ]
+        },
+        {
+          "id": "N1-P08",
+          "centro": [
+            18.74,
+            17.98
+          ],
+          "ancho_m": 0.55,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N1-SSHH-VARONES",
+          "muro": [
+            [
+              18.69,
+              18.25
+            ],
+            [
+              18.79,
+              17.71
+            ]
+          ]
+        },
+        {
+          "id": "N1-P11",
+          "centro": [
+            15.81,
+            17.06
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-SSHH-DISCAP",
+          "muro": [
+            [
+              15.43,
+              16.99
+            ],
+            [
+              16.18,
+              17.13
+            ]
+          ]
+        },
+        {
+          "id": "N1-P12",
+          "centro": [
+            18.3,
+            17.52
+          ],
+          "ancho_m": 0.8,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-SSHH-DISCAP",
+          "muro": [
+            [
+              17.91,
+              17.45
+            ],
+            [
+              18.69,
+              17.59
+            ]
+          ]
+        },
+        {
+          "id": "N1-P13",
+          "centro": [
+            7.92,
+            15.17
+          ],
+          "ancho_m": 1.25,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-AULAMAGNA",
+          "muro": [
+            [
+              7.81,
+              15.78
+            ],
+            [
+              8.04,
+              14.56
+            ]
+          ]
+        },
+        {
+          "id": "N1-P14",
+          "centro": [
+            8.15,
+            13.93
+          ],
+          "ancho_m": 1.25,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-AULAMAGNA",
+          "muro": [
+            [
+              8.04,
+              14.56
+            ],
+            [
+              8.27,
+              13.3
+            ]
+          ]
+        },
+        {
+          "id": "N1-P15",
+          "centro": [
+            8.87,
+            10.01
+          ],
+          "ancho_m": 1.25,
+          "hojas": 2,
+          "tipo": "batiente",
+          "hacia": "N1-AULAMAGNA",
+          "muro": [
+            [
+              8.76,
+              10.62
+            ],
+            [
+              8.98,
+              9.41
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'HALL DE CIRCULACIÓN'. Contorno cóncavo que rodea el ascensor y los SS.HH. PERS. DISCAP. y la escalera."
+    },
+    {
+      "codigo": "N1-ESCALERA",
+      "nombre_lamina": null,
+      "tipo": "nucleo",
+      "vertices": [
+        [
+          14.18,
+          11.24
+        ],
+        [
+          17.3,
+          11.81
+        ],
+        [
+          16.68,
+          15.22
+        ],
+        [
+          13.56,
+          14.65
+        ]
+      ],
+      "area_m2": 10.99,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N1-P06",
+          "centro": [
+            13.98,
+            12.05
+          ],
+          "ancho_m": 1.0,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              13.89,
+              12.54
+            ],
+            [
+              14.07,
+              11.56
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Escalera de dos tramos con descanso intermedio (y ≈1162-1178 px); huellas verticales (19.1 px/10 huellas). Vano al hall por el muro O (N1-P06)."
+    },
+    {
+      "codigo": "N1-ASCENSOR",
+      "nombre_lamina": null,
+      "tipo": "nucleo",
+      "vertices": [
+        [
+          13.62,
+          14.93
+        ],
+        [
+          15.51,
+          15.28
+        ],
+        [
+          15.24,
+          16.76
+        ],
+        [
+          13.35,
+          16.41
+        ]
+      ],
+      "area_m2": 2.89,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rectángulo vacío (sin aspa) a la izquierda de SS.HH. PERS. DISCAP., encima de la escalera. Interior medido; el muro exterior tiene 0.25 m más de cada lado."
+    },
+    {
+      "codigo": "N1-SSHH-DISCAP",
+      "nombre_lamina": "SS.HH. PERS. DISCAP.",
+      "tipo": "sshh",
+      "vertices": [
+        [
+          15.74,
+          15.28
+        ],
+        [
+          19.01,
+          15.88
+        ],
+        [
+          18.7,
+          17.59
+        ],
+        [
+          15.43,
+          16.99
+        ]
+      ],
+      "area_m2": 5.78,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N1-P11",
+          "centro": [
+            15.81,
+            17.06
+          ],
+          "ancho_m": 0.75,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              15.43,
+              16.99
+            ],
+            [
+              16.18,
+              17.13
+            ]
+          ]
+        },
+        {
+          "id": "N1-P12",
+          "centro": [
+            18.3,
+            17.52
+          ],
+          "ancho_m": 0.8,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              17.91,
+              17.45
+            ],
+            [
+              18.69,
+              17.59
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SS.HH. PERS. DISCAP.'."
+    },
+    {
+      "codigo": "N1-SSHH-VARONES",
+      "nombre_lamina": "SS.HH. VARONES",
+      "tipo": "sshh",
+      "vertices": [
+        [
+          18.88,
+          17.7
+        ],
+        [
+          22.07,
+          18.28
+        ],
+        [
+          21.64,
+          20.63
+        ],
+        [
+          18.45,
+          20.05
+        ]
+      ],
+      "area_m2": 7.75,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "N1-P08",
+          "centro": [
+            18.74,
+            17.98
+          ],
+          "ancho_m": 0.55,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "N1-HALL",
+          "muro": [
+            [
+              18.69,
+              18.25
+            ],
+            [
+              18.79,
+              17.71
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SS.HH. VARONES'."
+    },
+    {
+      "codigo": "N1-SSHH-DAMAS",
+      "nombre_lamina": "SS.HH. DAMAS",
+      "tipo": "sshh",
+      "vertices": [
+        [
+          19.21,
+          15.92
+        ],
+        [
+          22.4,
+          16.5
+        ],
+        [
+          22.08,
+          18.21
+        ],
+        [
+          18.9,
+          17.63
+        ]
+      ],
+      "area_m2": 5.63,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rótulo 'SS.HH. DAMAS'."
+    },
+    {
+      "codigo": "N1-R01",
+      "nombre_lamina": null,
+      "tipo": "exterior",
+      "vertices": [
+        [
+          18.23,
+          26.02
+        ],
+        [
+          17.54,
+          25.89
+        ],
+        [
+          18.58,
+          20.22
+        ],
+        [
+          21.72,
+          20.79
+        ],
+        [
+          22.52,
+          16.45
+        ],
+        [
+          23.82,
+          16.69
+        ],
+        [
+          21.66,
+          28.45
+        ],
+        [
+          17.91,
+          27.76
+        ]
+      ],
+      "area_m2": 38.65,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo. Área cubierta por el contorno pero sin muros interiores; no es aula ni SS.HH. Sin rótulo: no se asigna recinto de uso.",
+      "funcion_inferida": "patio/terraza descubierta junto al SS.HH. (trama punteada)"
+    },
+    {
+      "codigo": "N1-R02",
+      "nombre_lamina": null,
+      "tipo": "exterior",
+      "vertices": [
+        [
+          11.78,
+          25.1
+        ],
+        [
+          18.19,
+          26.27
+        ],
+        [
+          17.91,
+          27.76
+        ],
+        [
+          11.51,
+          26.59
+        ]
+      ],
+      "area_m2": 9.87,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo. Trama cruzada; no se interpreta el uso.",
+      "funcion_inferida": "área con trama cruzada (cubierta o vacío) al N del muro superior"
+    },
+    {
+      "codigo": "N1-R03",
+      "nombre_lamina": null,
+      "tipo": "otro",
+      "vertices": [
+        [
+          17.3,
+          11.81
+        ],
+        [
+          19.68,
+          12.25
+        ],
+        [
+          19.06,
+          15.66
+        ],
+        [
+          16.68,
+          15.22
+        ]
+      ],
+      "area_m2": 8.39,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo. Cerrado por muros en 4 lados según la lámina; no se identifica acceso.",
+      "funcion_inferida": "espacio residual junto a la escalera (sin acceso visible)"
+    }
+  ],
+  "exteriores": [
+    {
+      "codigo": "N1-RAMPA10-A",
+      "nombre_lamina": "RAMPA 10%",
+      "tipo": "exterior",
+      "vertices": [
+        [
+          4.46,
+          1.8
+        ],
+        [
+          9.0,
+          2.63
+        ],
+        [
+          8.48,
+          5.46
+        ],
+        [
+          3.95,
+          4.63
+        ]
+      ],
+      "pendiente_rotulada_pct": 10,
+      "notas": "Trama de rampa con 3 rótulos 'RAMPA 10%' dentro (en y ≈1650, 1714, 1785 px). No se separa en tres rampas por falta de líneas divisorias."
+    },
+    {
+      "codigo": "N1-RAMPA10-B",
+      "nombre_lamina": "RAMPA 10%",
+      "tipo": "exterior",
+      "vertices": [
+        [
+          8.26,
+          -1.01
+        ],
+        [
+          8.58,
+          -0.15
+        ],
+        [
+          8.48,
+          0.08
+        ],
+        [
+          4.55,
+          1.49
+        ],
+        [
+          4.04,
+          0.69
+        ]
+      ],
+      "pendiente_rotulada_pct": 10,
+      "notas": "Rampa diagonal con rótulo 'RAMPA 10%' girado."
+    },
+    {
+      "codigo": "N1-R04",
+      "nombre_lamina": null,
+      "tipo": "exterior",
+      "vertices": [
+        [
+          4.9,
+          1.61
+        ],
+        [
+          6.73,
+          1.08
+        ],
+        [
+          8.48,
+          0.08
+        ],
+        [
+          9.72,
+          2.49
+        ],
+        [
+          9.89,
+          2.8
+        ],
+        [
+          4.51,
+          1.74
+        ]
+      ],
+      "pendiente_rotulada_pct": null,
+      "notas": "Plataforma con trama punteada entre rampas; sin rótulo. Funcion inferida: descanso de rampas."
+    },
+    {
+      "codigo": "N1-ESCEXT",
+      "nombre_lamina": null,
+      "tipo": "exterior",
+      "vertices": [
+        [
+          8.58,
+          -0.15
+        ],
+        [
+          11.95,
+          -1.59
+        ],
+        [
+          13.35,
+          0.83
+        ],
+        [
+          9.98,
+          2.27
+        ]
+      ],
+      "pendiente_rotulada_pct": null,
+      "notas": "Escalera exterior diagonal (huellas en trama) con flechas de descenso. Sin rótulo. Número de tramos y huellas no contado."
+    },
+    {
+      "codigo": "N1-ACCESOPRINCIPAL",
+      "nombre_lamina": "ACCESO PRINCIPAL",
+      "tipo": "exterior",
+      "vertices": [
+        [
+          11.17,
+          5.74
+        ],
+        [
+          12.28,
+          5.94
+        ],
+        [
+          12.18,
+          6.5
+        ],
+        [
+          11.06,
+          6.29
+        ]
+      ],
+      "pendiente_rotulada_pct": null,
+      "notas": "Símbolo de acceso y flechas de evacuación. Ancho de vano no acotado."
+    },
+    {
+      "codigo": "N1-ACCESOVEHICULAR",
+      "nombre_lamina": "ACCESO VEHICULAR",
+      "tipo": "exterior",
+      "vertices": [
+        [
+          16.97,
+          9.39
+        ],
+        [
+          17.94,
+          9.57
+        ],
+        [
+          17.84,
+          10.13
+        ],
+        [
+          16.87,
+          9.95
+        ]
+      ],
+      "pendiente_rotulada_pct": null,
+      "notas": "Símbolo de acceso vehicular sobre el borde SE; el trazo diagonal no se interpreta como muro."
+    }
+  ],
+  "rotulos_leidos": [
+    "AULA 01",
+    "AULA 02",
+    "AULA MAGNA",
+    "CONTROL DE SONIDO",
+    "DEPOSITO",
+    "HALL DE CIRCULACIÓN",
+    "SS.HH. VARONES",
+    "SS.HH. DAMAS",
+    "SS.HH. PERS. DISCAP.",
+    "ACCESO PRINCIPAL",
+    "ACCESO VEHICULAR",
+    "RAMPA 10%"
+  ],
+  "autocontrol": {
+    "nivel": "N1",
+    "contorno_m2": 383.48,
+    "suma_recintos_m2": 361.03,
+    "diferencia_contorno_menos_recintos_m2": 22.45,
+    "muros_perimetrales_estimados_m2": 21.47,
+    "resto_muros_interiores_y_sin_recinto_m2": 0.98,
+    "fuera_del_contorno_m2": {},
+    "solapes_m2": [],
+    "rotulos_sin_recinto": [],
+    "puertas": {
+      "n_puertas": 15,
+      "ids": [
+        "N1-P01",
+        "N1-P02",
+        "N1-P03",
+        "N1-P04",
+        "N1-P05",
+        "N1-P06",
+        "N1-P07",
+        "N1-P08",
+        "N1-P09",
+        "N1-P10",
+        "N1-P11",
+        "N1-P12",
+        "N1-P13",
+        "N1-P14",
+        "N1-P15"
+      ],
+      "recintos_sin_puerta": [
+        "N1-SSHH-DAMAS",
+        "N1-R03"
+      ],
+      "reciprocidad_errores": [],
+      "anchos_fuera_0.70_3.00_m": [
+        "N1-P09=0.6",
+        "N1-P08=0.55"
+      ],
+      "inalcanzables_desde_escalera": [
+        "N1-SSHH-DAMAS",
+        "N1-R03"
+      ]
+    }
+  },
+  "pendientes": [
+    "Conflicto de escala N1: el ancho (23.0 m) pide 0.01415 m/px; la huella de la escalera (19.1 px) pide 0.01518 m/px (T2). Con 0.01518 el ancho sería 24.7 m, más que los 23.5 m de N2. Se adopta 0.01415 por el ancho y la longitud del tramo de escalera (3.17 m, similar a N2 3.22 m); la huella queda en 0.27 m (por debajo de 0.28-0.30).",
+    "Rótulos 'RAMPA 10%': se leen 4 (3 dentro de la trama superior y 1 en la diagonal); L4 registraba 3.",
+    "Trama cruzada (N1-R02) y trama punteada (N1-R01): áreas sin rótulo; uso no identificado.",
+    "Espacio N1-R03 cerrado por muros: no se encuentra acceso.",
+    "Auditorio: butacas y arcos aproximados por un semicírculo (±0.2 m).",
+    "Ascensor N1 sin aspa: medido el hueco interior 136 x 106 px (1.92 x 1.50 m); no se alinea por núcleo con el ancho de N2-N4 (2.02 x 1.88 m).",
+    "Residuo núcleo: distancia borde superior de escalera - centro de ascensor = 1.02 m en N1, 1.40 m en SS y 2.32 m en N2 (en N2 el ascensor queda 1.4 m por encima de la escalera; en N1 y SS, ~0.3 m). N1 se parece a SS, no a N2.",
+    "Diagonal fina desde (1985,1315) hacia el SO: se interpreta como límite de terreno, no como muro.",
+    "Puertas: lectura aproximada (anchos ±0.2 m; arcos a ojo sobre la lámina rectificada). N1-P08 (0.55 m) es un vano estrecho al SS.HH. varones: queda fuera de 0.70 m por lectura, no por hoja.",
+    "sin puerta visible tras segunda pasada: N1-SSHH-DAMAS",
+    "sin puerta visible tras segunda pasada: N1-R03",
+    "Segunda pasada de puertas (T3c): N1-P09 (control de sonido -> Aula Magna), N1-P10 (depósito -> Aula Magna), N1-P11 y N1-P12 (SS.HH. discapacitados -> hall), N1-P13 a N1-P15 (Aula Magna -> hall, muro E: tres arcos además de N1-P05). Anchos y hojas por lectura visual; N1-P13 a N1-P15 con hojas=2 por ancho (~1.25 m), no verificado. Ninguna puerta nueva entre Aula 01 y Aula 02 (muro continuo).",
+    "Arco visible no agregado (fuera de la lista de T3c): muro O de la escalera, lado hall, tramo y=1052-1147 px (doble hoja, ~1.3 m). Pendiente de decisión.",
+    "Lectura pendiente: N1-P08 (hall -> SS.HH. varones) se dibuja como vano de 0.55 m sin hoja; la lámina muestra un arco de hoja abriendo hacia varones. No se modifica (id existente)."
+  ]
+}

@@ -1,0 +1,635 @@
+{
+  "nivel": "SS",
+  "npt": 0.0,
+  "fuente": "mapaSotano.jpg (lámina 01, 'Planta de distribución – Semi-sótano'), rectificada mapaSotano_rect.png",
+  "escala_m_px": 0.013303,
+  "incertidumbre_pct": 3.9,
+  "transform": [
+    [
+      0.01308421,
+      0.0024014,
+      -11.03511279
+    ],
+    [
+      0.0024014,
+      -0.01308421,
+      30.32175323
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "notas_transform": "Matriz heredada de marco.json (escala validada por 5 huellas de escalera a 21.8 px = 0.29 m). Ancho exterior 1742 px = 23.2 m (coherente con caja 22.9 m de marco.json). No se recalibra: ver 'escala_dudosa' en pendientes.",
+  "contorno": [
+    [
+      -0.13,
+      -0.14
+    ],
+    [
+      16.71,
+      2.95
+    ],
+    [
+      15.58,
+      9.1
+    ],
+    [
+      21.53,
+      10.2
+    ],
+    [
+      17.8,
+      30.57
+    ],
+    [
+      -5.0,
+      26.39
+    ]
+  ],
+  "espesor_muro": {
+    "exterior": 0.32,
+    "interior": 0.27
+  },
+  "recintos": [
+    {
+      "codigo": "SS-PLAYA",
+      "nombre_lamina": null,
+      "tipo": "estacionamiento",
+      "vertices": [
+        [
+          0.15,
+          0.19
+        ],
+        [
+          14.93,
+          2.9
+        ],
+        [
+          13.78,
+          9.18
+        ],
+        [
+          14.1,
+          9.24
+        ],
+        [
+          12.0,
+          20.66
+        ],
+        [
+          11.91,
+          20.64
+        ],
+        [
+          11.1,
+          25.05
+        ],
+        [
+          18.23,
+          26.36
+        ],
+        [
+          17.53,
+          30.19
+        ],
+        [
+          -4.61,
+          26.13
+        ]
+      ],
+      "area_m2": 430.26,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "SS-P01",
+          "centro": [
+            13.91,
+            12.31
+          ],
+          "ancho_m": 0.8,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "SS-ESCALERA",
+          "muro": [
+            [
+              13.84,
+              12.71
+            ],
+            [
+              13.98,
+              11.92
+            ]
+          ]
+        },
+        {
+          "id": "SS-P02",
+          "centro": [
+            12.26,
+            19.71
+          ],
+          "ancho_m": 1.05,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "SS-DEPLIMPIEZA",
+          "muro": [
+            [
+              12.16,
+              20.22
+            ],
+            [
+              12.35,
+              19.2
+            ]
+          ]
+        },
+        {
+          "id": "SS-P03",
+          "centro": [
+            3.3,
+            27.73
+          ],
+          "ancho_m": 1.6,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              2.52,
+              27.59
+            ],
+            [
+              4.09,
+              27.88
+            ]
+          ]
+        },
+        {
+          "id": "SS-P04",
+          "centro": [
+            8.15,
+            1.68
+          ],
+          "ancho_m": 0.8,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              7.76,
+              1.61
+            ],
+            [
+              8.54,
+              1.75
+            ]
+          ]
+        },
+        {
+          "id": "SS-P07",
+          "centro": [
+            11.95,
+            20.47
+          ],
+          "ancho_m": 0.6,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "SS-RAMPA21",
+          "muro": [
+            [
+              11.9,
+              20.76
+            ],
+            [
+              12.01,
+              20.19
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Sin rótulo de texto en la lámina; nombre inferido de la playa de estacionamiento (libre, sin tabiques). Incluye la franja de circulación entre el núcleo y el muro O del sótano. Límite E del tramo S con el vacío de la rampa 2 (sin muro)."
+    },
+    {
+      "codigo": "SS-DEPLIMPIEZA",
+      "nombre_lamina": "DEP. DE LIMPIEZA",
+      "tipo": "deposito",
+      "vertices": [
+        [
+          12.85,
+          16.96
+        ],
+        [
+          15.37,
+          17.42
+        ],
+        [
+          15.13,
+          18.69
+        ],
+        [
+          15.02,
+          19.12
+        ],
+        [
+          14.83,
+          19.52
+        ],
+        [
+          14.58,
+          19.87
+        ],
+        [
+          14.28,
+          20.16
+        ],
+        [
+          13.94,
+          20.38
+        ],
+        [
+          13.57,
+          20.53
+        ],
+        [
+          13.18,
+          20.59
+        ],
+        [
+          12.8,
+          20.56
+        ],
+        [
+          12.24,
+          20.32
+        ]
+      ],
+      "area_m2": 8.07,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "SS-P02",
+          "centro": [
+            12.26,
+            19.71
+          ],
+          "ancho_m": 1.05,
+          "hojas": 1,
+          "tipo": "batiente",
+          "hacia": "SS-PLAYA",
+          "muro": [
+            [
+              12.16,
+              20.22
+            ],
+            [
+              12.35,
+              19.2
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Muro curvo NE (cuarto de elipse, 1.6 m de radio aprox.). Rótulo 'DEP. DE LIMPIEZA'."
+    },
+    {
+      "codigo": "SS-ESCALERA",
+      "nombre_lamina": null,
+      "tipo": "nucleo",
+      "vertices": [
+        [
+          14.46,
+          9.3
+        ],
+        [
+          17.08,
+          9.78
+        ],
+        [
+          16.17,
+          14.76
+        ],
+        [
+          13.55,
+          14.28
+        ]
+      ],
+      "area_m2": 13.48,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "SS-P01",
+          "centro": [
+            13.91,
+            12.31
+          ],
+          "ancho_m": 0.8,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "SS-PLAYA",
+          "muro": [
+            [
+              13.84,
+              12.71
+            ],
+            [
+              13.98,
+              11.92
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Tramos de huellas verticales (lecturas de 5 huellas a 21.8 px). Vano a la playa en muro O (SS-P01)."
+    },
+    {
+      "codigo": "SS-ASCENSOR",
+      "nombre_lamina": null,
+      "tipo": "nucleo",
+      "vertices": [
+        [
+          13.49,
+          14.58
+        ],
+        [
+          15.75,
+          14.99
+        ],
+        [
+          15.35,
+          17.14
+        ],
+        [
+          13.1,
+          16.72
+        ]
+      ],
+      "area_m2": 5.0,
+      "aforo_lamina": null,
+      "puertas": [],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Hueco con aspa (símbolo ascensor). Medido 2.30 x 2.16 m (frente a 2.02 x 1.88 m en N2-N4): ver escala."
+    },
+    {
+      "codigo": "SS-RAMPA21",
+      "nombre_lamina": "RAMPA 21 %",
+      "tipo": "circulacion",
+      "vertices": [
+        [
+          11.91,
+          20.64
+        ],
+        [
+          12.76,
+          20.8
+        ],
+        [
+          13.19,
+          20.83
+        ],
+        [
+          13.62,
+          20.76
+        ],
+        [
+          14.03,
+          20.6
+        ],
+        [
+          14.42,
+          20.36
+        ],
+        [
+          14.75,
+          20.03
+        ],
+        [
+          15.03,
+          19.65
+        ],
+        [
+          15.24,
+          19.21
+        ],
+        [
+          15.37,
+          18.73
+        ],
+        [
+          16.1,
+          14.74
+        ],
+        [
+          16.3,
+          14.78
+        ],
+        [
+          17.28,
+          9.42
+        ],
+        [
+          21.21,
+          10.14
+        ],
+        [
+          18.23,
+          26.36
+        ],
+        [
+          11.1,
+          25.05
+        ]
+      ],
+      "area_m2": 82.96,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "SS-P06",
+          "centro": [
+            19.09,
+            9.72
+          ],
+          "ancho_m": 1.15,
+          "hojas": 2,
+          "tipo": "porton",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              18.53,
+              9.62
+            ],
+            [
+              19.64,
+              9.82
+            ]
+          ]
+        },
+        {
+          "id": "SS-P07",
+          "centro": [
+            11.95,
+            20.47
+          ],
+          "ancho_m": 0.6,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "SS-PLAYA",
+          "muro": [
+            [
+              11.9,
+              20.76
+            ],
+            [
+              12.01,
+              20.19
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "oficial",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Rampa vehicular curva con pendiente rotulada 21 %; trama radial. Límite N abierto con la playa (sin muro)."
+    },
+    {
+      "codigo": "SS-R01",
+      "nombre_lamina": null,
+      "tipo": "circulacion",
+      "vertices": [
+        [
+          14.93,
+          2.9
+        ],
+        [
+          16.47,
+          3.18
+        ],
+        [
+          15.38,
+          9.07
+        ],
+        [
+          13.85,
+          8.79
+        ]
+      ],
+      "area_m2": 9.34,
+      "aforo_lamina": null,
+      "puertas": [
+        {
+          "id": "SS-P05",
+          "centro": [
+            15.35,
+            3.0
+          ],
+          "ancho_m": 0.85,
+          "hojas": 0,
+          "tipo": "vano",
+          "hacia": "EXTERIOR",
+          "muro": [
+            [
+              14.93,
+              2.92
+            ],
+            [
+              15.77,
+              3.08
+            ]
+          ]
+        }
+      ],
+      "confianza": {
+        "nombre": "inferido",
+        "geometria": "medido_imagen"
+      },
+      "notas": "Lectura parcial de un rótulo girado 'RAMPA' junto a la trama; no se confirma. Sin pendiente rotulada.",
+      "funcion_inferida": "rampa vehicular de bajada / acceso a playa (trama diagonal)"
+    }
+  ],
+  "exteriores": [
+    {
+      "codigo": "SS-ACCESOVEH",
+      "nombre_lamina": "ACCESO VEHICULAR",
+      "tipo": "exterior",
+      "vertices": [
+        [
+          18.96,
+          7.29
+        ],
+        [
+          19.61,
+          7.41
+        ],
+        [
+          19.19,
+          9.7
+        ],
+        [
+          18.54,
+          9.58
+        ]
+      ],
+      "pendiente_rotulada_pct": null,
+      "notas": "Flecha de salida hacia el acceso vehicular. Rótulo 'ACCESO VEHICULAR'."
+    }
+  ],
+  "rotulos_leidos": [
+    "DEP. DE LIMPIEZA",
+    "RAMPA 21 %",
+    "ACCESO VEHICULAR"
+  ],
+  "autocontrol": {
+    "nivel": "SS",
+    "contorno_m2": 587.19,
+    "suma_recintos_m2": 549.11,
+    "diferencia_contorno_menos_recintos_m2": 38.08,
+    "muros_perimetrales_estimados_m2": 32.09,
+    "resto_muros_interiores_y_sin_recinto_m2": 5.99,
+    "fuera_del_contorno_m2": {},
+    "solapes_m2": [],
+    "rotulos_sin_recinto": [],
+    "puertas": {
+      "n_puertas": 7,
+      "ids": [
+        "SS-P01",
+        "SS-P02",
+        "SS-P03",
+        "SS-P04",
+        "SS-P05",
+        "SS-P06",
+        "SS-P07"
+      ],
+      "recintos_sin_puerta": [],
+      "reciprocidad_errores": [],
+      "anchos_fuera_0.70_3.00_m": [
+        "SS-P07=0.6"
+      ],
+      "inalcanzables_desde_escalera": [
+        "SS-R01"
+      ]
+    }
+  },
+  "pendientes": [
+    "Escala SS dudosa: el ascensor mide 2.30 x 2.16 m (173 x 164 px) frente a 2.02 x 1.88 m en N2-N4 (+14 %). Opción A (adoptada, 0.01330 m/px): huella 21.8 px = 0.29 m; contorno 23.2 x 27.0 m; ancho de escalera 2.7 m, coherente con N2 (2.6 m); ascensor 2.30 x 2.16 m. Opción B (0.01168 m/px, ajustada al ascensor): ascensor 2.02 x 1.92 m, huella 0.255 m (fuera de 0.28-0.30), contorno 20.3 x 23.7 m, escalera 2.3 m (frente a 2.6 m de N2). Se descarta B: las huellas y el ancho de escalera no lo sostienen; la diferencia del ascensor se registra como particularidad de SS.",
+    "Lámina sin rótulo para la playa y el núcleo (nombres inferidos).",
+    "Textos no ambientes: 'E-08' (cerca del muro N) y 'Granalla Blanca' (x2, acabado): no se asignan a recinto.",
+    "Dobles líneas verticales en x≈500-520 px: no se interpretan como muro.",
+    "Señales de piso y pilares de señalización en la playa: no modeladas.",
+    "Puertas: lectura aproximada. SS-P07 (0.60 m) es un paso angosto entre playa y rampa (vano sin hoja): fuera de 0.70 m explicado.",
+    "sin puerta visible tras segunda pasada: SS-R01 (no hay muro ni arco entre SS-R01 y SS-PLAYA: la rampa continúa abierta hacia la playa, y el muro sur de la escalera no tiene vano). La ruta dibujada (flecha) baja por el borde O hacia SS-R01 desde la playa: camino a la escalera = SS-R01 -> SS-PLAYA -> SS-P01. Inalcanzable desde la escalera hasta que se confirme un vano."
+  ]
+}
