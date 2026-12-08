@@ -5,24 +5,24 @@ Motor: Godot 4.7.2. Mapa: el pabellón nuevo de la EPIS (`scenes/mapa/edificio_r
 
 ## Cómo correr
 
-Desde la raíz del repositorio (`proyectoUE/`), con Godot 4.7.2. Antes de la primera prueba en una copia limpia, importa los recursos una vez: `godot --headless --path juego --import`.
+Desde la raíz del repositorio (esta carpeta), con Godot 4.7.2. Antes de la primera prueba en una copia limpia, importa los recursos una vez: `godot --headless --path . --import`.
 
 ```bash
 # Juego (con ventana)
-godot --path juego res://scenes/main.tscn
+godot --path . res://scenes/main.tscn
 
 # Una prueba (sin ventana). Correcta si sale con código 0 y la última línea es "RESULTADO: OK"
-godot --headless --path juego res://scenes/tests/test_rules.tscn
+godot --headless --path . res://scenes/tests/test_rules.tscn
 
 # Todas las pruebas, en serie, con el código de salida de cada una
-for f in juego/scenes/tests/test_*.tscn; do n=$(basename "$f" .tscn); godot --headless --path juego "res://scenes/tests/$n.tscn" > "$TMPDIR/$n.log" 2>&1; echo "$n exit=$? $(grep -h RESULTADO "$TMPDIR/$n.log" | tail -1)"; done
+for f in scenes/tests/test_*.tscn; do n=$(basename "$f" .tscn); godot --headless --path . "res://scenes/tests/$n.tscn" > "$TMPDIR/$n.log" 2>&1; echo "$n exit=$? $(grep -h RESULTADO "$TMPDIR/$n.log" | tail -1)"; done
 
 # Arranque sin errores: la escena principal y el editor
-godot --headless --path juego res://scenes/main.tscn --quit-after 300 > "$TMPDIR/main.log" 2>&1; grep -c "SCRIPT ERROR" "$TMPDIR/main.log"
-godot --headless --path juego --editor --quit > "$TMPDIR/editor.log" 2>&1; grep -c "^ERROR" "$TMPDIR/editor.log"
+godot --headless --path . res://scenes/main.tscn --quit-after 300 > "$TMPDIR/main.log" 2>&1; grep -c "SCRIPT ERROR" "$TMPDIR/main.log"
+godot --headless --path . --editor --quit > "$TMPDIR/editor.log" 2>&1; grep -c "^ERROR" "$TMPDIR/editor.log"
 
-# Capturas (con ventana; no sirve headless): escribe en user://capturas y hay que copiarlas a juego/capturas/
-DISPLAY=:1 godot --path juego res://scenes/tests/capture_views.tscn
+# Capturas (con ventana; no sirve headless): escribe en user://capturas y hay que copiarlas a capturas/
+DISPLAY=:1 godot --path . res://scenes/tests/capture_views.tscn
 ```
 
 Las capturas salen con el código del recinto: `N3-SALATRABAJO.png`, `N3-R01.png`, `N4-SECRETARIA.png`, `N2-DATACENTER.png`, `N1-AULA01.png`, `SS-DEPLIMPIEZA.png`, `N1-HALL.png` (letrero dorado), además de `escalera_N1-N2.png`, `fachada_exterior_25m.png`, `pasillo_*.png`, y las vistas de fantasma, teléfono, objetos y puerta de servicio. La cámara queda a 1.6 m, en el punto de la sala más alejado de sus muros, mirando al centroide. Los PNG con nombres antiguos (`sala_estudio.png`, `caec.png`…) son de una ejecución anterior.
