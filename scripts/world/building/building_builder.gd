@@ -8,7 +8,8 @@ extends Node3D
 ##   Alturas: SS 0.00, N1 3.50, N2 7.00, N3 10.50, N4 14.00 (NPT, cara superior de la losa del nivel).
 ##   Losa de 0.25 m bajo el NPT; muros de 3.50 - 0.25 = 3.25 m sobre el NPT (14 §4.6).
 ##
-## Qué construye: losas con hueco de escalera (como el visor), muros compartidos una vez con vanos de puerta (en todo
+## Qué construye: losas con el hueco exacto de cada escalera (S9, no su envolvente) y piso en todo recinto, parches bajo los
+## vanos, barandillas en los bordes de los huecos, plazas a la salida de planta baja, muros compartidos una vez con vanos de puerta (en todo
 ## muro que el vano cruce), las escaleras SS-N1-N2-N3-N4 (building_stairs.gd: rampas invisibles, escalones visibles,
 ## descansos, barandas), colisión StaticBody3D en la capa 1 (WALL_MASK del juego), un nodo por recinto con su código y
 ## la malla de navegación horneada al arrancar (NavigationRegion3D, agente de 0.35 m como el estudiante).
@@ -28,6 +29,9 @@ const ALTURA_PISO_M := 3.5     ## entrepiso piso a piso (03 §5.2)
 const ESPESOR_LOSA_M := 0.25   ## losa de entrepiso (03 §5.2, Supuesto)
 const ALTURA_MURO_M := ALTURA_PISO_M - ESPESOR_LOSA_M  ## 3.25 m (14 §4.6)
 const CAPA_COLISION := 1       ## capa de muros y piso (WALL_MASK en scripts/world/furniture.gd)
+const PLANTA_BAJA := ["SS", "N1"]
+const PLAZA_PROFUNDA_M := 3.0  ## plaza de una salida de planta baja: hacia fuera (S9)
+const PLAZA_MARGEN_M := 0.5     ## a cada lado del vano de la salida  ## puertas a la fachada de estos niveles son el acceso real (S9); en el resto, cristal
 const TEX_PARED := "res://assets_externos/texturas/paredes_pintadas/PaintedPlaster017_1K"
 const TEX_CONCRETO := "res://assets_externos/texturas/concreto/Concrete034_1K"
 const TEX_BALDOSA := "res://assets_externos/texturas/pisos_baldosas/Tiles140_1K"
@@ -186,26 +190,26 @@ func build() -> void:
 		for m in geo["muros"]:
 			if m["nivel"] == nivel:
 				piezas.append(m)
+		piezas.append_array(_barandas_huecos(nivel, geo))
+		piezas.append_array(_barandas_plazas(nivel, rs_nivel))
 		_muros[nivel] = piezas
 		_ventanas[nivel] = muros["ventanas"]
 		total_muros += piezas.size()
 		var hueco := _hueco_losa(nivel)
 		var nucleo := _codigos_nucleo(nivel)
+		# Pisos de recinto (S9): todo recinto que no es núcleo de escalera lleva su piso, también el ascensor (fuera de servicio,
+		# L5: su losa va cerrada) y lo que se sale del contorno. La losa del contorno cubre el resto, sin el hueco de la envolvente.
 		var extras: Array = []
 		for r in rs_nivel:
-			if r["codigo"] in nucleo:
-				continue
-			var fuera := false
-			for v in r["vertices"]:
-				if not (Geo.dentro(nd["contorno"], v) or Geo.dist_borde(nd["contorno"], v) <= 0.05):
-					fuera = true
-			if fuera:
-				extras.append(r["vertices"])  # recinto fuera del contorno: losa propia (visor)
+			if not (r["codigo"] in nucleo):
+				extras.append(r["vertices"])
+		extras.append_array(_parches_puertas(rs_nivel, nucleo))
 		var losa: Dictionary = Losas.construir(nd["contorno"], hueco, extras, npt, ESPESOR_LOSA_M)
 		if String(losa["error"]) != "":
 			_errores.append("%s: %s" % [nivel, losa["error"]])
 		_extras_nivel[nivel] = extras
 		_nodos_losa("Losa_" + nivel, losa, _mat_concreto)
+		_nodos_plazas(nivel, rs_nivel, npt)
 		_nodos_muros(nivel, piezas, npt)
 		_nodos_ventanas(nivel, muros["ventanas"], npt)
 		_nodos_acabados(nivel, rs_nivel, npt, nucleo)
@@ -360,16 +364,180 @@ func _codigos_nucleo(nivel: String) -> Array:
 	return out
 
 
-## Hueco de la losa: envolvente de los recintos del núcleo; el visor no lo hace en SS (no hay hueco en planta baja).
-func _hueco_losa(nivel: String) -> Array:
-	if nivel == "SS":
-		return []
-	var pts: Array = []
+## Barandillas en los bordes de los huecos de escalera que dan a un vacío (S9): un borde de un núcleo sin piso ni rampa
+## por dentro, que no es un lado abierto hacia la circulación, ni va junto a un vano, ni es el límite compartido con otro
+## núcleo, lleva un panel de 0.95 m (como las barandas de la escalera). Devuelve piezas de muro con base relativa al NPT.
+func _barandas_huecos(nivel: String, geo: Dictionary) -> Array:
+	var out: Array = []
+	var pisos: Array = []
+	for s in geo["suelos"]:
+		pisos.append(_plano_de(s["puntos"]))
+	for r in geo["rampas"]:
+		pisos.append(_plano_de(r["puntos"]))
+	var nucleos: Array = []
+	var vanos: Array = []
 	for codigo in _codigos_nucleo(nivel):
-		pts.append_array(_rooms[codigo]["vertices"])
-	if pts.is_empty():
-		return []
-	return Geo.envolvente(pts)
+		nucleos.append(_rooms[codigo]["vertices"])
+		for pu in _rooms[codigo]["puertas"]:
+			vanos.append(pu["centro_m"])
+	for poli in nucleos:
+		for e in Geo.aristas(poli):
+			var a: Vector2 = e[0]
+			var c: Vector2 = e[1]
+			var largo := a.distance_to(c)
+			var n := maxi(1, ceili(largo / Esc.MUESTRA_M))
+			var d := (c - a) / maxf(largo, 1e-9)
+			var nrm := Vector2(d.y, -d.x)
+			for k in n:
+				var t0 := a.lerp(c, float(k) / float(n))
+				var t1 := a.lerp(c, float(k + 1) / float(n))
+				var m := a.lerp(c, (float(k) + 0.5) / float(n))
+				var sgn := -1.0 if Geo.dentro(poli, m + nrm * 0.05) else 1.0  # sgn * nrm apunta fuera del núcleo
+				var fuera := m + nrm * sgn * 0.15
+				var dentro_p := m - nrm * sgn * 0.15
+				if _en_alguno(pisos, dentro_p) or _en_alguno(nucleos, fuera):
+					continue  # piso o rampa por dentro, o límite compartido con otro núcleo
+				if _junto_a(vanos, m, 0.6) or _junto_a_abierto(nivel, m):
+					continue  # un paso (vano o lado abierto de la escalera) no se cierra
+				out.append(Esc.pared(t0, t1, 0.05, Esc.BARANDA_M, 0.0, nivel, "baranda hueco", "baranda"))
+	return out
+
+
+static func _plano_de(pts: PackedVector3Array) -> Array:
+	var out: Array = []
+	for v in pts:
+		out.append(Vector2(v.x, -v.z))
+	return out
+
+
+static func _en_alguno(polis: Array, p: Vector2) -> bool:
+	for poli in polis:
+		if Geo.dentro(poli, p):
+			return true
+	return false
+
+
+static func _junto_a(puntos: Array, p: Vector2, radio: float) -> bool:
+	for q in puntos:
+		if (q as Vector2).distance_to(p) <= radio:
+			return true
+	return false
+
+
+func _junto_a_abierto(nivel: String, p: Vector2) -> bool:
+	for ab in _plan_escalera.get("abiertos", []):
+		if ab["nivel"] == nivel and Geo.dist_seg(p, ab["p"], ab["q"]) <= 0.3:
+			return true
+	return false
+
+
+## Plazas exteriores (S9): tras cada salida a la fachada de planta baja (SS y N1) hay un piso de 3 m hacia fuera, al nivel de
+## su planta, con barandilla en los tres lados libres. Sin ella el estudiante que sale cae al vacío fuera del mapa.
+## Plazas de las salidas de planta baja de un nivel: [{p (plano), u, n, a}] (a: medio ancho de la salida + margen).
+func _plazas_de(rs_nivel: Array) -> Array:
+	var out: Array = []
+	for r in rs_nivel:
+		for pu in r["puertas"]:
+			if String(pu["hacia"]) != "EXTERIOR" or not (String(r["nivel"]) in PLANTA_BAJA):
+				continue
+			var p: Vector2 = pu["centro_m"]
+			var u := _direccion_pared(r["vertices"], p)
+			var n := Vector2(-u.y, u.x)
+			if Geo.dentro(r["vertices"], p + n * 0.2):
+				n = -n  # apunta fuera del recinto
+			var a := float(pu["ancho_m"]) / 2.0 + PLAZA_MARGEN_M
+			if _pisa_recinto(rs_nivel, p, u, n, a):
+				continue  # la plaza caería sobre otro recinto (su piso ya cubre la salida): no hay plaza
+			out.append({"p": p, "u": u, "n": n, "a": a})
+	return out
+
+
+## Código del recinto de rs que contiene p (plano), o "" si ninguno.
+static func _recinto_en(rs: Array, p: Vector2) -> String:
+	for r in rs:
+		if Geo.dentro(r["vertices"], p):
+			return String(r["codigo"])
+	return ""
+
+
+## true si algún punto de la plaza prevista (salida ± a, hasta PLAZA_PROFUNDA_M hacia fuera) cae en otro recinto del nivel.
+static func _pisa_recinto(rs: Array, p: Vector2, u: Vector2, n: Vector2, a: float) -> bool:
+	var s := -a
+	while s <= a + 1e-6:
+		var t := 0.1
+		while t <= PLAZA_PROFUNDA_M + 1e-6:
+			if _recinto_en(rs, p + u * s + n * t) != "":
+				return true
+			t += 0.2
+		s += 0.2
+	return false
+
+
+func _nodos_plazas(nivel: String, rs_nivel: Array, npt: float) -> void:
+	for k in _plazas_de(rs_nivel).size():
+		var z: Dictionary = _plazas_de(rs_nivel)[k]
+		var p: Vector2 = z["p"]
+		var u: Vector2 = z["u"]
+		var n: Vector2 = z["n"]
+		var a: float = z["a"]
+		var pts := PackedVector3Array()
+		for c in [p - u * a, p + u * a, p + u * a + n * PLAZA_PROFUNDA_M, p - u * a + n * PLAZA_PROFUNDA_M]:
+			pts.append(Vector3(c.x, npt, -c.y))
+		var body := StaticBody3D.new()
+		body.name = "Plaza_%s_%d" % [nivel, k]
+		body.collision_layer = CAPA_COLISION
+		body.add_child(_forma_convexa(pts, ESPESOR_LOSA_M))
+		body.add_child(_malla_superficie(pts, _mat_concreto))
+		add_child(body)
+
+
+func _barandas_plazas(nivel: String, rs_nivel: Array) -> Array:
+	var out: Array = []
+	for z in _plazas_de(rs_nivel):
+		var p: Vector2 = z["p"]
+		var u: Vector2 = z["u"]
+		var n: Vector2 = z["n"]
+		var a: float = z["a"]
+		var lejos_a := p - u * a + n * PLAZA_PROFUNDA_M
+		var lejos_b := p + u * a + n * PLAZA_PROFUNDA_M
+		out.append(Esc.pared(lejos_a, lejos_b, 0.05, Esc.BARANDA_M, 0.0, nivel, "baranda plaza", "baranda"))
+		out.append(Esc.pared(p - u * a, p - u * a + n * PLAZA_PROFUNDA_M, 0.05, Esc.BARANDA_M, 0.0, nivel, "baranda plaza", "baranda"))
+		out.append(Esc.pared(p + u * a, p + u * a + n * PLAZA_PROFUNDA_M, 0.05, Esc.BARANDA_M, 0.0, nivel, "baranda plaza", "baranda"))
+	return out
+
+
+## Parches de piso bajo cada vano que no es de escalera (S9): la junta entre dos recintos (o el vano a la fachada) cae sobre
+## la pared, y un milímetro de hueco entre dos polígonos basta para que el pie caiga. Cada parche cubre el ancho del vano
+## y 0.35 m a cada lado del muro. Los vanos de núcleo no llevan parche: su hueco es el de la escalera.
+func _parches_puertas(rs_nivel: Array, nucleo: Array) -> Array:
+	var out: Array = []
+	for r in rs_nivel:
+		if r["codigo"] in nucleo:
+			continue
+		for pu in r["puertas"]:
+			var hacia := String(pu["hacia"])
+			if hacia != "EXTERIOR" and (not _rooms.has(hacia) or hacia in nucleo or _rooms[hacia]["tipo"] == "nucleo"):
+				continue
+			var p: Vector2 = pu["centro_m"]
+			var u := _direccion_pared(r["vertices"], p)
+			var v := Vector2(-u.y, u.x)
+			var a := float(pu["ancho_m"]) / 2.0 + 0.1
+			var parche: Array = [p + u * a + v * 0.35, p - u * a + v * 0.35, p - u * a - v * 0.35, p + u * a - v * 0.35]
+			if Geo.area_firmada(parche) < 0.0:
+				parche.reverse()
+			out.append(parche)
+	return out
+
+
+## Huecos de la losa (S9): el polígono exacto de cada recinto del núcleo (escalera y descanso), no su envolvente convexa.
+## El visor cortaba la envolvente y dejaba huecos en las salas de su alrededor. SS no tiene hueco en planta baja.
+func _hueco_losa(nivel: String) -> Array:
+	var out: Array = []
+	if nivel == "SS":
+		return out
+	for codigo in _codigos_nucleo(nivel):
+		out.append(_rooms[codigo]["vertices"])
+	return out
 
 
 ## Punto interior representativo (ver room_center).
@@ -1116,13 +1284,22 @@ func _nodos_puertas(rooms: Array) -> int:
 		var npt: float = NPT_M[nivel]
 		for pu in r["puertas"]:
 			var id := String(pu["id"])
-			if String(pu["hacia"]) == "EXTERIOR" or vistos.has(id):
+			if vistos.has(id):
 				continue
 			vistos[id] = true
 			var p: Vector2 = pu["centro_m"]
 			var w := float(pu["ancho_m"])
 			var u := _direccion_pared(r["vertices"], p)
 			var yaw := atan2(u.y, u.x)
+			if String(pu["hacia"]) == "EXTERIOR":
+				# Salida a la fachada: en planta baja es el acceso real; en N2..N4 el vano se cierra con cristal (S9: no se sale al vacío).
+				if not (nivel in PLANTA_BAJA):
+					var cierre := StaticBody3D.new()
+					cierre.name = "Puerta_ext_" + id
+					cierre.collision_layer = CAPA_COLISION
+					_caja(cierre, Vector3(p.x, npt + DINTEL_M / 2.0, -p.y), yaw, Vector3(w, DINTEL_M, esp * 0.5), _mat_vidrio, true, "Cristal_puerta_ext")
+					add_child(cierre)
+				continue
 			var ex := Vector3(cos(yaw), 0.0, -sin(yaw))
 			var base := Vector3(p.x, npt, -p.y)
 			var body := StaticBody3D.new()
